@@ -95,7 +95,7 @@
             </div>
             <div class="contrib-body">
               <p>I benchmarked supervised fine-tuning of Qwen3-0.6B on one and two L4 GPUs on a single node. Both runs used the same batches of eight examples and timed 12 steps after three warmup steps. Non-padding input throughput rose from <strong>2,105 to 2,330 tokens/s</strong> (<strong>1.11×</strong>, 55.3% parallel efficiency).</p>
-              <p>In a separate three-step profile, <strong>47.8–48.8%</strong> of NCCL kernel time overlapped other GPU kernels. <time datetime="2026-12-05">5 December 2026</time></p>
+              <p>In a separate three-step profile, <strong>47.8–48.8%</strong> of NCCL kernel time overlapped other GPU kernels. <time datetime="2026-12-05">5 December 2026</time> · <a href="https://github.com/yashb98/qwen3-nccl-scaling">Code, results and reproduction steps</a></p>
             </div>
           </li>
         </ol>
