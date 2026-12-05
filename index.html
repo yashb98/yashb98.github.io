@@ -42,7 +42,7 @@
             <li><a href="https://www.linkedin.com/in/yash-bishnoi/">Message me on LinkedIn</a></li>
           </ul>
           <ul class="links">
-            <li><a href="#inference">Inference benchmarks</a></li>
+            <li><a href="#inference">GPU benchmarks</a></li>
             <li><a href="contributions.html">Contributions</a></li>
             <li><a href="https://github.com/yashb98">GitHub</a></li>
             <li><a href="https://huggingface.co/bishnoiyash">Hugging Face</a></li>
@@ -65,7 +65,7 @@
 
   <main>
     <section class="band" id="inference">
-      <div class="margin"><h2>Inference benchmarks</h2></div>
+      <div class="margin"><h2>GPU benchmarks</h2></div>
       <div class="main">
         <ol class="contrib">
           <li id="sol-execbench">
@@ -86,6 +86,16 @@
             <div class="contrib-body">
               <p>I measured <strong>636 requests across 11 settings</strong> on one GB10, serving a model that predicts where to click on a screenshot. At 896 pixels in BF16, four concurrent requests raised throughput from 0.808 to 2.249 correct clicks/s (<strong>2.8×</strong>). Both runs got <strong>52/64</strong> attempts right, and p95 completion rose from 1.02 to 1.60 s.</p>
               <p>With one request in flight, the FP8 checkpoint cut engine-reported model-load allocation from 16.69 to 10.31 GiB (<strong>38%</strong>) and lowered p95 completion to 0.66 s, with 50/64 attempts correct. Each 64-attempt comparison replayed the same 32 targets twice. <a href="https://huggingface.co/datasets/OS-Copilot/ScreenSpot-v2">ScreenSpot-v2 input dataset</a></p>
+            </div>
+          </li>
+          <li id="nccl-scaling">
+            <div class="contrib-id">
+              <h3>Qwen3 fine-tuning on one and two GPUs</h3>
+              <p>PyTorch DDP · NCCL · NVIDIA L4</p>
+            </div>
+            <div class="contrib-body">
+              <p>I benchmarked supervised fine-tuning of Qwen3-0.6B on one and two L4 GPUs on a single node. Both runs used the same batches of eight examples and timed 12 steps after three warmup steps. Non-padding input throughput rose from <strong>2,105 to 2,330 tokens/s</strong> (<strong>1.11×</strong>, 55.3% parallel efficiency).</p>
+              <p>In a separate three-step profile, <strong>47.8–48.8%</strong> of NCCL kernel time overlapped other GPU kernels. <time datetime="2026-12-05">5 December 2026</time></p>
             </div>
           </li>
         </ol>
@@ -312,6 +322,11 @@ Required: 147456, Hardware limit: 101376.</code></pre>
       <div class="main">
         <ol class="ledger">
           <li>
+            <h3><a href="https://github.com/onnx/onnx/pull/8744">ONNX MatMul #8744</a></h3>
+            <p>Documented MatMul shape rules for operator versions 1, 9 and 13, with eight examples and regression tests for zero-sized contractions. <a href="contributions.html#onnx-matmul">Details and landed commit</a></p>
+            <time datetime="2026-12-05">5 Dec 2026</time>
+          </li>
+          <li>
             <h3><a href="https://github.com/triton-lang/triton-cpu/pull/345">Triton CPU #345</a></h3>
             <p>Fixed CPU option parsing so <code>TRITON_ALLOW_FP_FUSION=0</code> disables implicit multiply/add fusion as intended. Explicit <code>tl.fma</code> stays fused.</p>
             <time datetime="2026-11-16">16 Nov 2026</time>
@@ -347,7 +362,7 @@ Required: 147456, Hardware limit: 101376.</code></pre>
             <time datetime="2026-08-13">13 Aug 2026</time>
           </li>
         </ol>
-        <p class="more">Current work includes per-layer quantisation in vLLM, SGLang TorchTPU test coverage and Triton compiler diagnostics. I’m also working through review on <a href="contributions.html#onnx-matmul">ONNX MatMul documentation and tests</a>. <a href="contributions.html">All upstream contributions</a></p>
+        <p class="more">Current work includes per-layer quantisation in vLLM, SGLang TorchTPU test coverage and Triton compiler diagnostics. <a href="contributions.html">All upstream contributions</a></p>
       </div>
     </section>
 

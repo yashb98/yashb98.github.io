@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Contributions, Yash Bishnoi</title>
-  <meta name="description" content="Open source contributions by Yash Bishnoi, including landed fixes, open pull requests, drafts, and hardware testing.">
+  <meta name="description" content="Open source contributions by Yash Bishnoi, including landed fixes, open pull requests, and hardware testing.">
   <meta property="og:title" content="Contributions, Yash Bishnoi">
-  <meta property="og:description" content="Landed fixes, open pull requests, drafts, and hardware testing.">
+  <meta property="og:description" content="Landed fixes, open pull requests, and hardware testing.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://yashb98.github.io/contributions.html">
   <link rel="canonical" href="https://yashb98.github.io/contributions.html">
@@ -26,13 +26,12 @@
     </div>
     <div class="main">
       <h1>My open source contributions.</h1>
-      <p class="lede page-lede">My fixes span GPU kernels, CPU compiler behaviour, numerical correctness and model tooling. I reproduce the failure, find the cause and send the fix. As of <time datetime="2026-12-05">5 December 2026</time>, the work featured here includes 11 landed contributions (including one co-authored PR), 12 open pull requests and 1 draft. A previously featured proposal is listed separately as closed without merge.</p>
+      <p class="lede page-lede">My fixes span GPU kernels, CPU compiler behaviour, numerical correctness and model tooling. I reproduce the failure, find the cause and send the fix. As of <time datetime="2026-12-05">5 December 2026</time>, the work featured here includes 12 landed contributions and 12 open pull requests. A previously featured proposal is listed separately as closed without merge.</p>
       <ul class="links">
         <li><a href="#landed">Landed</a></li>
         <li><a href="#pytorch-orderedset">PyTorch compiler fixes</a></li>
         <li><a href="#onnx-matmul">ONNX docs and tests</a></li>
         <li><a href="#review">Open pull requests</a></li>
-        <li><a href="#drafts">Drafts</a></li>
         <li><a href="#reports">Reports and triage</a></li>
         <li><a href="#closed">Closed proposal</a></li>
       </ul>
@@ -44,6 +43,15 @@
       <div class="margin"><h2>Landed</h2></div>
       <div class="main">
         <ol class="contrib">
+          <li id="onnx-matmul">
+            <div class="contrib-id">
+              <h3><a href="https://github.com/onnx/onnx/pull/8744">ONNX MatMul #8744</a></h3>
+              <p><time datetime="2026-12-05">5 Dec 2026</time></p>
+            </div>
+            <div class="contrib-body">
+              <p>I documented batch broadcasting, vector promotion and invalid shapes, with eight examples across MatMul operator versions 1, 9 and 13. The merged PR includes backend and shape-inference regressions for a zero-sized contraction. Multiplying <code>(2, 0)</code> by <code>(0, 3)</code> produces a <code>(2, 3)</code> tensor of zeros. <a href="https://github.com/onnx/onnx/commit/3d1c1f6f5f241bc30addb02a82aaada3e71491e3">Landed commit</a></p>
+            </div>
+          </li>
           <li>
             <div class="contrib-id">
               <h3><a href="https://github.com/OpenMined/PySyft/pull/9618">OpenMined PySyft #9618</a></h3>
@@ -161,6 +169,15 @@
               <p>Traced a transcript mismatch to the centered STFT reflecting at the padded batch length. My patch reflects at each utterance’s true end and keeps the FFT batched. The publication check went from two mismatches to zero on GB10 CPU and CUDA. Regression coverage includes a single utterance in a padded batch.</p>
             </div>
           </li>
+          <li id="onnx-conv">
+            <div class="contrib-id">
+              <h3><a href="https://github.com/onnx/onnx/pull/8833">ONNX Conv #8833</a></h3>
+              <p>Opened <time datetime="2026-11-17">17 Nov 2026</time></p>
+            </div>
+            <div class="contrib-body">
+              <p>I expanded the Conv-22 documentation with seven checked examples covering output size, stride, dilation, groups and bias. The PR adds backend tests for odd padding. <code>SAME_UPPER</code> and <code>SAME_LOWER</code> give the same output shape and place the extra pad on opposite ends, producing different values.</p>
+            </div>
+          </li>
           <li>
             <div class="contrib-id">
               <h3><a href="https://github.com/triton-lang/triton-cpu/pull/346">Triton CPU #346</a></h3>
@@ -177,15 +194,6 @@
             </div>
             <div class="contrib-body">
               <p>I removed an exception wrapper that hid unexpected ragged gather-reduce kernel and result-conversion errors. CPU fault injection confirmed those failures now surface and the SparseCore capability skip still works. Full TPU execution is pending.</p>
-            </div>
-          </li>
-          <li id="onnx-matmul">
-            <div class="contrib-id">
-              <h3><a href="https://github.com/onnx/onnx/pull/8744">ONNX MatMul #8744</a></h3>
-              <p>Opened <time datetime="2026-11-03">3 Nov 2026</time></p>
-            </div>
-            <div class="contrib-body">
-              <p>I wrote eight shape examples covering batching, vector promotion and invalid shapes. After feedback from Cédric Bourjau, I removed an obsolete NumPy comparison and regenerated the docs for operator versions 1, 9 and 13. I added backend and shape-inference regressions for <code>(2, 0) × (0, 3)</code>, which produces a <code>(2, 3)</code> tensor of zeros. Cédric Bourjau and Justin Chu approved the open PR. <a href="https://github.com/onnx/onnx/pull/8744#discussion_r4579716027">Review discussion</a></p>
             </div>
           </li>
           <li>
@@ -258,23 +266,6 @@
             </div>
             <div class="contrib-body">
               <p>The fused cross-entropy backward failed under <code>torch.compile</code> on an overload TorchInductor can't lower. Proposes bypassing the fast path while compiling, leaving eager mode unchanged.</p>
-            </div>
-          </li>
-        </ol>
-      </div>
-    </section>
-
-    <section class="band" id="drafts">
-      <div class="margin"><h2>Drafts</h2></div>
-      <div class="main">
-        <ol class="contrib">
-          <li>
-            <div class="contrib-id">
-              <h3><a href="https://github.com/onnx/onnx/pull/8833">ONNX Conv #8833</a></h3>
-              <p>Opened <time datetime="2026-11-17">17 Nov 2026</time> · Draft</p>
-            </div>
-            <div class="contrib-body">
-              <p>I expanded the Conv-22 documentation with seven checked examples covering output size, stride, dilation, groups and bias. The draft adds backend tests for odd padding. <code>SAME_UPPER</code> and <code>SAME_LOWER</code> give the same output shape and place the extra pad on opposite ends, producing different values.</p>
             </div>
           </li>
         </ol>
