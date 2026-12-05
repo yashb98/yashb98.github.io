@@ -19,7 +19,7 @@
   <script src="script.js" defer></script>
 </head>
 <body>
-  <a class="skip" href="#results">Skip to results</a>
+  <a class="skip" href="#inference">Skip to results</a>
 
   <header class="band hero">
     <div class="margin">
@@ -42,6 +42,7 @@
             <li><a href="https://www.linkedin.com/in/yash-bishnoi/">Message me on LinkedIn</a></li>
           </ul>
           <ul class="links">
+            <li><a href="#inference">Inference benchmarks</a></li>
             <li><a href="contributions.html">Contributions</a></li>
             <li><a href="https://github.com/yashb98">GitHub</a></li>
             <li><a href="https://huggingface.co/bishnoiyash">Hugging Face</a></li>
@@ -63,6 +64,34 @@
   </header>
 
   <main>
+    <section class="band" id="inference">
+      <div class="margin"><h2>Inference benchmarks</h2></div>
+      <div class="main">
+        <ol class="contrib">
+          <li id="sol-execbench">
+            <div class="contrib-id">
+              <h3>DeepSeek-V3 paged attention</h3>
+              <p>NVIDIA SOL-ExecBench #228 · B200</p>
+            </div>
+            <div class="contrib-body">
+              <p>I built a paged-attention kernel for DeepSeek-V3 prompt processing and checked the attention output and log-sum-exp against an FP32 reference on GB10. On B200 I used Blackwell Tensor Cores for longer prompts and prefetched key/value cache page IDs ahead of the next tile. Prefetching cut geometric-mean latency by <strong>3.5% across 13 targeted workloads</strong> versus my prior accepted build.</p>
+              <p><strong>Ranked 40th</strong> on the B200 leaderboard on <time datetime="2026-12-05">5 December 2026</time>. The run passed <strong>38/38 workloads</strong> at <strong>71.70 µs</strong> geometric mean and <strong>0.949074 SOL</strong>, a 27.29× speedup over NVIDIA’s scoring baseline. On the SOL scale, 0.5 matches that baseline and 1.0 matches the estimated hardware limit. <a href="https://research.nvidia.com/benchmarks/sol-execbench/leaderboard/kernel/228/B200">B200 leaderboard</a> · <a href="https://research.nvidia.com/benchmarks/sol-execbench/kernel/228">Benchmark task</a></p>
+            </div>
+          </li>
+          <li id="gb10-inference">
+            <div class="contrib-id">
+              <h3>GB10 screenshot grounding</h3>
+              <p>vLLM · Qwen3-VL-8B-Instruct</p>
+            </div>
+            <div class="contrib-body">
+              <p>I measured <strong>636 requests across 11 settings</strong> on one GB10, serving a model that predicts where to click on a screenshot. At 896 pixels in BF16, four concurrent requests raised throughput from 0.808 to 2.249 correct clicks/s (<strong>2.8×</strong>). Both runs got <strong>52/64</strong> attempts right, and p95 completion rose from 1.02 to 1.60 s.</p>
+              <p>With one request in flight, the FP8 checkpoint cut engine-reported model-load allocation from 16.69 to 10.31 GiB (<strong>38%</strong>) and lowered p95 completion to 0.66 s, with 50/64 attempts correct. Each 64-attempt comparison replayed the same 32 targets twice. <a href="https://huggingface.co/datasets/OS-Copilot/ScreenSpot-v2">ScreenSpot-v2 input dataset</a></p>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
     <section class="band" id="results">
       <div class="margin"><h2>Results, good and bad</h2></div>
       <div class="main">
@@ -299,7 +328,7 @@ Required: 147456, Hardware limit: 101376.</code></pre>
           </li>
           <li>
             <h3><a href="https://github.com/pytorch/pytorch/commit/075742a095">PyTorch, commit 075742a</a></h3>
-            <p>Split OrderedSetVariable off SetVariable in TorchDynamo, so an <code>OrderedSet</code> keeps its order under <code>torch.compile</code>.</p>
+            <p>Preserved <code>OrderedSet</code> insertion order under <code>torch.compile</code>. Guilherme Leobas’s review surfaced a removal-only mutation case that I fixed and covered with a regression. <a href="contributions.html#pytorch-orderedset">Review and tests</a></p>
             <time datetime="2026-09-17">17 Sep 2026</time>
           </li>
           <li>
@@ -318,7 +347,7 @@ Required: 147456, Hardware limit: 101376.</code></pre>
             <time datetime="2026-08-13">13 Aug 2026</time>
           </li>
         </ol>
-        <p class="more"><a href="contributions.html">See my landed contributions, open pull requests and drafts</a>, with what each one fixes. Current work includes CPU tensor descriptor lowering, dataset creation retries and <a href="https://github.com/onnx/onnx/pull/8744">ONNX MatMul documentation</a>. Statuses checked on <time datetime="2026-11-20">20 November 2026</time>.</p>
+        <p class="more">Current work includes per-layer quantisation in vLLM, SGLang TorchTPU test coverage and Triton compiler diagnostics. I’m also working through review on <a href="contributions.html#onnx-matmul">ONNX MatMul documentation and tests</a>. <a href="contributions.html">All upstream contributions</a></p>
       </div>
     </section>
 

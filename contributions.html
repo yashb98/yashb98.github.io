@@ -26,9 +26,11 @@
     </div>
     <div class="main">
       <h1>My open source contributions.</h1>
-      <p class="lede page-lede">My fixes span GPU kernels, CPU compiler behaviour, numerical correctness and model tooling. I reproduce the failure, find the cause and send the fix. As of <time datetime="2026-11-20">20 November 2026</time>, the work featured here includes 10 landed contributions (including one co-authored PR), 12 open pull requests and 1 draft. A previously featured proposal is listed separately as closed without merge.</p>
+      <p class="lede page-lede">My fixes span GPU kernels, CPU compiler behaviour, numerical correctness and model tooling. I reproduce the failure, find the cause and send the fix. As of <time datetime="2026-12-05">5 December 2026</time>, the work featured here includes 11 landed contributions (including one co-authored PR), 12 open pull requests and 1 draft. A previously featured proposal is listed separately as closed without merge.</p>
       <ul class="links">
         <li><a href="#landed">Landed</a></li>
+        <li><a href="#pytorch-orderedset">PyTorch compiler fixes</a></li>
+        <li><a href="#onnx-matmul">ONNX docs and tests</a></li>
         <li><a href="#review">Open pull requests</a></li>
         <li><a href="#drafts">Drafts</a></li>
         <li><a href="#reports">Reports and triage</a></li>
@@ -42,6 +44,15 @@
       <div class="margin"><h2>Landed</h2></div>
       <div class="main">
         <ol class="contrib">
+          <li>
+            <div class="contrib-id">
+              <h3><a href="https://github.com/OpenMined/PySyft/pull/9618">OpenMined PySyft #9618</a></h3>
+              <p><time datetime="2026-11-20">20 Nov 2026</time></p>
+            </div>
+            <div class="contrib-body">
+              <p>Validated dataset source files and the README before copying, so a failed creation leaves no partial files and can be retried with the same name. Three failure-and-retry regression cases fail on the old code and pass with the fix.</p>
+            </div>
+          </li>
           <li>
             <div class="contrib-id">
               <h3><a href="https://github.com/triton-lang/triton-cpu/pull/345">Triton CPU #345</a></h3>
@@ -88,13 +99,13 @@
               <p>Cut the v2.10.0 documentation for HAMi, the CNCF GPU virtualisation project, in English and Chinese. I also corrected the memory units, resource formats, and the device registration and health-check explanations against the v2.10.0 release.</p>
             </div>
           </li>
-          <li>
+          <li id="pytorch-orderedset">
             <div class="contrib-id">
-              <h3><a href="https://github.com/pytorch/pytorch/commit/075742a095">PyTorch #196167</a></h3>
+              <h3><a href="https://github.com/pytorch/pytorch/pull/196167">PyTorch #196167</a></h3>
               <p><time datetime="2026-09-17">17 Sep 2026</time></p>
             </div>
             <div class="contrib-body">
-              <p>Under <code>torch.compile</code>, an <code>OrderedSet</code> lost its insertion order at the compile boundary, because TorchDynamo modelled it as a plain <code>set</code>. I split <code>OrderedSetVariable</code> off <code>SetVariable</code> so it follows the real Python type.</p>
+              <p>Under <code>torch.compile</code>, an <code>OrderedSet</code> lost its insertion order because TorchDynamo modelled it as a plain <code>set</code>. I gave it its own compiler representation. During review with Guilherme Leobas, I fixed removal-only <code>-=</code> mutation replay and covered it with a regression. The full <code>test/dynamo/test_sets.py</code> run passed 222 tests with one skip on both Python 3.10 and 3.12. <a href="https://github.com/pytorch/pytorch/pull/196167#discussion_r3978069968">Review and reproduction</a> · <a href="https://github.com/pytorch/pytorch/commit/075742a095">Landed commit</a></p>
             </div>
           </li>
           <li>
@@ -112,7 +123,7 @@
               <p><time datetime="2026-08-18">18 Aug 2026</time></p>
             </div>
             <div class="contrib-body">
-              <p>Calling <code>.add</code> on a <code>frozenset</code> under <code>torch.compile</code> raised an internal assertion. CPython raises <code>AttributeError</code>. Splitting <code>FrozensetVariable</code> off <code>SetVariable</code> makes compiled code fail the same way eager code does.</p>
+              <p>Calling <code>.add</code> on a <code>frozenset</code> under <code>torch.compile</code> raised an internal assertion. I gave frozen sets their own TorchDynamo representation so compiled code raises the same <code>AttributeError</code> as CPython. Guilherme Leobas reviewed and approved the change. <a href="https://github.com/pytorch/pytorch/pull/193580#pullrequestreview-4954784042">PyTorch review</a></p>
             </div>
           </li>
           <li>
@@ -143,6 +154,15 @@
         <ol class="contrib">
           <li>
             <div class="contrib-id">
+              <h3><a href="https://github.com/espnet/espnet/pull/7133">ESPnet #7133</a></h3>
+              <p>Opened <time datetime="2026-12-03">3 Dec 2026</time></p>
+            </div>
+            <div class="contrib-body">
+              <p>Traced a transcript mismatch to the centered STFT reflecting at the padded batch length. My patch reflects at each utterance’s true end and keeps the FFT batched. The publication check went from two mismatches to zero on GB10 CPU and CUDA. Regression coverage includes a single utterance in a padded batch.</p>
+            </div>
+          </li>
+          <li>
+            <div class="contrib-id">
               <h3><a href="https://github.com/triton-lang/triton-cpu/pull/346">Triton CPU #346</a></h3>
               <p>Opened <time datetime="2026-11-14">14 Nov 2026</time></p>
             </div>
@@ -156,25 +176,16 @@
               <p>Opened <time datetime="2026-11-08">8 Nov 2026</time></p>
             </div>
             <div class="contrib-body">
-              <p>Proposes removing an exception wrapper that lets unexpected ragged gather-reduce kernel or result-conversion errors pass as skips. Preserves the numerical checks and SparseCore capability skip; full TPU execution is still pending.</p>
+              <p>I removed an exception wrapper that hid unexpected ragged gather-reduce kernel and result-conversion errors. CPU fault injection confirmed those failures now surface and the SparseCore capability skip still works. Full TPU execution is pending.</p>
             </div>
           </li>
-          <li>
-            <div class="contrib-id">
-              <h3><a href="https://github.com/OpenMined/PySyft/pull/9618">OpenMined PySyft #9618</a></h3>
-              <p>Opened <time datetime="2026-11-07">7 Nov 2026</time></p>
-            </div>
-            <div class="contrib-body">
-              <p>Proposes validating dataset source files and the README before copying data, so a failed creation attempt leaves no partial copies that break a corrected retry. Adds retry and data-preservation coverage through dataset-manager and RDS creation paths.</p>
-            </div>
-          </li>
-          <li>
+          <li id="onnx-matmul">
             <div class="contrib-id">
               <h3><a href="https://github.com/onnx/onnx/pull/8744">ONNX MatMul #8744</a></h3>
               <p>Opened <time datetime="2026-11-03">3 Nov 2026</time></p>
             </div>
             <div class="contrib-body">
-              <p>Makes MatMul's shape rules self-contained: matrix dimensions, batch broadcasting, vector promotion and removal, zero-sized contractions and invalid shapes, with eight shape examples. Updates the shared description for operator versions 1, 9 and 13 without changing computation.</p>
+              <p>I wrote eight shape examples covering batching, vector promotion and invalid shapes. After feedback from Cédric Bourjau, I removed an obsolete NumPy comparison and regenerated the docs for operator versions 1, 9 and 13. I added backend and shape-inference regressions for <code>(2, 0) × (0, 3)</code>, which produces a <code>(2, 3)</code> tensor of zeros. Cédric Bourjau and Justin Chu approved the open PR. <a href="https://github.com/onnx/onnx/pull/8744#discussion_r4579716027">Review discussion</a></p>
             </div>
           </li>
           <li>
@@ -228,7 +239,7 @@
               <p>Opened <time datetime="2026-08-19">19 Aug 2026</time></p>
             </div>
             <div class="contrib-body">
-              <p>Models whose layers have different attention shapes crashed during attention or KV-cache quantisation. Proposes reading shapes from each layer's own config and preserving native attention callbacks for untargeted modules.</p>
+              <p>I proposed reading attention heads and KV-cache quantisation settings from each layer’s own configuration so models can use different head widths. On GB10 the same test selection went from 1,473 passes and 77 failures to 1,550 passes, with 94 skips in both runs.</p>
             </div>
           </li>
           <li>
@@ -237,7 +248,7 @@
               <p>Opened <time datetime="2026-08-18">18 Aug 2026</time></p>
             </div>
             <div class="contrib-body">
-              <p>Consumer Blackwell has no <code>tile::scatter4</code>, so <code>desc.scatter()</code> failed deep in <code>ptxas</code> as an internal error. Proposes rejecting it at compile time with a message that names the hardware limit.</p>
+              <p>Consumer Blackwell has no <code>tile::scatter4</code>, so <code>desc.scatter()</code> failed inside <code>ptxas</code>. I added a source-located compiler diagnostic and regression tests for SM120 and SM121. I verified the Triton and Gluon paths on GB10.</p>
             </div>
           </li>
           <li>
@@ -263,7 +274,7 @@
               <p>Opened <time datetime="2026-11-17">17 Nov 2026</time> · Draft</p>
             </div>
             <div class="contrib-body">
-              <p>Expands the Conv-22 documentation with a worked example, input-position and output-size calculations, and explanations of stride, dilation, padding, groups and bias. This is documentation work; operator computation and schema inputs, attributes and types stay unchanged.</p>
+              <p>I expanded the Conv-22 documentation with seven checked examples covering output size, stride, dilation, groups and bias. The draft adds backend tests for odd padding. <code>SAME_UPPER</code> and <code>SAME_LOWER</code> give the same output shape and place the extra pad on opposite ends, producing different values.</p>
             </div>
           </li>
         </ol>
@@ -275,6 +286,10 @@
       <div class="main">
         <p class="lede">A GB10 on my desk lets me test bugs on hardware many maintainers don't have.</p>
         <dl class="builds reports">
+          <div>
+            <dt><a href="https://github.com/pytorch/pytorch/pull/196167#issuecomment-7386420070">PyTorch Dynamo dict-view follow-up</a></dt>
+            <dd>While following up with Guilherme Leobas, I reproduced a custom <code>__repr__</code> mutating the backing dictionary and tested a CPython-style snapshot. Three targeted tests fail before the change and pass after it. Leobas supported a separate draft. <a href="https://github.com/pytorch/pytorch/pull/196167#issuecomment-7385511838">Reproduction and test results</a></dd>
+          </div>
           <div>
             <dt><a href="https://github.com/Project-HAMi/HAMi/issues/3156">HAMi #3156</a></dt>
             <dd>A validation of HAMi v2.10.0 on real GB10 hardware, with raw logs. cudaMalloc memory limits work; compute throttling switched itself off through a default-policy feedback deadlock and, once engaged, did not hold a pod near its share.</dd>
