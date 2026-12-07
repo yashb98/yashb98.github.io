@@ -322,6 +322,11 @@ Required: 147456, Hardware limit: 101376.</code></pre>
             <time datetime="2026-12-05">5 Dec 2026</time>
           </li>
           <li>
+            <h3><a href="https://github.com/OpenMined/PySyft/pull/9618">OpenMined PySyft #9618</a></h3>
+            <p>Checked dataset source files before copying so a failed creation leaves no partial files and can be retried with the same name.</p>
+            <time datetime="2026-11-20">20 Nov 2026</time>
+          </li>
+          <li>
             <h3><a href="https://github.com/triton-lang/triton-cpu/pull/345">Triton CPU #345</a></h3>
             <p>Fixed CPU option parsing so <code>TRITON_ALLOW_FP_FUSION=0</code> disables implicit multiply/add fusion as intended. Explicit <code>tl.fma</code> stays fused.</p>
             <time datetime="2026-11-16">16 Nov 2026</time>
@@ -337,9 +342,24 @@ Required: 147456, Hardware limit: 101376.</code></pre>
             <time datetime="2026-10-15">15 Oct 2026</time>
           </li>
           <li>
+            <h3><a href="https://github.com/linkedin/Liger-Kernel/pull/1332">Liger-Kernel #1332</a></h3>
+            <p>Declared the Python 3.10 minimum in package metadata so pip rejects unsupported Python versions during installation.</p>
+            <time datetime="2026-09-28">28 Sep 2026</time>
+          </li>
+          <li>
+            <h3><a href="https://github.com/Project-HAMi/website/pull/865">HAMi website #865</a></h3>
+            <p>Published v2.10.0 documentation in English and Chinese and corrected GPU resource and device registration guidance.</p>
+            <time datetime="2026-09-19">19 Sep 2026</time>
+          </li>
+          <li>
             <h3><a href="https://github.com/pytorch/pytorch/commit/075742a095">PyTorch, commit 075742a</a></h3>
             <p>Preserved <code>OrderedSet</code> insertion order under <code>torch.compile</code>. Guilherme Leobas’s review surfaced a removal-only mutation case that I fixed and covered with a regression. <a href="contributions.html#pytorch-orderedset">Review and tests</a></p>
             <time datetime="2026-09-17">17 Sep 2026</time>
+          </li>
+          <li>
+            <h3><a href="https://github.com/pytorch/helion/pull/3415">PyTorch Helion #3415</a></h3>
+            <p>Added an sm121 heuristic file and guarded FP8 tests against configurations that exceed the GPU’s available shared memory. <a href="#gb10">GB10 case study</a></p>
+            <time datetime="2026-08-20">20 Aug 2026</time>
           </li>
           <li>
             <h3><a href="https://github.com/pytorch/pytorch/commit/59f3b80152">PyTorch, commit 59f3b80</a></h3>
