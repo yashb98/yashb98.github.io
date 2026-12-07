@@ -43,6 +43,15 @@
       <div class="margin"><h2>Landed</h2></div>
       <div class="main">
         <ol class="contrib">
+          <li id="espnet-stft">
+            <div class="contrib-id">
+              <h3><a href="https://github.com/espnet/espnet/pull/7133">ESPnet #7133</a></h3>
+              <p>Merged <time datetime="2026-12-07">7 Dec 2026</time></p>
+            </div>
+            <div class="contrib-body">
+              <p>Traced a transcript mismatch to the centered STFT reflecting at the padded batch length. The fix reflects at each utterance’s true end and keeps the FFT batched. In the mini_an4 publication check, transcript mismatches dropped from two to zero on both CPU and CUDA on GB10. Regression tests cover mixed lengths and a single padded utterance. <a href="https://github.com/espnet/espnet/commit/91b740fcba97b65422e7f6db97318e33220e7bac">Merged commit</a>.</p>
+            </div>
+          </li>
           <li id="onnx-matmul">
             <div class="contrib-id">
               <h3><a href="https://github.com/onnx/onnx/pull/8744">ONNX MatMul #8744</a></h3>
@@ -160,15 +169,6 @@
       <div class="margin"><h2>Open pull requests</h2></div>
       <div class="main">
         <ol class="contrib">
-          <li>
-            <div class="contrib-id">
-              <h3><a href="https://github.com/espnet/espnet/pull/7133">ESPnet #7133</a></h3>
-              <p>Opened <time datetime="2026-12-03">3 Dec 2026</time></p>
-            </div>
-            <div class="contrib-body">
-              <p>Traced a transcript mismatch to the centered STFT reflecting at the padded batch length. My patch reflects at each utterance’s true end and keeps the FFT batched. The publication check went from two mismatches to zero on GB10 CPU and CUDA. Regression coverage includes a single utterance in a padded batch.</p>
-            </div>
-          </li>
           <li id="onnx-conv">
             <div class="contrib-id">
               <h3><a href="https://github.com/onnx/onnx/pull/8833">ONNX Conv #8833</a></h3>
