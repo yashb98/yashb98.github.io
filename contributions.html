@@ -26,10 +26,10 @@
     </div>
     <div class="main">
       <h1>My open source contributions.</h1>
-      <p class="lede page-lede">My fixes span GPU kernels, CPU compiler behaviour, numerical correctness and model tooling. I reproduce the failure, find the cause and send the fix. As of <time datetime="2026-12-05">5 December 2026</time>, the work featured here includes 12 landed contributions and 12 open pull requests. A previously featured proposal is listed separately as closed without merge.</p>
+      <p class="lede page-lede">My fixes span GPU kernels, CPU compiler behaviour, numerical correctness and model tooling. I reproduce the failure, find the cause and send the fix. As of <time datetime="2026-12-09">9 December 2026</time>, the work featured here includes 15 landed contributions and 11 open pull requests. A previously featured proposal is listed separately as closed without merge.</p>
       <ul class="links">
         <li><a href="#landed">Landed</a></li>
-        <li><a href="#pytorch-orderedset">PyTorch compiler fixes</a></li>
+        <li><a href="#pytorch-dict-views">PyTorch compiler fixes</a></li>
         <li><a href="#onnx-matmul">ONNX docs and tests</a></li>
         <li><a href="#review">Open pull requests</a></li>
         <li><a href="#reports">Reports and triage</a></li>
@@ -43,6 +43,24 @@
       <div class="margin"><h2>Landed</h2></div>
       <div class="main">
         <ol class="contrib">
+          <li id="pytorch-dict-views">
+            <div class="contrib-id">
+              <h3><a href="https://github.com/pytorch/pytorch/pull/208314">PyTorch #208314</a></h3>
+              <p>Merged <time datetime="2026-12-09">9 Dec 2026</time></p>
+            </div>
+            <div class="contrib-body">
+              <p>Kept set operations on <code>dict.keys()</code> and <code>dict.items()</code> in TorchDynamo and preserved identity hashing for <code>dict.values()</code>. <a href="https://github.com/pytorch/pytorch/commit/0df1b168e9701d5b9e52d6e3fb3daf0e945da1a2">Merged commit</a>.</p>
+            </div>
+          </li>
+          <li id="pytorch-set-pop">
+            <div class="contrib-id">
+              <h3><a href="https://github.com/pytorch/pytorch/pull/208305">PyTorch #208305</a></h3>
+              <p>Merged <time datetime="2026-12-09">9 Dec 2026</time></p>
+            </div>
+            <div class="contrib-body">
+              <p>Reused the cached hash in compiled <code>set.pop()</code>, preventing a second call to a user-defined <code>__hash__</code>. Added a regression for the hash call count. <a href="https://github.com/pytorch/pytorch/commit/45ac6d97ef6f213d22d8e36030bce6210a02bc6b">Merged commit</a>.</p>
+            </div>
+          </li>
           <li id="espnet-stft">
             <div class="contrib-id">
               <h3><a href="https://github.com/espnet/espnet/pull/7133">ESPnet #7133</a></h3>

@@ -312,6 +312,16 @@ Required: 147456, Hardware limit: 101376.</code></pre>
       <div class="main">
         <ol class="ledger">
           <li>
+            <h3><a href="https://github.com/pytorch/pytorch/pull/208314">PyTorch #208314</a></h3>
+            <p>Kept set operations on dictionary key and item views under <code>torch.compile</code> and preserved hashing for values views. <a href="contributions.html#pytorch-dict-views">Details and merged commit</a></p>
+            <time datetime="2026-12-09">9 Dec 2026</time>
+          </li>
+          <li>
+            <h3><a href="https://github.com/pytorch/pytorch/pull/208305">PyTorch #208305</a></h3>
+            <p>Reused the cached hash in compiled <code>set.pop()</code>, preventing a second call to user-defined <code>__hash__</code>. <a href="contributions.html#pytorch-set-pop">Details and merged commit</a></p>
+            <time datetime="2026-12-09">9 Dec 2026</time>
+          </li>
+          <li>
             <h3><a href="https://github.com/espnet/espnet/pull/7133">ESPnet #7133</a></h3>
             <p>Fixed centered STFT reflection at each clip’s true end and kept the FFT batched. In the mini_an4 check, transcript mismatches fell from two to zero on both CPU and CUDA on GB10. <a href="contributions.html#espnet-stft">Tests and merged commit</a></p>
             <time datetime="2026-12-07">7 Dec 2026</time>
