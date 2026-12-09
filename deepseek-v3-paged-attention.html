@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DeepSeek-V3 paged attention, Yash Bishnoi</title>
+  <meta name="description" content="B200 benchmark history for my DeepSeek-V3 paged-attention kernel, with results and submissions for NVIDIA SOL-ExecBench #228.">
+  <meta property="og:title" content="DeepSeek-V3 paged attention, Yash Bishnoi">
+  <meta property="og:description" content="A timeline of accepted B200 results for NVIDIA SOL-ExecBench #228.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://yashb98.github.io/deepseek-v3-paged-attention.html">
+  <link rel="canonical" href="https://yashb98.github.io/deepseek-v3-paged-attention.html">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;1,400&amp;family=Hepta+Slab:wght@450;600&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#benchmark-timeline">Skip to benchmark timeline</a>
+  <header class="band hero">
+    <div class="margin">
+      <p class="who"><a href="index.html">Yash Bishnoi</a></p>
+      <p class="where">ML engineer, Glasgow</p>
+    </div>
+    <div class="main">
+      <h1>DeepSeek-V3 paged attention</h1>
+      <p class="lede page-lede">I built a CUDA paged-attention kernel for DeepSeek-V3 prompt processing. I checked its attention output and log-sum-exp against an FP32 reference on GB10 before benchmarking it on B200.</p>
+      <ul class="links">
+        <li><a href="index.html#sol-execbench">Back to inference benchmarks</a></li>
+        <li><a href="https://research.nvidia.com/benchmarks/sol-execbench/leaderboard/kernel/228/B200">B200 leaderboard</a></li>
+        <li><a href="https://research.nvidia.com/benchmarks/sol-execbench/kernel/228">Benchmark task #228</a></li>
+      </ul>
+    </div>
+  </header>
+  <main>
+    <section class="band" id="benchmark-timeline">
+      <div class="margin"><h2>Benchmark timeline</h2></div>
+      <div class="main">
+        <p class="lede">Both submissions used an NVIDIA B200 and evaluation stack v1.1. NVIDIA accepted both runs, and each beat the scoring baseline on all 38 workloads. Times are geometric means across the full suite. Ranks are snapshots from the dates shown.</p>
+        <ol class="timeline">
+          <li id="b200-115080">
+            <time class="when" datetime="2026-12-09">9 December 2026</time>
+            <div class="timeline-role">
+              <h3><a href="https://research.nvidia.com/benchmarks/sol-execbench/submission/115080">B200 submission #115080</a></h3>
+              <p class="role-meta"><strong>0.953071 SOL</strong> · <strong>69.089 µs</strong> · rank 38</p>
+              <p>I assigned query tiles with longer visible key/value prefixes to lower block IDs and used bulk Tensor Memory Accelerator (TMA) transfers to stage consecutive key/value cache pages. This build reduced geometric-mean latency by <strong>3.64%</strong> across the full suite compared with the 5 December submission. It achieved a 28.32× speedup over NVIDIA’s scoring baseline.</p>
+            </div>
+          </li>
+          <li id="b200-112239">
+            <time class="when" datetime="2026-12-05">5 December 2026</time>
+            <div class="timeline-role">
+              <h3><a href="https://research.nvidia.com/benchmarks/sol-execbench/submission/112239">B200 submission #112239</a></h3>
+              <p class="role-meta"><strong>0.949074 SOL</strong> · <strong>71.70 µs</strong> · rank 40</p>
+              <p>I used Blackwell Tensor Cores for longer prompts and prefetched key/value cache page IDs ahead of the next tile. Prefetching reduced geometric-mean latency by <strong>3.5% across 13 targeted workloads</strong> compared with my prior accepted build. The full run was 27.29× faster than NVIDIA’s scoring baseline.</p>
+            </div>
+          </li>
+        </ol>
+        <p class="more">A SOL score of 0.5 matches NVIDIA’s scoring baseline. A score of 1.0 matches its estimated hardware limit. <a href="https://research.nvidia.com/benchmarks/sol-execbench/blog/introducing-sol-execbench">NVIDIA’s scoring method</a></p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

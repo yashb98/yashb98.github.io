@@ -70,12 +70,12 @@
         <ol class="contrib">
           <li id="sol-execbench">
             <div class="contrib-id">
-              <h3>DeepSeek-V3 paged attention</h3>
+              <h3><a href="deepseek-v3-paged-attention.html">DeepSeek-V3 paged attention</a></h3>
               <p>NVIDIA SOL-ExecBench #228 · B200</p>
             </div>
             <div class="contrib-body">
-              <p>I built a paged-attention kernel for DeepSeek-V3 prompt processing and checked the attention output and log-sum-exp against an FP32 reference on GB10. On B200 I used Blackwell Tensor Cores for longer prompts and prefetched key/value cache page IDs ahead of the next tile. Prefetching cut geometric-mean latency by <strong>3.5% across 13 targeted workloads</strong> versus my prior accepted build.</p>
-              <p><strong>Ranked 40th</strong> on the B200 leaderboard on <time datetime="2026-12-05">5 December 2026</time>. The run passed <strong>38/38 workloads</strong> at <strong>71.70 µs</strong> geometric mean and <strong>0.949074 SOL</strong>, a 27.29× speedup over NVIDIA’s scoring baseline. On the SOL scale, 0.5 matches that baseline and 1.0 matches the estimated hardware limit. <a href="https://research.nvidia.com/benchmarks/sol-execbench/leaderboard/kernel/228/B200">B200 leaderboard</a> · <a href="https://research.nvidia.com/benchmarks/sol-execbench/kernel/228">Benchmark task</a></p>
+              <p>I built a CUDA paged-attention kernel for DeepSeek-V3 prompt processing. I checked its attention output and log-sum-exp against an FP32 reference on GB10 before benchmarking it on B200.</p>
+              <p><strong>0.953071 SOL</strong> and <strong>69.089 µs</strong> geometric mean on B200, beating NVIDIA’s scoring baseline on <strong>all 38 workloads</strong>. Ranked 38th on <time datetime="2026-12-09">9 December 2026</time>. <a href="deepseek-v3-paged-attention.html#benchmark-timeline">See the benchmark timeline</a>.</p>
             </div>
           </li>
           <li id="gb10-inference">
