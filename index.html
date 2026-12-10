@@ -19,7 +19,7 @@
   <script src="script.js" defer></script>
 </head>
 <body>
-  <a class="skip" href="#inference">Skip to results</a>
+  <a class="skip" href="#inference">Skip to highlights</a>
 
   <header class="band hero">
     <div class="margin">
@@ -42,8 +42,10 @@
             <li><a href="https://www.linkedin.com/in/yash-bishnoi/">Message me on LinkedIn</a></li>
           </ul>
           <ul class="links">
-            <li><a href="#inference">Inference benchmarks</a></li>
-            <li><a href="contributions.html">Contributions</a></li>
+            <li><a href="#inference">Inference</a></li>
+            <li><a href="#gpu-kernels">GPU kernels</a></li>
+            <li><a href="#compilers">Compilers</a></li>
+            <li><a href="contributions.html">All contributions</a></li>
             <li><a href="https://github.com/yashb98">GitHub</a></li>
             <li><a href="https://huggingface.co/bishnoiyash">Hugging Face</a></li>
             <li><a href="https://www.kaggle.com/yashbishnoi98">Kaggle</a></li>
@@ -64,33 +66,108 @@
   </header>
 
   <main>
-    <section class="band" id="inference">
-      <div class="margin"><h2>Inference benchmarks</h2></div>
-      <div class="main">
-        <ol class="contrib">
-          <li id="sol-execbench">
-            <div class="contrib-id">
-              <h3><a href="deepseek-v3-paged-attention.html">DeepSeek-V3 paged attention</a></h3>
-              <p>NVIDIA SOL-ExecBench #228 · B200</p>
-            </div>
-            <div class="contrib-body">
-              <p>I built a CUDA paged-attention kernel for DeepSeek-V3 prompt processing. I checked its attention output and log-sum-exp against an FP32 reference on GB10 before benchmarking it on B200.</p>
-              <p><strong>0.953071 SOL</strong> and <strong>69.089 µs</strong> geometric mean on B200, beating NVIDIA’s scoring baseline on <strong>all 38 workloads</strong>. Ranked 38th on <time datetime="2026-12-09">9 December 2026</time>. <a href="deepseek-v3-paged-attention.html#benchmark-timeline">See the benchmark timeline</a>.</p>
-            </div>
-          </li>
-          <li id="gb10-inference">
-            <div class="contrib-id">
-              <h3>GB10 screenshot grounding</h3>
-              <p>vLLM · Qwen3-VL-8B-Instruct</p>
-            </div>
-            <div class="contrib-body">
-              <p>I measured <strong>636 requests across 11 settings</strong> on one GB10, serving a model that predicts where to click on a screenshot. At 896 pixels in BF16, four concurrent requests raised throughput from 0.808 to 2.249 correct clicks/s (<strong>2.8×</strong>). Both runs got <strong>52/64</strong> attempts right, and p95 completion rose from 1.02 to 1.60 s.</p>
-              <p>With one request in flight, the FP8 checkpoint cut engine-reported model-load allocation from 16.69 to 10.31 GiB (<strong>38%</strong>) and lowered p95 completion to 0.66 s, with 50/64 attempts correct. Each 64-attempt comparison replayed the same 32 targets twice. <a href="https://huggingface.co/datasets/OS-Copilot/ScreenSpot-v2">ScreenSpot-v2 input dataset</a></p>
-            </div>
-          </li>
-        </ol>
-      </div>
-    </section>
+    <div id="upstream">
+      <section class="band" id="inference">
+        <div class="margin"><h2>Inference</h2></div>
+        <div class="main">
+          <ul class="contrib">
+            <li id="gb10-inference">
+              <div class="contrib-id">
+                <h3>GB10 vLLM serving benchmark</h3>
+                <p>Qwen3-VL-8B-Instruct</p>
+              </div>
+              <div class="contrib-body">
+                <p>I measured <strong>636 requests across 11 settings</strong> on one GB10. At 896 pixels in BF16, raising concurrency from one to four increased throughput from 0.808 to 2.249 correct clicks/s (<strong>2.8×</strong>). Both runs got 52/64 attempts right, and p95 completion rose from 1.02 to 1.60 s. <a href="https://huggingface.co/datasets/OS-Copilot/ScreenSpot-v2">ScreenSpot-v2 input dataset</a></p>
+                <details>
+                  <summary>FP8 comparison</summary>
+                  <p>With one request in flight, the FP8 checkpoint reduced engine-reported model-load allocation from 16.69 to 10.31 GiB and lowered p95 completion to 0.66 s, with 50/64 attempts correct. Each 64-attempt comparison replayed the same 32 targets twice.</p>
+                </details>
+              </div>
+            </li>
+            <li id="gemma-4-kv-cache">
+              <div class="contrib-id">
+                <h3>Gemma 4 FP8 KV-cache quantisation</h3>
+                <p>compressed-tensors · Open PR</p>
+              </div>
+              <div class="contrib-body">
+                <p>I read attention dimensions from each layer’s configuration and validated FP8 KV-cache checkpoint reloads across <strong>four Gemma 4 variants</strong> on GB10. <a href="https://github.com/vllm-project/compressed-tensors/pull/844">PR #844 and validation</a></p>
+              </div>
+            </li>
+            <li id="espnet-batch-decoding">
+              <div class="contrib-id">
+                <h3>ESPnet batch decoding correctness</h3>
+                <p>ESPnet · Merged</p>
+              </div>
+              <div class="contrib-body">
+                <p>I fixed centered STFT reflection at each clip’s true end and kept the FFT batched. Transcript mismatches fell from <strong>two to zero</strong> on both CPU and CUDA in the mini_an4 check. <a href="https://github.com/espnet/espnet/pull/7133">ESPnet #7133</a></p>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="band" id="gpu-kernels">
+        <div class="margin"><h2>GPU Kernels</h2></div>
+        <div class="main">
+          <ul class="contrib">
+            <li id="sol-execbench">
+              <div class="contrib-id">
+                <h3><a href="deepseek-v3-paged-attention.html">DeepSeek-V3 paged attention</a></h3>
+                <p>NVIDIA SOL-ExecBench #228 · B200</p>
+              </div>
+              <div class="contrib-body">
+                <p>I built a CUDA prefill kernel and checked its output and log-sum-exp against FP32 on GB10. On B200 it passed <strong>38/38 workloads</strong> at <strong>69.089 µs</strong> geometric mean and <strong>0.953071 SOL</strong>. <a href="deepseek-v3-paged-attention.html#benchmark-timeline">B200 benchmark timeline</a></p>
+              </div>
+            </li>
+            <li id="bitsandbytes-gb10">
+              <div class="contrib-id">
+                <h3>bitsandbytes 4-bit GEMM dispatch</h3>
+                <p>GB10 · Two shipped PRs</p>
+              </div>
+              <div class="contrib-body">
+                <p>I added SM121 dispatch rules for 4-bit GEMM and wide-matrix SIMT kernels. The SIMT change delivered <strong>1.03–1.86× kernel speedups</strong> across all eight rerouted cases on GB10. <a href="https://github.com/bitsandbytes-foundation/bitsandbytes/pull/2030">PR #2030</a> · <a href="https://github.com/bitsandbytes-foundation/bitsandbytes/pull/2039">PR #2039</a></p>
+              </div>
+            </li>
+            <li id="helion-fp8-matmul">
+              <div class="contrib-id">
+                <h3>Helion FP8 matmul on GB10</h3>
+                <p>PyTorch Helion · Merged</p>
+              </div>
+              <div class="contrib-body">
+                <p>I traced a launch failure to an H100-tuned configuration that exceeded GB10’s shared-memory limit and added a GB10 configuration for <strong>two decode shapes</strong>. <a href="https://github.com/pytorch/helion/pull/3415">Helion #3415</a></p>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="band" id="compilers">
+        <div class="margin"><h2>Compilers</h2></div>
+        <div class="main">
+          <ul class="contrib">
+            <li id="torchdynamo-containers">
+              <div class="contrib-id">
+                <h3>PyTorch TorchDynamo container correctness</h3>
+                <p>PyTorch · Four landed fixes</p>
+              </div>
+              <div class="contrib-body">
+                <p>I fixed behaviour under <code>torch.compile</code> for <code>frozenset</code>, <code>OrderedSet</code>, dictionary views and <code>set.pop()</code>. <a href="contributions.html#landed">Landed changes and commits</a></p>
+              </div>
+            </li>
+            <li id="triton-cpu-fusion">
+              <div class="contrib-id">
+                <h3>Triton CPU floating-point fusion</h3>
+                <p>Triton CPU · Merged</p>
+              </div>
+              <div class="contrib-body">
+                <p>I made the CPU backend honour the setting that disables <strong>implicit multiply-add fusion</strong>, while keeping explicit <code>tl.fma</code> fused. <a href="https://github.com/triton-lang/triton-cpu/pull/345">Triton CPU #345</a></p>
+              </div>
+            </li>
+          </ul>
+          <p class="more"><a href="contributions.html">All contributions</a></p>
+        </div>
+      </section>
+    </div>
 
     <section class="band" id="results">
       <div class="margin"><h2>Results, good and bad</h2></div>
@@ -304,90 +381,6 @@ Required: 147456, Hardware limit: 101376.</code></pre>
             <p>It <a href="https://github.com/pytorch/helion/pull/3415">merged on 20 August 2026</a>. The wider problem is in <a href="https://github.com/pytorch/helion/pull/4097">Helion #4097</a>, in review: on a GB10 with only the sm90 file, 19 of 24 decode shapes failed at first launch.</p>
           </section>
         </div>
-      </div>
-    </section>
-
-    <section class="band" id="upstream">
-      <div class="margin"><h2>Merged upstream</h2></div>
-      <div class="main">
-        <ol class="ledger">
-          <li>
-            <h3><a href="https://github.com/pytorch/pytorch/pull/208314">PyTorch #208314</a></h3>
-            <p>Kept set operations on dictionary key and item views under <code>torch.compile</code> and preserved hashing for values views. <a href="contributions.html#pytorch-dict-views">Details and merged commit</a></p>
-            <time datetime="2026-12-09">9 Dec 2026</time>
-          </li>
-          <li>
-            <h3><a href="https://github.com/pytorch/pytorch/pull/208305">PyTorch #208305</a></h3>
-            <p>Reused the cached hash in compiled <code>set.pop()</code>, preventing a second call to user-defined <code>__hash__</code>. <a href="contributions.html#pytorch-set-pop">Details and merged commit</a></p>
-            <time datetime="2026-12-09">9 Dec 2026</time>
-          </li>
-          <li>
-            <h3><a href="https://github.com/espnet/espnet/pull/7133">ESPnet #7133</a></h3>
-            <p>Fixed centered STFT reflection at each clip’s true end and kept the FFT batched. In the mini_an4 check, transcript mismatches fell from two to zero on both CPU and CUDA on GB10. <a href="contributions.html#espnet-stft">Tests and merged commit</a></p>
-            <time datetime="2026-12-07">7 Dec 2026</time>
-          </li>
-          <li>
-            <h3><a href="https://github.com/onnx/onnx/pull/8744">ONNX MatMul #8744</a></h3>
-            <p>Documented MatMul shape rules for operator versions 1, 9 and 13, with eight examples and regression tests for zero-sized contractions. <a href="contributions.html#onnx-matmul">Details and landed commit</a></p>
-            <time datetime="2026-12-05">5 Dec 2026</time>
-          </li>
-          <li>
-            <h3><a href="https://github.com/OpenMined/PySyft/pull/9618">OpenMined PySyft #9618</a></h3>
-            <p>Checked dataset source files before copying so a failed creation leaves no partial files and can be retried with the same name.</p>
-            <time datetime="2026-11-20">20 Nov 2026</time>
-          </li>
-          <li>
-            <h3><a href="https://github.com/triton-lang/triton-cpu/pull/345">Triton CPU #345</a></h3>
-            <p>Fixed CPU option parsing so <code>TRITON_ALLOW_FP_FUSION=0</code> disables implicit multiply/add fusion as intended. Explicit <code>tl.fma</code> stays fused.</p>
-            <time datetime="2026-11-16">16 Nov 2026</time>
-          </li>
-          <li>
-            <h3><a href="https://github.com/graphcore-research/gfloat/pull/69">Graphcore gfloat #69</a></h3>
-            <p>Fixed Array API rounding that could return values a target format cannot represent. Added regressions across scalar, NumPy and strict Array API implementations.</p>
-            <time datetime="2026-11-08">8 Nov 2026</time>
-          </li>
-          <li>
-            <h3><a href="https://github.com/pytorch/helion/pull/3963">PyTorch Helion #3963 · Co-author</a></h3>
-            <p>Fixed output stores splitting along the wrong dimension in <code>epilogue_subtile</code>. My fix from <a href="https://github.com/pytorch/helion/pull/3896">#3896</a> was included in this merged PR, with co-author credit.</p>
-            <time datetime="2026-10-15">15 Oct 2026</time>
-          </li>
-          <li>
-            <h3><a href="https://github.com/linkedin/Liger-Kernel/pull/1332">Liger-Kernel #1332</a></h3>
-            <p>Declared the Python 3.10 minimum in package metadata so pip rejects unsupported Python versions during installation.</p>
-            <time datetime="2026-09-28">28 Sep 2026</time>
-          </li>
-          <li>
-            <h3><a href="https://github.com/Project-HAMi/website/pull/865">HAMi website #865</a></h3>
-            <p>Published v2.10.0 documentation in English and Chinese and corrected GPU resource and device registration guidance.</p>
-            <time datetime="2026-09-19">19 Sep 2026</time>
-          </li>
-          <li>
-            <h3><a href="https://github.com/pytorch/pytorch/commit/075742a095">PyTorch, commit 075742a</a></h3>
-            <p>Preserved <code>OrderedSet</code> insertion order under <code>torch.compile</code>. Guilherme Leobas’s review surfaced a removal-only mutation case that I fixed and covered with a regression. <a href="contributions.html#pytorch-orderedset">Review and tests</a></p>
-            <time datetime="2026-09-17">17 Sep 2026</time>
-          </li>
-          <li>
-            <h3><a href="https://github.com/pytorch/helion/pull/3415">PyTorch Helion #3415</a></h3>
-            <p>Added an sm121 heuristic file and guarded FP8 tests against configurations that exceed the GPU’s available shared memory. <a href="#gb10">GB10 case study</a></p>
-            <time datetime="2026-08-20">20 Aug 2026</time>
-          </li>
-          <li>
-            <h3><a href="https://github.com/pytorch/pytorch/commit/59f3b80152">PyTorch, commit 59f3b80</a></h3>
-            <p>Split FrozensetVariable off SetVariable in TorchDynamo so <code>torch.compile</code> matches CPython.</p>
-            <time datetime="2026-08-18">18 Aug 2026</time>
-          </li>
-          <li>
-            <h3><a href="https://github.com/bitsandbytes-foundation/bitsandbytes/pull/2039">bitsandbytes #2039</a></h3>
-            <p>Added sm121 to the <code>wide_n_simt</code> rule in 4-bit GEMM dispatch.</p>
-            <time datetime="2026-08-18">18 Aug 2026</time>
-          </li>
-          <li>
-            <h3><a href="https://github.com/bitsandbytes-foundation/bitsandbytes/pull/2030">bitsandbytes #2030</a></h3>
-            <p>Added an sm121 tier to the 4-bit GEMM heuristic. To prove nothing else changed, I enumerated all 60,720 dispatch decisions in the test grid: 216 changed, and every one was on sm121.</p>
-            <time datetime="2026-08-13">13 Aug 2026</time>
-          </li>
-        </ol>
-        <p class="more">Current work includes per-layer quantisation in vLLM, SGLang TorchTPU test coverage and Triton compiler diagnostics. <a href="contributions.html">All upstream contributions</a></p>
       </div>
     </section>
 
