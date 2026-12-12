@@ -26,7 +26,7 @@
     </div>
     <div class="main">
       <h1>My open source contributions.</h1>
-      <p class="lede page-lede">My fixes span GPU kernels, CPU compiler behaviour, numerical correctness and model tooling. I reproduce the failure, find the cause and send the fix. As of <time datetime="2026-12-09">9 December 2026</time>, the work featured here includes 15 landed contributions and 11 open pull requests. A previously featured proposal is listed separately as closed without merge.</p>
+      <p class="lede page-lede">My fixes span GPU kernels, CPU compiler behaviour, numerical correctness and model tooling. I reproduce the failure, find the cause and send the fix. As of <time datetime="2026-12-12">12 December 2026</time>, the work featured here includes 15 landed contributions and 11 open pull requests. A previously featured proposal is listed separately as closed without merge.</p>
       <ul class="links">
         <li><a href="#landed">Landed</a></li>
         <li><a href="#pytorch-dict-views">PyTorch compiler fixes</a></li>
@@ -295,9 +295,13 @@
       <div class="main">
         <p class="lede">A GB10 on my desk lets me test bugs on hardware many maintainers don't have.</p>
         <dl class="builds reports">
+          <div id="pytorch-dict-view-repr">
+            <dt><a href="https://github.com/pytorch/pytorch/pull/202871#issuecomment-7627099489">PyTorch Dynamo dict-view repr() regressions</a></dt>
+            <dd>I reproduced a regression where a custom <code>__repr__</code> cleared the backing dictionary and supplied three cases covering keys, values and items. Xuehai Pan added the cases to his <a href="https://github.com/pytorch/pytorch/pull/202871">open PR #202871</a>. The <a href="https://github.com/pytorch/pytorch/actions/runs/48880003205">pull workflow failed overall</a>. Individual results for these cases remain unverified. <a href="https://github.com/pytorch/pytorch/pull/196167#issuecomment-7385511838">Original reproduction</a> · <a href="https://github.com/pytorch/pytorch/blob/669d446c43455c43e11ee529bc3de091ed105f79/test/dynamo/test_repr_protocol.py#L483-L508">Tests in the PR</a></dd>
+          </div>
           <div>
-            <dt><a href="https://github.com/pytorch/pytorch/pull/196167#issuecomment-7386420070">PyTorch Dynamo dict-view follow-up</a></dt>
-            <dd>While following up with Guilherme Leobas, I reproduced a custom <code>__repr__</code> mutating the backing dictionary and tested a CPython-style snapshot. Three targeted tests fail before the change and pass after it. Leobas supported a separate draft. <a href="https://github.com/pytorch/pytorch/pull/196167#issuecomment-7385511838">Reproduction and test results</a></dd>
+            <dt><a href="https://github.com/pytorch/pytorch/pull/196167#issuecomment-7447577004">PyTorch Dynamo native set-storage prototype</a></dt>
+            <dd>I tested native set storage with colliding keys and reported four intersection cases where an extra equality callback raises under Dynamo. The fixes for <code>set.pop()</code> and dictionary views landed separately.</dd>
           </div>
           <div>
             <dt><a href="https://github.com/Project-HAMi/HAMi/issues/3156">HAMi #3156</a></dt>
