@@ -71,6 +71,15 @@
         <div class="margin"><h2>Inference</h2></div>
         <div class="main">
           <ul class="contrib">
+            <li id="sglang-live-update">
+              <div class="contrib-id">
+                <h3><a href="contributions.html#sglang-live-update">SGLang CUDA graph live updates</a></h3>
+                <p>Two PRs merged into the development branch</p>
+              </div>
+              <div class="contrib-body">
+                <p>I fixed CUDA graph compaction after undo and added a regression test for rollback across two GPU workers. On GB10, retrying after undo went from compacting <strong>0 of 12 graphs to 12 of 12</strong>. The upstream live-update feature is in draft. <a href="contributions.html#sglang-live-update">Pull requests and validation</a></p>
+              </div>
+            </li>
             <li id="gb10-inference">
               <div class="contrib-id">
                 <h3>GB10 vLLM serving benchmark</h3>

@@ -295,6 +295,18 @@
       <div class="main">
         <p class="lede">A GB10 on my desk lets me test bugs on hardware many maintainers don't have.</p>
         <dl class="builds reports">
+          <div id="sglang-live-update">
+            <dt><a href="https://github.com/sgl-project/sglang/pull/57046">SGLang CUDA graph live updates</a></dt>
+            <dd>
+              <p>I fixed rollback bookkeeping so graphs can be compacted again after undo. On GB10, a retry compacted all 12 graphs after the fix, up from zero on the baseline, with matching replay outputs. <a href="https://github.com/Shunkangz/sglang/pull/7">Compaction fix #7</a></p>
+              <p>I reproduced a rollback failure that left two workers with different undo histories, then added a regression test for the fix. On two L4s with Qwen3-0.6B and tensor parallelism, the test forced a failed install on each rank in turn. All 16 greedy outputs matched the original after rollback in each case. <a href="https://github.com/sgl-project/sglang/pull/57046#discussion_r4932302727">Reproduction</a> · <a href="https://github.com/Shunkangz/sglang/pull/8">Regression test #8</a></p>
+              <p>Both PRs merged into the live-update development branch. The upstream feature is in draft. <a href="https://github.com/sgl-project/sglang/pull/57046">SGLang #57046</a></p>
+            </dd>
+          </div>
+          <div id="sglang-cuda-graph-archives">
+            <dt><a href="https://github.com/sgl-project/sglang/issues/55337#issuecomment-7444330887">SGLang saved CUDA graph compatibility</a></dt>
+            <dd>I tested what happens when a saved decode graph is restored after a forward-code edit. In a controlled Qwen3-1.7B test on two H200s, the stale archive returned the old token at all seven decode positions. My prototype checked the source before workers started. Both ranks recaptured and matched a fresh capture, and unchanged archives still restored. <a href="https://github.com/sgl-project/sglang/issues/55337">Live-update roadmap, item 2.4</a></dd>
+          </div>
           <div id="pytorch-dict-view-repr">
             <dt><a href="https://github.com/pytorch/pytorch/pull/202871#issuecomment-7627099489">PyTorch Dynamo dict-view repr() regressions</a></dt>
             <dd>I reproduced a regression where a custom <code>__repr__</code> cleared the backing dictionary and supplied three cases covering keys, values and items. Xuehai Pan added the cases to his <a href="https://github.com/pytorch/pytorch/pull/202871">open PR #202871</a>. The <a href="https://github.com/pytorch/pytorch/actions/runs/48880003205">pull workflow failed overall</a>. Individual results for these cases remain unverified. <a href="https://github.com/pytorch/pytorch/pull/196167#issuecomment-7385511838">Original reproduction</a> · <a href="https://github.com/pytorch/pytorch/blob/669d446c43455c43e11ee529bc3de091ed105f79/test/dynamo/test_repr_protocol.py#L483-L508">Tests in the PR</a></dd>
