@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Yash Bishnoi, ML engineer</title>
-  <meta name="description" content="Yash Bishnoi is an ML engineer in Glasgow who fixes LLM training and inference at the kernel level, contributes upstream to PyTorch and bitsandbytes, and reproduces language models bit-exact.">
-  <meta property="og:title" content="Yash Bishnoi, ML engineer">
-  <meta property="og:description" content="LLM performance work: kernels, quantisation and controlled experiments, with the wins and nulls on one axis.">
+  <title>Yash Bishnoi, ML systems engineer</title>
+  <meta name="description" content="Yash Bishnoi is an ML systems engineer in Glasgow working on multi-GPU inference, CUDA kernels and framework correctness. Selected work in SGLang, DeepSeek-V3 and PyTorch.">
+  <meta property="og:title" content="Yash Bishnoi, ML systems engineer">
+  <meta property="og:description" content="Multi-GPU inference, CUDA kernels and framework correctness. Selected work in SGLang, DeepSeek-V3 and PyTorch.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://yashb98.github.io/">
   <meta property="og:image" content="https://yashb98.github.io/assets/yash.jpg">
@@ -19,67 +19,68 @@
   <script src="script.js" defer></script>
 </head>
 <body>
-  <a class="skip" href="#inference">Skip to highlights</a>
+  <a class="skip" href="#selected-work">Skip to selected work</a>
 
-  <header class="band hero">
+  <header class="band hero home-hero">
     <div class="margin">
       <p class="who">Yash Bishnoi</p>
-      <p class="where">ML engineer, Glasgow</p>
+      <p class="where">Glasgow, UK</p>
     </div>
     <div class="main">
       <div class="hero-top">
-        <h1>I fix LLM training and inference at the kernel level, then prove the result.</h1>
+        <div>
+          <h1>ML systems engineer</h1>
+          <p class="hero-intro">I debug multi-GPU inference, build CUDA kernels, and fix correctness bugs in PyTorch.</p>
+        </div>
         <img class="portrait" src="assets/yash.jpg" alt="Portrait of Yash Bishnoi" width="460" height="460">
       </div>
-      <div class="hero-body">
-        <div>
-          <p>I work in PyTorch, Triton, CUDA and quantisation on an NVIDIA GB10. My fixes run upstream in PyTorch, Helion and bitsandbytes, and I've rebuilt two language models bit-exact from scratch.</p>
-          <p>I'm open to ML engineering roles in the UK or remote, and to relocating. I don't need UK sponsorship.</p>
-          <ul class="actions">
-            <li><a class="primary" href="mailto:bishnoiyash274@gmail.com">Email me</a></li>
-            <li><a href="call.html">Book a call</a></li>
-            <li><a href="assets/Yash_Bishnoi_CV.pdf">Download my CV</a></li>
-            <li><a href="https://www.linkedin.com/in/yash-bishnoi/">Message me on LinkedIn</a></li>
-          </ul>
-          <ul class="links">
-            <li><a href="#inference">Inference</a></li>
-            <li><a href="#gpu-kernels">GPU kernels</a></li>
-            <li><a href="#compilers">Compilers</a></li>
-            <li><a href="contributions.html">All contributions</a></li>
-            <li><a href="https://github.com/yashb98">GitHub</a></li>
-            <li><a href="https://huggingface.co/bishnoiyash">Hugging Face</a></li>
-            <li><a href="https://www.kaggle.com/yashbishnoi98">Kaggle</a></li>
-          </ul>
-        </div>
-        <figure class="parity">
-          <figcaption>One parity check on Qwen3-0.6B</figcaption>
-          <dl>
-            <div><dt>Prompt</dt><dd>The capital of France is</dd></div>
-            <div><dt>Official weights say</dt><dd>Paris</dd></div>
-            <div><dt>My single-file build says</dt><dd>Paris</dd></div>
-            <div class="zero"><dt>Largest logit difference</dt><dd>0.0</dd></div>
-          </dl>
-          <p>On fp32 and CPU, for this one prompt. <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/results/parity.json">See the result</a></p>
-        </figure>
-      </div>
+      <ul class="actions">
+        <li><a class="primary" href="#selected-work">Selected work</a></li>
+        <li><a href="assets/Yash_Bishnoi_CV.pdf">Download CV</a></li>
+      </ul>
+      <nav class="home-nav" aria-label="Portfolio">
+        <ul class="links">
+          <li><a href="contributions.html">Contributions</a></li>
+          <li><a href="#results">Research</a></li>
+          <li><a href="#writing">Writing</a></li>
+          <li><a href="#contact">Contact</a></li>
+        </ul>
+      </nav>
     </div>
   </header>
 
   <main>
+    <section class="band selected-work" id="selected-work" tabindex="-1">
+      <div class="margin"><h2>Selected work</h2></div>
+      <div class="main">
+        <ul class="work-grid">
+          <li id="sglang-live-update">
+            <h3><a href="contributions.html#sglang-live-update">SGLang CUDA graph rollback</a></h3>
+            <p class="work-result"><strong>16/16</strong> outputs matched after rollback</p>
+            <p>I reproduced a rollback failure across two L4s and added a regression test. My compaction fix also restored all 12 graphs on GB10.</p>
+            <p class="work-status">Two PRs merged in the development fork · Upstream draft</p>
+          </li>
+          <li id="sol-execbench">
+            <h3><a href="deepseek-v3-paged-attention.html">DeepSeek-V3 paged attention</a></h3>
+            <p class="work-result"><strong>38/38</strong> workloads passed on B200</p>
+            <p>I built a CUDA prefill kernel and checked its output and log-sum-exp against FP32. It ran at a 69.089 µs geometric mean on B200.</p>
+            <p class="work-status">NVIDIA SOL-ExecBench #228</p>
+          </li>
+          <li id="torchdynamo-containers">
+            <h3><a href="contributions.html#pytorch-dict-views">PyTorch TorchDynamo</a></h3>
+            <p class="work-result"><strong>4</strong> fixes landed on PyTorch main</p>
+            <p>I fixed compiled behaviour for dict views, <code>set.pop()</code>, <code>frozenset</code> and <code>OrderedSet</code>.</p>
+            <p class="work-status">Three additional <code>repr()</code> cases in <a href="contributions.html#pytorch-dict-view-repr">open PR #202871</a>.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
     <div id="upstream">
       <section class="band" id="inference">
         <div class="margin"><h2>Inference</h2></div>
         <div class="main">
           <ul class="contrib">
-            <li id="sglang-live-update">
-              <div class="contrib-id">
-                <h3><a href="contributions.html#sglang-live-update">SGLang CUDA graph live updates</a></h3>
-                <p>Two PRs merged into the development branch</p>
-              </div>
-              <div class="contrib-body">
-                <p>I fixed CUDA graph compaction after undo and added a regression test for rollback across two GPU workers. On GB10, retrying after undo went from compacting <strong>0 of 12 graphs to 12 of 12</strong>. The upstream live-update feature is in draft. <a href="contributions.html#sglang-live-update">Pull requests and validation</a></p>
-              </div>
-            </li>
             <li id="gb10-inference">
               <div class="contrib-id">
                 <h3>GB10 vLLM serving benchmark</h3>
@@ -119,15 +120,6 @@
         <div class="margin"><h2>GPU Kernels</h2></div>
         <div class="main">
           <ul class="contrib">
-            <li id="sol-execbench">
-              <div class="contrib-id">
-                <h3><a href="deepseek-v3-paged-attention.html">DeepSeek-V3 paged attention</a></h3>
-                <p>NVIDIA SOL-ExecBench #228 · B200</p>
-              </div>
-              <div class="contrib-body">
-                <p>I built a CUDA prefill kernel and checked its output and log-sum-exp against FP32 on GB10. On B200 it passed <strong>38/38 workloads</strong> at <strong>69.089 µs</strong> geometric mean and <strong>0.953071 SOL</strong>. <a href="deepseek-v3-paged-attention.html#benchmark-timeline">B200 benchmark timeline</a></p>
-              </div>
-            </li>
             <li id="bitsandbytes-gb10">
               <div class="contrib-id">
                 <h3>bitsandbytes 4-bit GEMM dispatch</h3>
@@ -154,16 +146,6 @@
         <div class="margin"><h2>Compilers</h2></div>
         <div class="main">
           <ul class="contrib">
-            <li id="torchdynamo-containers">
-              <div class="contrib-id">
-                <h3>PyTorch TorchDynamo container correctness</h3>
-                <p>PyTorch · Four landed fixes</p>
-              </div>
-              <div class="contrib-body">
-                <p>I fixed behaviour under <code>torch.compile</code> for <code>frozenset</code>, <code>OrderedSet</code>, dictionary views and <code>set.pop()</code>. <a href="contributions.html#landed">Landed changes and commits</a></p>
-                <p>I supplied three dict-view <code>repr()</code> regression cases that Xuehai Pan added to <a href="https://github.com/pytorch/pytorch/pull/202871">open PR #202871</a>. <a href="contributions.html#pytorch-dict-view-repr">Reproduction and tests</a></p>
-              </div>
-            </li>
             <li id="triton-cpu-fusion">
               <div class="contrib-id">
                 <h3>Triton CPU floating-point fusion</h3>
@@ -180,7 +162,7 @@
     </div>
 
     <section class="band" id="results">
-      <div class="margin"><h2>Results, good and bad</h2></div>
+      <div class="margin"><h2>Training research</h2></div>
       <div class="main">
         <p class="lede">Seven controlled changes to Qwen3-0.6B, each tested at matched compute across three seeds and scored on held-out text. A point to the right of zero means the model predicts that text better, in bits per byte. Filter the results, then open any row to see what happened. All of it ran on one NVIDIA GB10 box.</p>
         <ul class="key">
@@ -348,6 +330,16 @@
           </article>
         </div>
         <p class="more"><a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/research/papers/qwen3-0.6b-study/qwen3-0.6b-study.pdf">Read the full study</a> or <a href="https://github.com/yashb98/BuildFromScratch">browse the code</a>. The repo also holds a SmolLM2-135M build that is bit-exact on CPU, and records how far it drifts on GPU.</p>
+        <figure class="parity">
+          <figcaption>One parity check on Qwen3-0.6B</figcaption>
+          <dl>
+            <div><dt>Prompt</dt><dd>The capital of France is</dd></div>
+            <div><dt>Official weights say</dt><dd>Paris</dd></div>
+            <div><dt>My single-file build says</dt><dd>Paris</dd></div>
+            <div class="zero"><dt>Largest logit difference</dt><dd>0.0</dd></div>
+          </dl>
+          <p>In FP32 on CPU, for this one prompt. <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/results/parity.json">See the result</a></p>
+        </figure>
       </div>
     </section>
 
@@ -495,15 +487,21 @@ Required: 147456, Hardware limit: 101376.</code></pre>
     </section>
   </main>
 
-  <footer class="band">
+  <footer class="band" id="contact">
     <div class="margin"><h2>Get in touch</h2></div>
     <div class="main">
       <p class="closing">If you're hiring for LLM training, kernels or inference, let's talk.</p>
+      <p class="more">I'm open to ML engineering roles in the UK or remote, and to relocating. I don't need UK sponsorship.</p>
       <ul class="actions">
         <li><a class="primary" href="mailto:bishnoiyash274@gmail.com">Email me</a></li>
-        <li><a href="call.html">Book a call</a></li>
-        <li><a href="assets/Yash_Bishnoi_CV.pdf">Download my CV</a></li>
+        <li><a href="call.html">Request a call</a></li>
+        <li><a href="assets/Yash_Bishnoi_CV.pdf">Download CV</a></li>
         <li><a href="https://www.linkedin.com/in/yash-bishnoi/">Message me on LinkedIn</a></li>
+      </ul>
+      <ul class="links">
+        <li><a href="https://github.com/yashb98">GitHub</a></li>
+        <li><a href="https://huggingface.co/bishnoiyash">Hugging Face</a></li>
+        <li><a href="https://www.kaggle.com/yashbishnoi98">Kaggle</a></li>
       </ul>
     </div>
   </footer>
