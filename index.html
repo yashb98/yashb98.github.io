@@ -55,10 +55,10 @@
       <div class="main">
         <ul class="work-grid">
           <li id="sglang-live-update">
-            <h3><a href="contributions.html#sglang-live-update">SGLang CUDA graph rollback</a></h3>
-            <p class="work-result"><strong>16/16</strong> outputs matched after rollback</p>
-            <p>I reproduced a rollback failure across two L4s and added a regression test. My compaction fix also restored all 12 graphs on GB10.</p>
-            <p class="work-status">Two PRs merged in the development fork · Upstream draft</p>
+            <h3><a href="contributions.html#sglang-live-update">SGLang CUDA graph live updates</a></h3>
+            <p class="work-result"><strong>12.48%</strong> lower mean update time on GB10</p>
+            <p>I reused the CUDA graph coverage scan for compatible kernel updates. Mean update time fell from 13.03 to 11.40 ms, and all 6,024 repeated greedy outputs matched their references.</p>
+            <p class="work-status">Four PRs merged in the development fork · Upstream graph reuse PR open</p>
           </li>
           <li id="sol-execbench">
             <h3><a href="deepseek-v3-paged-attention.html">DeepSeek-V3 paged attention</a></h3>
