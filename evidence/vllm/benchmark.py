@@ -13,17 +13,19 @@ from pathlib import Path
 import re
 from time import perf_counter
 
-POINT = re.compile(r"[\[(]\s*(\d{1,4})\s*,\s*(\d{1,4})\s*[\])]")
+POINT = re.compile(r"(\[|\()\s*([0-9]{1,4})\s*,\s*([0-9]{1,4})\s*(\]|\))")
 MODEL = "Qwen/Qwen3-VL-8B-Instruct"
 
 
 def point(text):
     matches = POINT.findall(text)
-    if len(matches) == 1:
-        x, y = map(int, matches[0])
-        if x <= 1000 and y <= 1000:
-            return x / 1000, y / 1000
-    return None
+    if len(matches) != 1:
+        return None
+    left, raw_x, raw_y, right = matches[0]
+    x, y = int(raw_x), int(raw_y)
+    if left + right not in ("[]", "()") or x > 1000 or y > 1000:
+        return None
+    return x / 1000, y / 1000
 
 
 def hit(prediction, box):
@@ -49,14 +51,24 @@ def read_stream(lines, start):
         for choice in payload.get("choices", []):
             part = choice.get("delta", {}).get("content")
             if part:
+                if not isinstance(part, str):
+                    raise ValueError("Expected text in streamed content")
                 if first is None:
                     first = perf_counter() - start
                 parts.append(part)
-            if choice.get("finish_reason"):
+            reason = choice.get("finish_reason")
+            if reason == "error":
+                raise ValueError("Server reported a failed completion")
+            if reason:
                 finished = True
+    else:
+        raise ValueError("Stream ended before [DONE]")
     if not finished:
         raise ValueError("Missing final choice")
-    return point("".join(parts)), first
+    text = "".join(parts)
+    if not text.strip():
+        raise ValueError("Empty completion")
+    return point(text), first
 
 
 def offline(path):
@@ -168,8 +180,20 @@ def p95(values):
     return ordered[ceil(len(ordered) * 0.95) - 1] if ordered else None
 
 
+def validate_workload(count, options):
+    priming = 2 if options.mode == "shared_prefix" else 0
+    if priming and options.prefix_cache not in ("on", "off"):
+        raise ValueError("Shared prefix runs require --prefix-cache on or --prefix-cache off")
+    if count < options.workers + priming:
+        raise ValueError(
+            f"Provide at least {options.workers + priming} examples for {options.mode} "
+            f"({options.workers} workers and {priming} reserved for priming)"
+        )
+
+
 def run(entries, options):
     """Warm up, then time each closed-loop pass as a whole."""
+    validate_workload(len(entries), options)
     work = entries
     results, wall = [], 0.0
     with ThreadPoolExecutor(max_workers=options.workers) as pool:
@@ -190,10 +214,12 @@ def run(entries, options):
             results.extend(pool.map(send, window))
             wall += perf_counter() - start
     correct = sum(r.correct for r in results)
+    errors = sum(r.error for r in results)
     return dict(checkpoint=options.checkpoint, mode=options.mode, long_edge_cap_px=options.cap,
+                declared_prefix_cache=options.prefix_cache,
                 concurrency=options.workers, passes=options.passes, targets=len(work),
                 attempts=len(results), model_calls=sum(r.calls for r in results),
-                correct=correct, serving_errors=sum(r.error for r in results),
+                correct=correct, serving_errors=errors, latency_samples=len(results) - errors,
                 wall_s=wall, correct_per_s=correct / wall,
                 p95_first_content_s=p95(r.first for r in results),
                 p95_completion_s=p95(r.elapsed for r in results))
@@ -202,8 +228,10 @@ def run(entries, options):
 def live(options):
     root = options.live.resolve().parent
     cases = json.loads(options.live.read_text(encoding="utf-8"))
-    if not isinstance(cases, list) or len(cases) < (3 if options.mode == "shared_prefix" else 1):
-        raise ValueError("Provide one or more cases, or at least three for shared_prefix")
+    if not isinstance(cases, list):
+        raise ValueError("Expected a JSON list of examples")
+    # Reject impossible configurations before loading or encoding any images.
+    validate_workload(len(cases), options)
     entries = []
     for case in cases:
         path = (root / case["image"]).resolve()
@@ -226,6 +254,9 @@ def main():
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--checkpoint", choices=("BF16", "FP8"), default="BF16")
     parser.add_argument("--mode", choices=("direct", "predicted_crop", "shared_prefix"), default="direct")
+    parser.add_argument("--prefix-cache", choices=("on", "off"),
+                        help="Record the server setting you selected. Required for live shared_prefix runs. "
+                             "Does not configure or query the server.")
     parser.add_argument("--cap", type=int, default=896, choices=(448, 896))
     parser.add_argument("--workers", type=int, default=1, choices=(1, 4))
     parser.add_argument("--passes", type=int, default=2, choices=(1, 2))

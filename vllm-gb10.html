@@ -31,7 +31,13 @@
     <div class="main">
       <h1>Serving Qwen3-VL on one GB10</h1>
       <p class="lede page-lede">How many correct clicks can a vision model produce per second? I used vLLM to serve Qwen3-VL-8B-Instruct, varied the settings and timed the responses on 32 ScreenSpot-v2 targets.</p>
-      <ul class="links"><li><a href="index.html#gb10-inference">Back to inference</a></li><li><a href="data/vllm-gb10.csv" download>Download CSV</a></li><li><a href="#reproduce">Timing kit</a></li><li><a href="#method">Test method</a></li></ul>
+      <ul class="links">
+        <li><a href="index.html#gb10-inference">Back to inference</a></li>
+        <li><a href="https://github.com/yashb98/llm-inference-benchmarks">Code on GitHub ↗</a></li>
+        <li><a href="data/vllm-gb10.csv" download>Download CSV</a></li>
+        <li><a href="#reproduce">Verify offline</a></li>
+        <li><a href="#method">Test method</a></li>
+      </ul>
     </div>
   </header>
   <main id="results" tabindex="-1">
@@ -61,7 +67,7 @@
         <p>Each pair uses the same targets. The prefix test uses a different prompt and 30 targets, so compare it only with its matching run. Each metric has its own scale.</p>
       </div>
     </section>
-    <section class="band">
+    <section class="band" id="settings">
       <div class="margin"><h2>All 11 settings</h2></div>
       <div class="main">
         <p class="lede">The highest measured throughput came from FP8 at 896 px with four requests in flight. It achieved 3.246 correct clicks/s and 51/64 correct. The small sample makes a one-click difference hard to interpret.</p>
@@ -89,18 +95,25 @@
       </div>
     </section>
     <section class="band" id="reproduce">
- <div class="margin"><h2>Verify the timings</h2></div>
- <div class="main article">
-   <p>Check all 11 throughput calculations and both latency percentiles for each setting on a laptop. The verification uses Python 3.9 or later and the standard library.</p>
-   <div class="artifact"><div class="sources"><a href="evidence/vllm/vllm-gb10-kit.zip" download>Download verification kit ↓</a><a href="evidence/vllm/vllm-gb10-timings.csv" download>636 timing pairs ↓</a><a href="evidence/vllm/benchmark.py" download>Client source ↓</a><a href="evidence/vllm/fixture.json" download>Test fixture ↓</a><a href="evidence/vllm/check.py" download>Checker ↓</a></div></div>
-   <p>Unzip the kit and run these commands inside its folder.</p>
-   <pre><code>python3 check.py
-python3 benchmark.py
-python3 -m unittest -v test_benchmark.py</code></pre>
-   <p>The first command checks the recorded numbers. The second exercises the parser and scorer on six synthetic cases. The test suite checks edge cases, including the optional JPEG path when Pillow is installed.</p>
-   <p>The timing file pairs first-content and completion times by condition. It excludes images, prompts, predictions and case identifiers. The exact historical clicks cannot be rescored from these files. For a new run, the included client accepts a local workload and a configured model server. See the kit’s README for the setup and the differences from the original experiment.</p>
- </div>
-</section>
+      <div class="margin"><h2>Verify the timings</h2></div>
+      <div class="main article">
+        <p>The <a href="https://github.com/yashb98/llm-inference-benchmarks/blob/main/check.py">checker</a> recalculates throughput from the <a href="https://github.com/yashb98/llm-inference-benchmarks/blob/main/vllm-gb10.csv">11 run summaries</a> and both p95 values per setting from <a href="https://github.com/yashb98/llm-inference-benchmarks/blob/main/vllm-gb10-timings.csv">636 timing pairs</a>.</p>
+        <p>Clone the <a href="https://github.com/yashb98/llm-inference-benchmarks">benchmark repository</a> or <a href="evidence/vllm/vllm-gb10-kit.zip" download>download and unzip the kit</a>. From either folder, run these commands offline with Python 3.9 or newer.</p>
+        <pre><code>python3 check.py
+python3 -m unittest -v
+python3 benchmark.py</code></pre>
+        <p>The first command checks the measurements. The <a href="https://github.com/yashb98/llm-inference-benchmarks/blob/main/test_benchmark.py">tests</a> cover scoring, timing and error handling. The last command runs the <a href="https://github.com/yashb98/llm-inference-benchmarks/blob/main/benchmark.py">client</a> on six synthetic examples without contacting a model server.</p>
+        <p>The timing pairs omit images, prompts, predictions and case identifiers, so you can’t rescore the original clicks. To measure a new workload, follow the <a href="https://github.com/yashb98/llm-inference-benchmarks/blob/main/docs/live-run.md">live run guide</a> with your own screenshots and a local vLLM server.</p>
+        <div class="artifact">
+          <div class="sources">
+            <a href="evidence/vllm/vllm-gb10-timings.csv" download>636 timing pairs ↓</a>
+            <a href="evidence/vllm/benchmark.py" download>Client source ↓</a>
+            <a href="evidence/vllm/fixture.json" download>Test fixture ↓</a>
+            <a href="evidence/vllm/check.py" download>Checker ↓</a>
+          </div>
+        </div>
+      </div>
+    </section>
 <section class="band" id="method">
       <div class="margin"><h2>Test method</h2></div>
       <div class="main article">

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 318" width="720" height="318"
+     role="img" aria-labelledby="title description">
+<title id="title">Concurrency on one NVIDIA GB10</title>
+<desc id="description">Four workers increased both correct clicks per second and p95 completion time. Each chart starts at zero and has its own scale.</desc>
+<rect width="720" height="318" rx="12" fill="#f4f7f5"/>
+<g font-family="Arial, Helvetica, sans-serif" fill="#113d35">
+<text x="23" y="39" font-size="24" font-weight="700" text-anchor="start" fill="#103d35">Correct clicks per second</text>
+<text x="697" y="39" font-size="18" font-weight="400" text-anchor="end" fill="#47625e">Higher is better</text>
+<text x="23" y="80" font-size="20" font-weight="400" text-anchor="start" fill="#103d35">1 worker</text>
+<rect x="144" y="63" width="420" height="19" rx="3" fill="#dfe9e5"/>
+<rect x="144" y="63" width="135.67" height="19" rx="3" fill="#678480"/>
+<text x="697" y="80" font-size="23" font-weight="700" text-anchor="end" fill="#103d35">0.808</text>
+<text x="23" y="122" font-size="20" font-weight="400" text-anchor="start" fill="#103d35">4 workers</text>
+<rect x="144" y="105" width="420" height="19" rx="3" fill="#dfe9e5"/>
+<rect x="144" y="105" width="377.85" height="19" rx="3" fill="#006550"/>
+<text x="697" y="122" font-size="23" font-weight="700" text-anchor="end" fill="#103d35">2.249</text>
+<path d="M23 158 H697" stroke="#c5d6d1" stroke-width="1"/>
+<text x="23" y="198" font-size="24" font-weight="700" text-anchor="start" fill="#103d35">Completion time · p95</text>
+<text x="697" y="198" font-size="18" font-weight="400" text-anchor="end" fill="#47625e">Lower is better</text>
+<text x="23" y="239" font-size="20" font-weight="400" text-anchor="start" fill="#103d35">1 worker</text>
+<rect x="144" y="222" width="420" height="19" rx="3" fill="#dfe9e5"/>
+<rect x="144" y="222" width="245.12" height="19" rx="3" fill="#678480"/>
+<text x="697" y="239" font-size="23" font-weight="700" text-anchor="end" fill="#103d35">1.021 s</text>
+<text x="23" y="281" font-size="20" font-weight="400" text-anchor="start" fill="#103d35">4 workers</text>
+<rect x="144" y="264" width="420" height="19" rx="3" fill="#dfe9e5"/>
+<rect x="144" y="264" width="382.91" height="19" rx="3" fill="#006550"/>
+<text x="697" y="281" font-size="23" font-weight="700" text-anchor="end" fill="#103d35">1.595 s</text>
+</g></svg>

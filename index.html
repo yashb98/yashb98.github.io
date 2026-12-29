@@ -49,7 +49,7 @@
       <article id="vllm-serving">
         <h3>vLLM <span>/</span> Serving</h3><p class="value">2.8× <small>throughput</small></p>
         <p>Four concurrent requests delivered 2.8× as many correct clicks per second as one. Both runs scored 52/64. P95 latency rose by 574 ms.</p>
-        <div class="sources"><a href="vllm-gb10.html">Compare runs</a><a href="vllm-gb10.html#reproduce">Verify results</a></div>
+        <div class="sources"><a href="vllm-gb10.html#results" aria-label="Compare vLLM runs">Compare</a><a href="vllm-gb10.html#reproduce" aria-label="Verify vLLM results offline">Verify</a><a href="https://github.com/yashb98/llm-inference-benchmarks" aria-label="GitHub repository for the vLLM benchmark">GitHub ↗</a></div>
       </article>
       <article id="sol-execbench">
         <h3>DeepSeek-V3 <span>/</span> CUDA</h3><p class="value">38/38 <small>workloads</small></p>
@@ -71,7 +71,7 @@
           <div class="sources"><a href="contributions.html#sglang-cuda-graph-archives">Prototype notes</a><a href="https://github.com/Shunkangz/sglang/pull/8">Two-L4 rollback test ↗</a></div></article>
           <article id="gb10-inference"><h4><a href="vllm-gb10.html">Throughput versus tail latency in vLLM</a></h4>
           <p>I served Qwen3-VL-8B on one GB10. With BF16 weights and an 896 px cap, raising concurrency from one to four increased throughput from <strong>0.808 to 2.249 correct clicks/s</strong>. P95 completion rose from 1.02 to 1.60 s.</p>
-          <div class="sources"><a href="vllm-gb10.html#results">All 11 settings</a><a href="vllm-gb10.html#reproduce">Check the timings</a></div></article>
+          <div class="sources"><a href="vllm-gb10.html#settings">All 11 settings</a><a href="vllm-gb10.html#reproduce">Check the timings</a><a href="https://github.com/yashb98/llm-inference-benchmarks">Code and data ↗</a></div></article>
           <details class="extra"><summary>More inference work</summary><div id="gemma-4-kv-cache"><a href="https://github.com/vllm-project/compressed-tensors/pull/844">Gemma 4 KV-cache quantisation · Open PR</a><p>I validated FP8 checkpoint reloads across four model variants using each layer’s own attention dimensions.</p></div>
           <div id="espnet-batch-decoding"><a href="https://github.com/espnet/espnet/pull/7133">ESPnet batch decoding · Merged</a><p>Reflecting each clip at its true boundary removed both transcript mismatches in the mini_an4 check on CPU and CUDA.</p></div></details>
         </div>

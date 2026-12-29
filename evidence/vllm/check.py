@@ -12,6 +12,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 KEY = ("checkpoint", "mode", "long_edge_cap_px", "concurrency", "prefix_cache")
 TIMES = ("first_content_s", "completion_s")
+SUMMARY = KEY + ("distinct_targets", "passes", "attempts", "model_calls", "correct",
+                 "serving_errors", "wall_s", "p95_first_content_s", "p95_completion_s",
+                 "correct_per_s", "model_load_gib")
 EXPECTED = set(product(("BF16", "FP8"), ("direct",), ("448", "896"), ("1", "4"), ("off",)))
 EXPECTED.add(("BF16", "predicted_crop", "448", "1", "off"))
 EXPECTED.update(("BF16", "shared_prefix", "896", "4", cache) for cache in ("on", "off"))
@@ -30,8 +33,8 @@ def require(ok, message):
 def load_rows(path):
     with path.open(encoding="utf-8", newline="") as stream:
         reader = csv.DictReader(stream)
-        if path.name == "vllm-gb10-timings.csv":
-            require(tuple(reader.fieldnames or ()) == KEY + TIMES, "Unexpected timing columns")
+        columns = KEY + TIMES if path.name == "vllm-gb10-timings.csv" else SUMMARY
+        require(tuple(reader.fieldnames or ()) == columns, f"Unexpected columns in {path.name}")
         for line, row in enumerate(reader, start=2):
             require(None not in row and None not in row.values(), f"Bad row at {path.name}:{line}")
             key = tuple(row[k] for k in KEY)
@@ -43,10 +46,12 @@ def check(directory=HERE):
     groups = defaultdict(list)
     for key, row in load_rows(directory / "vllm-gb10-timings.csv"):
         first, end = (Decimal(row[name]) for name in TIMES)
-        require(0 < first <= end < Decimal("Infinity"), "Impossible duration pair")
+        require(first.is_finite() and end.is_finite() and 0 < first <= end,
+                "Impossible duration pair")
         groups[key].append((first, end))
 
     results = {}
+    loads = {}
     attempts = calls = 0
     for key, row in load_rows(directory / "vllm-gb10.csv"):
         label = " ".join(key)
@@ -59,7 +64,18 @@ def check(directory=HERE):
             require(int(row[col]) == expected, f"Unexpected {col} for {label}")
         require(len(groups[key]) == n, f"Wrong timing count for {label}")
         correct, wall = int(row["correct"]), Decimal(row["wall_s"])
-        require(0 <= correct <= n and 0 < wall < Decimal("Infinity"), f"Invalid totals for {label}")
+        require(0 <= correct <= n and wall.is_finite() and wall > 0, f"Invalid totals for {label}")
+        load = Decimal(row["model_load_gib"])
+        require(load.is_finite() and load > 0 and loads.get(key[0], load) == load,
+                f"Invalid or inconsistent model load for {label}")
+        loads[key[0]] = load
+        # Workers overlap, but total request time cannot exceed worker capacity.
+        # Each duration in the public file is rounded to the nearest microsecond.
+        completed = [pair[1] for pair in groups[key]]
+        epsilon = Decimal("0.0000005")
+        require(max(completed) <= wall + epsilon and
+                sum(completed) <= int(key[3]) * wall + n * epsilon,
+                f"Durations exceed worker capacity for {label}")
         rate = Decimal(correct) / wall
         require(f"{rate:.6f}" == row["correct_per_s"], f"Throughput mismatch for {label}")
         first, end = (p95(series) for series in zip(*groups[key]))

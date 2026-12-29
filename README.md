@@ -8,6 +8,20 @@ GitHub Pages serves the checked-in static files from the root of `main`. No serv
 
 [Serving client and offline timing verification](evidence/vllm/README.md) · [Four TorchDynamo changes](writing/torchdynamo.html) · [Training research](research.html)
 
+## Verify the vLLM benchmark
+
+The [benchmark repository](https://github.com/yashb98/llm-inference-benchmarks) contains the [client](https://github.com/yashb98/llm-inference-benchmarks/blob/main/benchmark.py), [11 measured settings](https://github.com/yashb98/llm-inference-benchmarks/blob/main/vllm-gb10.csv) and [636 timing pairs](https://github.com/yashb98/llm-inference-benchmarks/blob/main/vllm-gb10-timings.csv). From its root, or from [`evidence/vllm/`](evidence/vllm/) in this site, use Python 3.9 or newer to run the offline checks.
+
+```sh
+python3 check.py
+python3 -m unittest -v
+python3 benchmark.py
+```
+
+The checker verifies throughput and latency percentiles. The client defaults to synthetic scoring examples. For a new measurement with your own screenshots, see the [live run guide](https://github.com/yashb98/llm-inference-benchmarks/blob/main/docs/live-run.md).
+
+To refresh the downloadable kit after a client change, run `python3 scripts/sync_vllm_kit.py ../llm-inference-benchmarks` with the benchmark checkout next to this site. The script copies only the listed public files and checks the summary against the chart data.
+
 ## Editing
 
 | Area | Authoritative files |
