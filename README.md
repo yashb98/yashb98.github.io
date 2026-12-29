@@ -32,6 +32,7 @@ To refresh the downloadable kit after a client change, run `python3 scripts/sync
 | vLLM serving experiment | `vllm-gb10.html` and `data/vllm-gb10.csv`. Keep the table, embedded comparison rows, kit and aggregate figures in sync. Run `python3 evidence/vllm/check.py` after changes. |
 | Chart | Edit `research.html` and `data/results.json`, then run the chart generator. |
 | Articles | Edit Markdown in `content/` and the template in `scripts/build_writing.py`. Rebuild the HTML, update the homepage index, and add a 1200 × 630 PNG matching the article slug in `assets/`. |
+| Illustrated notes | The figure captions, alt text, code labels, reading order and worked examples are in `scripts/notebook.json`. The drawings are high-resolution PNGs in `assets/notebook/`. The layout and browser controls are in `assets/writing.css` and `assets/writing.js`. |
 | Contact | `call.html` and `script.js`. This form opens a draft in the visitor’s email app. |
 | Design and interactions | `styles.css`, `script.js` and `favicon.svg` |
 | Public assets | `assets/Yash_Bishnoi_CV.pdf`, portrait, link preview images and `writing/convergence.png` |
@@ -55,6 +56,12 @@ python3 -m http.server 8000 --bind 127.0.0.1
 Open [the local site](http://127.0.0.1:8000/). On a clean checkout the generators should produce no diff. When updating a page, review and commit the corresponding generated files. The checker uses only the standard library and verifies local paths, anchors, duplicate IDs, social images and aggregate totals. It does not contact external services.
 
 Atkinson Hyperlegible Next is bundled locally under the [SIL Open Font License](assets/fonts/OFL.txt).
+
+## Illustrated notes
+
+Each standalone `{{figure:1}}` marker in a post takes the next matching figure from its notebook entry. Number figures in order and give each Python block a label in the same entry. Use “Python example” for self-contained standard-library snippets. Excerpts and pseudocode carry separate labels. A worked example lists its options, results and explanations under `example`. Its `after` value is the one-based code block number. The page displays every option if JavaScript is disabled.
+
+The static HTML contains the full article, links and accessible descriptions. The browser adds diagram zoom, copy controls, a section indicator and a switch between precomputed examples. No external scripts or model requests are required.
 
 ## Before publishing
 

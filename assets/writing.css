@@ -1,0 +1,132 @@
+/* Reading layout shared by the eight illustrated posts. */
+.note-layout{width:min(1120px,90%);margin:50px auto 0;display:grid;grid-template-columns:clamp(200px,20%,232px) minmax(0,720px);column-gap:clamp(40px,6vw,88px)}
+.note-margin{font-size:1rem;padding-top:2px;min-width:0}
+.all-notes,.chapters a,.contents-small a,.next-note a{text-decoration:none}
+.all-notes{font-weight:600}
+.chapters{position:sticky;top:34px;max-height:calc(100vh - 60px);overflow:auto;margin-top:52px;padding-bottom:20px}
+.chapters p,.note-head p,.next-note span,.snippet-label span,.drawing figcaption strong{font:500 .76rem/1.5 var(--mono);text-transform:uppercase;letter-spacing:.07em}
+.chapters p{margin-bottom:16px}
+.chapters a,.contents-small a{display:block;font-size:.97rem;line-height:1.36;padding:8px 6px 8px 15px;border-left:2px solid var(--rule);color:var(--ink-soft)}
+.chapters a:hover,.chapters a[aria-current],.contents-small a:hover{color:var(--ink);border-left-color:var(--red);background:#e8efe7}
+.chapters .to-top{margin-top:16px;border:0;padding-left:0}
+.field-note .article{min-width:0;font-size:1.17rem;line-height:1.62;color:#173e36;letter-spacing:0}
+.field-note .article>*{max-width:100%}
+.field-note .article h1{font:400 clamp(2.6rem,4.65vw,4rem)/1.05 var(--display);letter-spacing:-.044em;color:var(--ink);text-wrap:balance;margin:21px 0 26px}
+.note-head p{display:flex;align-items:baseline;gap:7px 20px;flex-wrap:wrap;color:var(--ink-soft)}
+.note-head span,.drawing figcaption strong,.next-note span{color:var(--red)}
+.note-head span:before{display:inline-block;content:"";width:.5rem;height:.5rem;border-radius:50%;margin:0 10px 1px 0;background:var(--accent)}
+.field-note .article p{margin-block:17px}
+.field-note .note-head p{margin:0}
+.field-note .note-head+p{font-size:1.34rem;line-height:1.52;letter-spacing:-.014em;color:var(--ink)}
+.field-note .article h2{color:var(--ink);font-size:clamp(1.75rem,3vw,2.2rem);letter-spacing:-.035em;line-height:1.12;margin:48px 0 18px;text-wrap:balance}
+.field-note .article h2:target{scroll-margin-top:18px}
+.field-note .article li{margin-bottom:12px}
+.field-note .article li::marker{color:var(--red)}
+.field-note .article p code,.field-note .article li code{font-size:.83em;background:#e4eee5;border-radius:.2em;padding:.06em .22em}
+.field-note .article details:not(.contents-small){margin-block:24px;padding:14px 0;border-block:1px solid var(--rule)}
+.field-note .article details+details:not(.contents-small){margin-top:-25px}
+.field-note .article summary{font-size:1.05rem;line-height:1.4;font-weight:600;padding:5px 0;cursor:pointer;color:var(--blue-text)}
+.field-note .article summary::marker{color:var(--red)}
+.field-note .article details p{font-size:1.06rem}
+.contents-small{display:none}
+.article .drawing,.article .snippet,.article .table-scroll{margin:29px 0}
+.drawing>a{position:relative;display:block;cursor:zoom-in;border-radius:5px;border:1px solid #d3d8c9;overflow:hidden;box-shadow:0 6px 13px -8px rgba(25,57,46,.17);background:#fffdf4}
+.field-note .drawing img{display:block;width:100%;height:auto;margin:0}
+.drawing figcaption{color:var(--ink-soft);font-size:.99rem;line-height:1.46;margin-top:12px;padding:0 2px}
+.drawing a:hover,.drawing a:focus-visible{border-color:var(--blue-text)}
+.drawing figcaption strong:after{content:" ↗"}
+.drawing figcaption strong{margin-right:7px;letter-spacing:.025em;font-size:.82rem;font-weight:600}
+.article .snippet{border-radius:7px;background:#102f2c;color:#f2f9f5;overflow:hidden}
+.snippet-label{padding:6px 17px;min-height:43px;display:flex;justify-content:space-between;align-items:center;gap:7px;border-bottom:1px solid #33504d;color:#c6e3dc}
+.snippet-label span{font-size:.71rem}
+.snippet-label button,.view-diagram button{font:600 .9rem var(--body);cursor:pointer;border:1px solid #61867b;background:transparent;border-radius:4px;padding:6px 10px;color:inherit;white-space:nowrap}
+.snippet-label button:hover{background:#19413b}
+.snippet-label button:focus-visible,.snippet pre:focus-visible{outline:2px solid #ffdfa9;outline-offset:-2px}
+.field-note .article .snippet pre{margin:0;overflow:auto;padding:19px;border-radius:0;font:400 .94rem/1.68 var(--mono);tab-size:4;background:transparent}
+.field-note .article .snippet pre code{display:block;font:inherit;white-space:normal}
+.snippet .py-line{display:block;white-space:pre-wrap;overflow-wrap:anywhere;min-height:1lh;padding-inline-start:var(--hang);text-indent:calc(-1 * var(--hang))}
+.snippet .py-s{color:#a3efbc}.snippet .py-k{color:#ffc2a8}.snippet .py-n{color:#ffe29e}.snippet .py-c{color:#a6c5cb}
+.table-scroll{overflow-x:auto;border-top:1.5px solid var(--ink);border-bottom:1px solid var(--ink)}
+.article .table-scroll table{display:table;border-collapse:collapse;width:100%;max-width:none;line-height:1.35;margin:0;background:transparent}
+.article .table-scroll th{background:#e7eee5;font-weight:600}
+.article .table-scroll td,.article .table-scroll th{padding:12px 10px;min-width:4em;border-bottom:1px solid var(--rule);vertical-align:middle;white-space:normal}
+.article .table-scroll tr:last-child td{border:0}
+.article .table-scroll tr:hover td{background:#edf2eb}
+.next-note{margin:50px 0 12px;padding:25px 0 0;border-top:1.5px solid var(--ink)}
+.next-note span{display:block;margin-bottom:9px}
+.next-note a{font:400 1.7rem/1.18 var(--display);letter-spacing:-.03em;color:var(--ink)}
+.next-note a:hover{color:var(--red)}
+.view-diagram{width:min(1120px,96%);max-width:none;max-height:95dvh;border:0;padding:14px 18px;border-radius:8px;background:var(--paper);color:var(--ink)}
+.view-diagram::backdrop{background:rgb(5 23 22 / 78%)}
+.view-diagram[open]{display:flex;flex-direction:column;gap:12px}
+.view-diagram header{display:flex;align-items:center;gap:10px;flex:none}
+.view-diagram header b{margin-right:auto;line-height:1.2}
+.view-diagram button:hover{background:#e0ece2}
+.view-diagram .pan{overflow:auto;overscroll-behavior:contain;text-align:center}
+.view-diagram img{display:block;max-width:100%;width:auto;height:auto;max-height:70dvh;margin:auto;cursor:zoom-in}
+.view-diagram .large img{width:1440px;max-width:none;max-height:none;cursor:zoom-out}
+.view-diagram p{font-size:1rem;line-height:1.38;max-width:84ch;margin:auto;text-align:left}
+body:has(.view-diagram[open]){overflow:hidden}
+@media(max-width:960px){
+ .note-layout{display:block;width:min(90%,720px);margin:24px auto 0}.chapters{display:none}.note-margin{margin:0 0 18px}
+ .contents-small{display:block;margin:0 0 20px;border-block:1px solid var(--rule);padding:5px 0}.contents-small nav{padding:5px 0 10px}
+ .field-note .article .contents-small summary{font-size:.98rem}
+}
+@media(max-width:640px){
+ .field-note .article{font-size:1.08rem;line-height:1.57}
+ .field-note .note-head+p{font-size:1.18rem}
+ .field-note .article h1{font-size:clamp(2.15rem,9vw,3.3rem);margin:12px 0 19px}
+ .field-note .article h2{font-size:1.7rem;margin-top:36px}
+ .note-head p{font-size:.7rem;gap:5px 13px}
+ .article .drawing,.article .snippet,.article .table-scroll{margin-block:23px}
+ .drawing figcaption{font-size:.935rem}
+ .drawing>a{margin-inline:-2.25vw}
+ .field-note .article .snippet pre{font-size:.835rem;padding:14px;line-height:1.65}
+ .snippet-label{padding:6px 12px}
+ .article .table-scroll th,.article .table-scroll td{font-size:.91rem;padding:9px}
+ .view-diagram{padding:12px;max-height:96dvh}
+ .view-diagram header{flex-wrap:wrap;gap:8px}.view-diagram header b{width:100%;margin-bottom:4px}
+ .view-diagram p{font-size:.93rem}
+ .view-diagram .large img{width:820px}
+}
+@media print{
+ .note-layout{display:block;width:auto;margin:0}.note-margin,.next-note,.contents-small,.view-diagram,.snippet-label button{display:none!important}
+ .field-note .article{color:#132a24;font-size:11pt;line-height:1.4}
+ .field-note .article h1{font-size:30pt}.field-note .article h2{font-size:18pt;break-after:avoid}
+ .article .drawing,.article .snippet,.table-scroll,.article .drawing img{break-inside:avoid;box-shadow:none}
+ .article .snippet,.field-note .article .snippet pre,.snippet-label,.snippet pre code span{background:white;color:#132a24;overflow:visible}
+ .field-note .article .snippet pre{white-space:pre-wrap;font-size:9pt}.snippet pre code{white-space:pre-wrap}
+ .field-note .article .table-scroll td,.field-note .article .table-scroll th{font-size:8pt;white-space:normal;padding:4pt}
+}
+
+.field-note .article .snippet + details.worked{margin:-31px 0 25px;padding:10px 17px;border:1px solid #becfbf;border-radius:0 0 7px 7px;background:#eaf1e9}
+.field-note .article details.worked summary{font-size:1rem}
+.worked label:not([hidden]){display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;font-weight:600;font-size:.95rem;margin:13px 0}
+.worked select{max-width:100%;padding:7px 10px;font:400 1rem var(--body);border:1px solid #859f94;color:var(--ink);background:var(--paper);border-radius:4px}
+.worked .outcome{margin-block:12px}
+.worked.enabled .outcome b{display:none}
+.worked samp{display:block;padding:10px 14px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--paper);border-left:3px solid var(--blue-text);font:400 .91rem/1.6 var(--mono)}
+.field-note .article .outcome p{font-size:1rem;line-height:1.5;margin:9px 0}
+@media(max-width:640px){
+ .field-note .article .snippet + details.worked{margin-top:-26px;padding:8px 12px}
+ .field-note .article .table-scroll :is(th,td){min-width:0;padding:10px clamp(3px,1.15vw,7px)}
+ .article .table-scroll th code{white-space:nowrap}
+ .article .table-scroll .kernel-results,.kernel-results tbody{display:block}
+ .kernel-results thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+ .kernel-results tbody tr{display:grid;grid-template-columns:repeat(12,minmax(0,1fr))}
+ .field-note .article .kernel-results tbody td{grid-column:span 3;border:0;text-align:center!important;background:#e7eee5;padding:7px 0;font-size:.875rem;white-space:nowrap}
+ .kernel-results td::before{content:attr(data-label);font:500 .82rem/1.35 var(--body);color:var(--ink-soft);margin-right:4px}
+ .kernel-results td:first-child::before{content:none}
+ .field-note .article .kernel-results tbody td:nth-child(n+5){grid-column:span 4;background:transparent;padding:6px 0 13px;font-size:1rem}
+ .kernel-results td:nth-child(n+5)::before{display:block;margin:0 0 2px}
+ .kernel-results td:last-child{font-weight:700}
+
+}
+@media(max-width:360px){
+ .field-note .article .table-scroll :is(td,th){font-size:.84rem;padding-inline:3px}
+}
+@media print{
+ .worked label{display:none!important}
+ .worked .outcome[hidden],.worked.enabled .outcome b{display:block!important}
+ .worked .outcome{break-inside:avoid}
+}

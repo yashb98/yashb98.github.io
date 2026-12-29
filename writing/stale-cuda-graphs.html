@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>When a CUDA graph keeps running yesterday’s code, Yash Bishnoi</title>
-  <meta name="description" content="I changed the model’s forward code, restored a saved CUDA graph and got the old token at all seven decode positions.">
+  <meta name="description" content="I changed a model’s code and got the old token at all seven positions. Three experiments taught me how to check what each GPU is really running.">
   <meta property="og:title" content="When a CUDA graph keeps running yesterday’s code">
-  <meta property="og:description" content="I changed the model’s forward code, restored a saved CUDA graph and got the old token at all seven decode positions.">
+  <meta property="og:description" content="I changed a model’s code and got the old token at all seven positions. Three experiments taught me how to check what each GPU is really running.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://yashb98.github.io/writing/stale-cuda-graphs.html">
   <meta property="og:image" content="https://yashb98.github.io/assets/stale-cuda-graphs.png">
@@ -14,79 +14,112 @@
   <link rel="canonical" href="https://yashb98.github.io/writing/stale-cuda-graphs.html">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../assets/writing.css">
+  <script src="../assets/writing.js" defer></script>
 </head>
-<body>
+<body class="field-note">
   <a class="skip" href="#article">Skip to article</a>
   <nav class="mast frame" aria-label="Primary">
   <a href="../index.html" class="brand"><img src="../assets/yash.jpg" alt="" width="40" height="40">Yash Bishnoi</a>
   <div class="navwrap"><div class="navset"><a href="../index.html#inference">Inference</a><a href="../index.html#writing">Writing</a><a href="../research.html">Research</a><a href="../index.html#background">About</a><a href="#contact">Contact</a></div>
   <a class="cv" href="../assets/Yash_Bishnoi_CV.pdf">CV (PDF) <span aria-hidden="true">↗</span></a></div>
 </nav>
-  <header class="band hero">
-    <div class="margin">
-      <a href="../index.html#writing">← Writing</a>
-      <p class="where"><time datetime="2026-12-29">29 December 2026</time></p>
-    </div>
-    <div class="main">
-      <h1>When a CUDA graph keeps running yesterday’s code</h1>
-    </div>
-  </header>
-  <main id="article" tabindex="-1">
-    <section class="band">
-      <div class="margin"><p class="caption">Engineering notes</p></div>
-      <div class="main article">
-<p>I changed the model’s forward code, restored a saved CUDA graph and got the old token at all seven decode positions. The graph still ran. Its output was the clue that the edit had never taken effect.</p>
-<h2>Two H200s and an old graph</h2>
-<figure class="flow"><figcaption>Restoring a saved decode graph</figcaption><div class="flow-row"><b>Stale</b><em class="">Code changes</em><span aria-hidden="true">→</span><em class="hot">Load old graph</em><span aria-hidden="true">→</span><em class="">Old tokens</em></div><div class="flow-row"><b>Check</b><em class="">Verify source</em><span aria-hidden="true">→</span><em class="">Recapture on both GPUs</em><span aria-hidden="true">→</span><em class="">Fresh tokens</em></div></figure>
+  <main class="note-layout" id="article" tabindex="-1">
+    <aside class="note-margin">
+      <a class="all-notes" href="../index.html#writing">← All writing</a>
+      <nav aria-label="On this page" class="chapters">
+        <p>In this article</p>
+        <a href="#a-recording-can-outlive-the-code-that-made-it">A recording can outlive the code that made it</a>
+<a href="#two-gpus-one-undo-button">Two GPUs, one undo button</a>
+<a href="#making-the-same-failure-happen-on-demand">Making the same failure happen on demand</a>
+<a href="#could-my-comparison-itself-change-the-answer">Could my comparison itself change the answer?</a>
+<a href="#what-id-check-on-the-next-change">What I’d check on the next change</a>
+        <a class="to-top" href="#article">Back to top ↑</a>
+      </nav>
+    </aside>
+    <article class="article">
+      <header class="note-head">
+        <p><span>Distributed inference</span> <time datetime="2026-12-29">29 December 2026</time></p>
+        <h1>When a CUDA graph keeps running yesterday’s code</h1>
+        <details class="contents-small">
+          <summary>In this article</summary>
+          <nav aria-label="Article sections"><a href="#a-recording-can-outlive-the-code-that-made-it">A recording can outlive the code that made it</a>
+<a href="#two-gpus-one-undo-button">Two GPUs, one undo button</a>
+<a href="#making-the-same-failure-happen-on-demand">Making the same failure happen on demand</a>
+<a href="#could-my-comparison-itself-change-the-answer">Could my comparison itself change the answer?</a>
+<a href="#what-id-check-on-the-next-change">What I’d check on the next change</a></nav>
+        </details>
+      </header>
+<p>I changed the code a language model used to make its predictions. I restarted the engine, loaded a saved recording of the GPU work and asked the model to generate text. At all seven positions I checked, it picked the same token as the old code.</p>
+<p>The recording loaded. The GPU ran it. So how could I tell whether my edit had made it into the running model?</p>
+<h2 id="a-recording-can-outlive-the-code-that-made-it">A recording can outlive the code that made it</h2>
+<p>A token is a small piece of text, sometimes a whole word and sometimes part of one. Each time the model chooses the next token, it runs many of the same operations. The engine can record those GPU operations once and play them back together. That recording is called a <strong>CUDA graph</strong>.</p>
+<p>Think of editing the script of a play. If I press play on yesterday’s recording, I’ll still hear yesterday’s lines. A saved CUDA graph poses a similar problem. I can edit the Python code that asked the GPU to do the work, then load a recording that never saw that edit.</p>
+<p>I tried this with Qwen3-1.7B on two NVIDIA H200s. I needed two versions to compare against. One gave me the old behaviour. The other used a fresh recording made from the edited code. Then I loaded the old recording after making the edit and compared each of seven token positions.</p>
+<figure class="drawing" id="figure-1">
+<a href="../assets/notebook/stale-cuda-graphs-1.png" data-title="Did the edit reach the GPU?" aria-label="Enlarge figure 1. Did the edit reach the GPU?">
+<img src="../assets/notebook/stale-cuda-graphs-1.png" width="1440" height="880" loading="eager" alt="Seven checkmarks compare the archive replay with the old reference. When the source check spots the edit, both workers capture new graphs and the output matches the fresh reference.">
+</a>
+<figcaption><strong>Fig. 1</strong> On two H200s, the saved graph still reproduced the old result at every tested position. Rebuilding on both workers matched a fresh run.</figcaption>
+</figure>
 
-<p>A model’s forward pass turns its inputs into predictions. During generation, the engine runs a decode step repeatedly to choose the next token. A CUDA graph records GPU operations for that step so the engine can replay them without asking Python to launch each operation again.</p>
-<p>That creates a question for anyone saving graphs across restarts. If I edit the Python code that originally issued those operations, how does the engine know the saved recording still describes the model I want to run?</p>
-<p>I tested this in a controlled Qwen3-1.7B experiment on two H200s. I compared the restored graph with the old behaviour and a fresh capture built from the new code. Restoring the stale archive reproduced the old behaviour at all seven positions.</p>
-<p>I prototyped a source check before the workers started. When the code changed, both workers captured fresh graphs and the outputs matched the fresh reference. With unchanged code, the saved graphs still loaded. That last check matters. Throwing away every archive would also prevent a stale restore, at the cost of losing reuse altogether.</p>
-<p>This was a local prototype. My <a href="https://github.com/sgl-project/sglang/issues/55337#issuecomment-7444330887">public proposal</a> describes the compatibility test for <a href="https://github.com/sgl-project/sglang/issues/55337">SGLang roadmap item 2.4</a>. The H200 results are my own observations from that experiment. They cover one controlled edit and seven decode positions.</p>
-<h2>Two L4s and two different meanings of undo</h2>
-<p>I ran into a different problem while reviewing <a href="https://github.com/sgl-project/sglang/pull/57046">SGLang’s live-update work</a>. This time the model was Qwen3-0.6B, split across two L4 GPUs. Each GPU had a worker, called a rank. The workers had to agree on which changes they had installed while the model was running.</p>
-<p>I switched an activation function from SiLU to GELU. Then I asked the engine to compact the graphs. In that version of the branch, compaction replaced a patched graph with a freshly built executable. The swap and compaction could each be undone.</p>
-<p>I <a href="https://github.com/sgl-project/sglang/pull/57046#discussion_r4932302727">forced the second graph installation to fail on rank 1</a>. Rank 0 finished. Rank 1 rolled back. Their histories now looked like this.</p>
-<table>
-<thead>
-<tr>
-<th>Worker</th>
-<th>Changes left in its history</th>
-<th>What the next undo would reverse</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Rank 0</td>
-<td>Swap, then compaction</td>
-<td>Compaction</td>
-</tr>
-<tr>
-<td>Rank 1</td>
-<td>Swap</td>
-<td>The activation change</td>
-</tr>
-</tbody>
-</table>
-<p>Sending both workers the same command would have driven them further apart. After a failed compaction, the only change left on <strong>both</strong> workers should have been the successful activation swap.</p>
-<h2>Forcing the failure on each GPU in turn</h2>
-<p><a href="https://github.com/sgl-project/sglang/pull/57046#discussion_r5010559767">BoYang Hsueh fixed the coordination</a>. The workers wait for agreement before recording success. If a worker has already installed the new change when another fails, it rolls that change back.</p>
-<p>I wrote <a href="https://github.com/Shunkangz/sglang/pull/8/files">the regression test in fork PR #8</a>. With six decode graphs, I ran the failure once on each rank. The test follows the entire recovery sequence.</p>
+<p>The restored version matched the old behaviour at every position I checked. I prototyped a check for source changes before starting the workers. When the code changed, both workers made fresh recordings and the output matched the fresh reference. When the code stayed the same, they loaded the saved graphs.</p>
+<p>That second case matters. I could avoid stale recordings by throwing them away at every restart. I’d also lose the reason for saving them.</p>
+<p>These are my local results for one controlled edit and seven positions. My <a href="https://github.com/sgl-project/sglang/issues/55337#issuecomment-7444330887">public proposal</a> describes the test for <a href="https://github.com/sgl-project/sglang/issues/55337">SGLang roadmap item 2.4</a>. A source check alone can’t establish that every possible change is safe to replay.</p>
+<h2 id="two-gpus-one-undo-button">Two GPUs, one undo button</h2>
+<p>While reviewing <a href="https://github.com/sgl-project/sglang/pull/57046">SGLang’s experimental live updates</a>, I found a different way the running model could get out of step with the code. This time the model was already running, split across two L4 GPUs. Each GPU had a worker. In the code the workers are called rank 0 and rank 1.</p>
+<p>On Qwen3-0.6B I made two changes in order.</p>
 <ol>
-<li>Apply the activation swap and fail the second installation during compaction.</li>
-<li>Check that both workers still have GELU, one undo entry and no newly installed executables.</li>
-<li>Retry compaction successfully. Undo it and check that the swap survives.</li>
-<li>Undo the swap. Check the original Python function, graphs and generated outputs.</li>
+<li><strong>Swap.</strong> I switched a calculation inside the model from SiLU to GELU. These are two ways of transforming the numbers that pass through a model layer. The switch gave me a change I could detect in the output.</li>
+<li><strong>Compact.</strong> In that version of the code, I could ask each worker to build a fresh executable from its patched graph. This was a separate operation with its own undo entry.</li>
 </ol>
-<p>On the earlier revision, one worker kept all six installations while the other rolled back. After the fix, <a href="https://github.com/Shunkangz/sglang/pull/8">all five engine tests passed</a>, and all 16 greedy outputs matched the originals for each choice of failing rank.</p>
-<h2>When the comparison itself changes the answer</h2>
-<p>In later testing, two rollback checks on the L4 pair each matched only 10 of 16 answers. Before treating that as another rollback bug, I needed a control. On a GB10, changing how the prompts were split into batches changed 15 of 24 outputs <strong>without any graph edit</strong>.</p>
-<p>I updated the demos and tests to clear the prefix cache before checking accuracy. The main demo now submits the prompts together by default on a single replica where the settings permit it. A failed flush stops the check. That keeps the baseline and the comparison on equal footing.</p>
-<table>
+<p>I <a href="https://github.com/sgl-project/sglang/pull/57046#discussion_r4932302727">forced the second graph installation on rank 1 to fail</a> during compaction. Rank 0 finished installing all six graphs. Rank 1 backed out. Both workers still had the swap, but only one had recorded a successful compaction.</p>
+<figure class="drawing" id="figure-2">
+<a href="../assets/notebook/stale-cuda-graphs-2.png" data-title="One undo, two different changes" aria-label="Enlarge figure 2. One undo, two different changes">
+<img src="../assets/notebook/stale-cuda-graphs-2.png" width="1440" height="924" loading="lazy" alt="Rank zero retains the activation swap and compaction. Rank one rolled back compaction and has only the swap. After coordinated rollback both should have just the swap.">
+</a>
+<figcaption><strong>Fig. 2</strong> In the earlier two-L4 experiment, a failed installation left the workers with different histories. Each worker would undo its own top entry.</figcaption>
+</figure>
+
+<p>Here’s the problem in four lines of ordinary Python. Each list holds a worker’s history, with its most recent change at the end.</p>
+<div class="snippet" id="code-1"><div class="snippet-label"><span>Python example</span><button type="button" hidden aria-live="polite">Copy code</button></div><pre tabindex="0" aria-label="Python example"><code class="language-python"><span class="py-line" style="--hang:2ch">rank_0 = [<span class="py-s">"swap"</span>, <span class="py-s">"compact"</span>]</span>
+<span class="py-line" style="--hang:2ch">rank_1 = [<span class="py-s">"swap"</span>]</span>
+<span class="py-line" style="--hang:2ch">print(rank_0.pop())</span>
+<span class="py-line" style="--hang:2ch">print(rank_1.pop())</span>
+</code></pre></div><details class="worked" id="example"><summary>Trace the next undo</summary><label hidden>History before the undo<select><option value="0">Only rank 0 kept compaction</option><option value="1">Both workers rolled back compaction</option><option value="2">Both workers kept compaction</option></select></label><div aria-live="polite"><div class="outcome"><b>Only rank 0 kept compaction</b><samp>Rank 0 → compact
+Rank 1 → swap</samp><p>Rank 0 would keep GELU while rank 1 would return to SiLU. The two workers disagree.</p></div><div class="outcome"><b>Both workers rolled back compaction</b><samp>Rank 0 → swap
+Rank 1 → swap</samp><p>Each history contains just the original swap. One undo now returns both workers to SiLU.</p></div><div class="outcome"><b>Both workers kept compaction</b><samp>Rank 0 → compact
+Rank 1 → compact</samp><p>After a successful retry, one undo removes the compaction on both workers. Undo the swap separately.</p></div></div></details>
+<p><code>pop()</code> removes the last item and tells us what it was. The first worker prints <code>compact</code>. The second prints <code>swap</code>. If I sent both workers the same undo command now, one would still be using GELU and the other would go back to SiLU.</p>
+<p>Only rank 0 needed to undo compaction. Rank 1 had already backed out. Both histories should then read <code>["swap"]</code>.</p>
+<h2 id="making-the-same-failure-happen-on-demand">Making the same failure happen on demand</h2>
+<p><a href="https://github.com/sgl-project/sglang/pull/57046#discussion_r5010559767">BoYang Hsueh fixed the coordination</a>. Workers wait for everyone to agree before recording success. If one fails, workers that have already installed the change roll it back.</p>
+<p>I wrote the <a href="https://github.com/Shunkangz/sglang/pull/8/files">regression test</a>. Here’s the <a href="https://github.com/Shunkangz/sglang/blob/f205eefc6f75bfead5cb07a38f3111c48663eeeb/test/manual/live_update/test_cuda_graph_tp.py#L38-L51">part that triggers the failure</a>. It sits inside a helper that starts <code>calls</code> at zero and saves the original installation function as <code>instantiate</code>.</p>
+<div class="snippet" id="code-2"><div class="snippet-label"><span>Regression test excerpt</span><button type="button" hidden aria-live="polite">Copy code</button></div><pre tabindex="0" aria-label="Regression test excerpt"><code class="language-python"><span class="py-line" style="--hang:2ch"><span class="py-k">def</span> fail_second(template):</span>
+<span class="py-line" style="--hang:6ch">    <span class="py-k">nonlocal</span> calls</span>
+<span class="py-line" style="--hang:6ch">    calls += <span class="py-n">1</span></span>
+<span class="py-line" style="--hang:6ch">    <span class="py-k">if</span> calls == <span class="py-n">2</span> <span class="py-k">and</span> rpc._rank() == failed_rank:</span>
+<span class="py-line" style="--hang:10ch">        <span class="py-k">raise</span> RuntimeError(<span class="py-s">"injected second install failure"</span>)</span>
+<span class="py-line" style="--hang:6ch">    <span class="py-k">return</span> instantiate(template)</span>
+</code></pre></div>
+<p><code>nonlocal</code> lets the function remember its call count between attempts. Set <code>failed_rank</code> to 1. Both workers can finish their first installation. On the second, rank 0 carries on and rank 1 raises the error. Then I repeat the test with rank 0 as the one that fails.</p>
+<p>I checked more than the error message. After the failure both workers needed to have GELU, one undo entry and zero newly installed executables. A retry had to succeed. Undoing that retry had to leave GELU in place. Only the second undo should bring back the original function, graphs and answers.</p>
+<p>On the earlier revision, the test caught the split histories. After the fix, <a href="https://github.com/Shunkangz/sglang/pull/8">all five engine tests passed</a>. For each choice of failing worker, all 16 outputs matched the originals after both undos when the model chose the most likely token at each step.</p>
+<h2 id="could-my-comparison-itself-change-the-answer">Could my comparison itself change the answer?</h2>
+<p>In later tests, two rollback checks on the L4 pair each matched only 10 of 16 answers. I needed to know how often the answers changed when I made <strong>no edit at all</strong>.</p>
+<p>On a GB10 I took the same 24 prompts and changed only how I grouped them into batches. Fifteen answers changed. That meant a mismatch on its own was weak evidence of a broken undo.</p>
+<figure class="drawing" id="figure-3">
+<a href="../assets/notebook/stale-cuda-graphs-3.png" data-title="Could batching change the answer?" aria-label="Enlarge figure 3. Could batching change the answer?">
+<img src="../assets/notebook/stale-cuda-graphs-3.png" width="1440" height="894" loading="lazy" alt="Without editing the graph, changing the batch split changed 15 of 24 outputs. After undo, clearing the cache alone left nine matches. Matching batches as well gave 24.">
+</a>
+<figcaption><strong>Fig. 3</strong> On GB10 the undo comparison went from 9 of 24 matches to 24 of 24 after aligning batches as well as flushing the cache. Dots are grouped by outcome.</figcaption>
+</figure>
+
+<p>I brought two conditions under control. I cleared the prefix cache, the model’s saved work from the beginnings of earlier prompts, before each accuracy check. Then I matched the way prompts were grouped. The main demo now sends the prompts together by default on a single replica when the settings permit it. A failed cache flush stops the check.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Data table"><table>
 <thead>
 <tr>
-<th>Check</th>
+<th>Comparison</th>
 <th style="text-align: right;">Before</th>
 <th style="text-align: right;">After</th>
 </tr>
@@ -99,18 +132,30 @@
 </tr>
 <tr>
 <td>GB10, undo check</td>
-<td style="text-align: right;">9/24 with cache flush alone</td>
-<td style="text-align: right;">24/24 with matched batching too</td>
+<td style="text-align: right;">9/24 with a cache flush alone</td>
+<td style="text-align: right;">24/24 with matched batches too</td>
 </tr>
 </tbody>
-</table>
-<p>I also needed a change the test should detect. Swapping SiLU for GELU still changed all 24 outputs on GB10. <a href="https://github.com/Shunkangz/sglang/pull/10">Fork PR #10</a> documents the controls and results. Those edits affect demos and tests, with the flush outside replay timing.</p>
-<h2>What survived review</h2>
-<p>My <a href="https://github.com/Shunkangz/sglang/pull/7">separate bookkeeping fix</a> let a GB10 retry compact all 12 graphs after undo, up from zero. That fix and the two testing PRs merged into the development fork. The upstream draft <a href="https://github.com/sgl-project/sglang/commit/6ea6ff6342d5e498cbdb42770b083694b495ccb4">later removed compaction</a>. The failure describes that specific revision.</p>
-<p>I now use three checks when evaluating graph reuse. Compare the restored graph with a fresh capture. Inspect what each worker thinks it committed. Then run the comparison with no edit at all. Each check caught a different way the result could mislead me.</p>
-      </div>
-    </section>
+</table></div>
+<p>I also checked that the comparison could still spot a real change. On the GB10, swapping SiLU for GELU changed all 24 answers. <a href="https://github.com/Shunkangz/sglang/pull/10">Fork PR #10</a> covers these changes to the demos and tests. I kept the cache flush outside replay timing.</p>
+<h2 id="what-id-check-on-the-next-change">What I’d check on the next change</h2>
+<p>I’d start with a fresh recording, inspect each worker’s history and run the same comparison with no edit. Each answers a different question. Did the new code run? Did every worker agree on what changed? Could the test itself explain the difference?</p>
+<p>My <a href="https://github.com/Shunkangz/sglang/pull/7">separate bookkeeping fix</a> also took a GB10 compaction retry after undo from zero of 12 graphs to all 12. That fix and both testing changes merged into the development fork. The upstream draft <a href="https://github.com/sgl-project/sglang/commit/6ea6ff6342d5e498cbdb42770b083694b495ccb4">later removed compaction</a>. The split histories describe the revision I tested.</p>
+      <nav class="next-note" aria-label="Further reading">
+        <span>Read next</span>
+        <a href="one-less-graph-scan.html">Why search the same CUDA graph twice? →</a>
+      </nav>
+    </article>
   </main>
+  <dialog class="view-diagram" aria-labelledby="enlarged-title">
+    <header>
+      <b id="enlarged-title">Diagram</b>
+      <button type="button" data-zoom>Zoom in</button>
+      <button type="button" data-close>Close</button>
+    </header>
+    <div class="pan" tabindex="0"><img alt=""></div>
+    <p></p>
+  </dialog>
 <footer class="frame contact" id="contact">
  <a href="mailto:bishnoiyash274@gmail.com" class="address">bishnoiyash274@gmail.com</a> <button class="copy-email" type="button" hidden>Copy email</button><span class="copy-status" role="status"></span>
  <nav class="footnav" aria-label="Contact links"><a href="../assets/Yash_Bishnoi_CV.pdf">CV (PDF)</a><a href="../call.html">Suggest a call time</a><a href="https://github.com/yashb98">GitHub ↗</a><a href="https://www.linkedin.com/in/yash-bishnoi/">LinkedIn ↗</a><a href="https://huggingface.co/bishnoiyash">Hugging Face ↗</a><a href="https://www.kaggle.com/yashbishnoi98">Kaggle ↗</a></nav>

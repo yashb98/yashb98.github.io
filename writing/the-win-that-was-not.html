@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>The Win That Was Not, Yash Bishnoi</title>
-  <meta name="description" content="My SFT ablation produced a +0.68-perplexity win with a confidence interval tight enough to look unimpeachable. It was an artifact of scoring the two arms on different token sets, and it collapsed to +0.009 on a fixed held-out set.">
-  <meta property="og:title" content="The Win That Was Not">
-  <meta property="og:description" content="My SFT ablation produced a +0.68-perplexity win with a confidence interval tight enough to look unimpeachable. It was an artifact of scoring the two arms on different token sets, and it collapsed to +0.009 on a fixed held-out set.">
+  <title>How the same model got two scores before training began, Yash Bishnoi</title>
+  <meta name="description" content="One checkpoint scored 14.262 in one log and 15.083 in another. A four-token example shows why an apparent advantage for response masking shrank from 0.679 to 0.009 perplexity points.">
+  <meta property="og:title" content="How the same model got two scores before training began">
+  <meta property="og:description" content="One checkpoint scored 14.262 in one log and 15.083 in another. A four-token example shows why an apparent advantage for response masking shrank from 0.679 to 0.009 perplexity points.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://yashb98.github.io/writing/the-win-that-was-not.html">
   <meta property="og:image" content="https://yashb98.github.io/assets/the-win-that-was-not.png">
@@ -14,58 +14,166 @@
   <link rel="canonical" href="https://yashb98.github.io/writing/the-win-that-was-not.html">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../assets/writing.css">
+  <script src="../assets/writing.js" defer></script>
 </head>
-<body>
+<body class="field-note">
   <a class="skip" href="#article">Skip to article</a>
   <nav class="mast frame" aria-label="Primary">
   <a href="../index.html" class="brand"><img src="../assets/yash.jpg" alt="" width="40" height="40">Yash Bishnoi</a>
   <div class="navwrap"><div class="navset"><a href="../index.html#inference">Inference</a><a href="../index.html#writing">Writing</a><a href="../research.html">Research</a><a href="../index.html#background">About</a><a href="#contact">Contact</a></div>
   <a class="cv" href="../assets/Yash_Bishnoi_CV.pdf">CV (PDF) <span aria-hidden="true">↗</span></a></div>
 </nav>
-  <header class="band hero">
-    <div class="margin">
-      <a href="../index.html#writing">← Writing</a>
-      <p class="where"><time datetime="2026-07-07">7 July 2026</time></p>
-    </div>
-    <div class="main">
-      <h1>The Win That Was Not</h1>
-    </div>
-  </header>
-  <main id="article" tabindex="-1">
-    <section class="band">
-      <div class="margin"><p class="caption">Engineering notes</p></div>
-      <div class="main article">
-<p>The most instructive result in my Qwen3-0.6B study is a win that evaporated. The supervised fine-tuning stage handed me an apparently decisive +0.68-perplexity improvement, complete with a three-seed confidence interval so tight it looked unimpeachable. It was an artifact. Under a corrected protocol the gap shrank to roughly a hundredth of a perplexity point, and a cross-check flipped its sign. This post is the anatomy of that collapse, because the failure mode is general and I suspect it is common.</p>
-<h2>The question</h2>
-<p>The SFT stage poses a single-variable question: does response masking (computing the loss only on response tokens, the standard practice in instruction tuning) actually improve a small reasoning-SFT recipe over plain continued pre-training on the same data?</p>
-<p>Both arms start from the same faithful 1.19B-token base checkpoint and take one pass over the same prepared OpenR1-Math reasoning corpus of 125,000,592 tokens: peak learning rate 5e-5 with cosine decay to 8e-8, 5% warmup, global batch 128, AdamW, three seeds per arm. The treatment applies a response mask; the control is an iso-FLOP no-mask continued-pretrain arm that is identical in data, ordering, schedule, steps, and token budget. The loss mask is the only variable. And because prompts are a small fraction of this corpus, the masked arm takes loss on 97.6% of tokens versus the control's 100%: the treatment effect being tested is the exclusion of a thin 2.4% prompt-token slice from the objective.</p>
-<h2>The decisive win, apparently</h2>
-<p>The in-loop evaluation (training-loop perplexity, not suite-stamped) showed SFT at 11.595 versus the control at 12.273. That is a +0.679 gap with a 95% CI of [+0.676, +0.681] across three seeds per arm. If I had stopped there, the write-up would have been easy: response masking works, the interval excludes zero by a mile, ship it.</p>
-<p>But the comparison is confounded. Each arm reused its own training mask at evaluation time, so the SFT arm was scored on response tokens only while the control was scored on all tokens. Perplexities computed over different token sets are not comparable numbers; they are averages over different distributions. The in-loop verdict flagged this itself and capped the result to directional, advisory-only, pending re-scoring under a shared protocol. That cap is not a courtesy; in my evidence gates, no win call may rest on in-loop numbers at all.</p>
-<h2>A four-token example</h2>
-<p>Imagine the prompt takes two tokens and the answer takes two. In the first comparison one score used just the two answer tokens. The other score also included both prompt tokens. If the prompt is harder to predict, the second score can look worse even when the models predict both answer tokens equally well.</p>
-<pre><code class="language-text">                   Prompt      Answer
-Token position      1   2       3   4
-Original SFT        ·   ·       ✓   ✓
-Original control    ✓   ✓       ✓   ✓
-Corrected, both     ·   ·       ✓   ✓
-</code></pre>
-<h2>The corrected protocol</h2>
-<p>The verdict of record re-scores all seven checkpoints (base plus three seeds per arm) on one fixed held-out response-masked reasoning set: 66 held-out OpenR1-Math documents comprising 228,529 response tokens, produced by a seeded document-level split with 13-gram deduplication against the training set.</p>
-<p>On this common footing, base perplexity 14.127 falls to 11.573 for SFT and 11.582 for the control, improvements of 18.1% and 18.0% respectively. The 0.68-perplexity gap collapses to +0.009 PPL, 95% CI [+0.0045, +0.0139]. Nominally significant, but a small fraction of the advisory number.</p>
-<p><a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/results/sft_null.json">See the three comparisons in the results file</a>.</p>
-<p>Then the cross-check. A tokenizer-free full-sequence scoring pass over the same documents flips the sign: -0.006 PPL, 95% CI [-0.011, -0.001], with the <em>control</em> ahead, scored not significant under the pre-specified one-sided improvement test. The masked and full-sequence comparisons disagree, so the recorded verdict is <strong>directional</strong>: the two arms are not yet separable.</p>
-<p>Could this just be seed noise? No, and that is the uncomfortable part. Across-seed spread on the held-out set is 0.001 PPL within the SFT arm and 0.004 PPL within the control arm. The measurement is stable; the effect itself sits at the scale of the measurement.</p>
-<h2>Did either arm forget anything?</h2>
-<p>A reasonable worry with a 125M-token reasoning pass is damage to the base distribution. Neither arm shows it. On a held-out FineWeb-Edu probe, base perplexity 21.495 rises to 21.652 (SFT) and 21.660 (control), a +0.7% shift. On the standard suite, wikitext-2 moves from 37.010 to 37.082/37.084 against a noise floor of 1.304, and the code corpus from 438.673 to 425.689/425.594 against a floor of 280.564; both are labeled retained, not significant. One honesty note: the three-seed confidence intervals apply to the in-domain reasoning set only; the standard-suite retention numbers are single-seed spot checks.</p>
-<h2>What actually happened</h2>
-<p>The real effect at this scale is the <strong>data</strong>, not the masking. Continued training on in-domain mathematical reasoning delivers essentially the entire 18% perplexity gain. Excluding the 2.4% prompt-token slice from the loss adds at most a hundredth of a perplexity point of separation, of ambiguous sign. The headline that response-masked SFT beats continued pre-training does not survive an honest iso-FLOP control.</p>
-<p>The methodological point generalizes well beyond my run. A comparison whose arms are scored on different token sets can manufacture an apparent effect nearly two orders of magnitude larger than the corrected estimate, while presenting a confidence interval tight enough to look unimpeachable. Tight error bars certify precision, not validity. A CI is a statement about variance under repetition of the same procedure; if the procedure itself compares apples to oranges, the interval just tells you how reliably you are wrong.</p>
-<p>Two design choices saved this result from becoming a false claim. First, in-loop numbers are treated as advisory by construction: the protocol forbids a win call until a fixed held-out set has been scored. Second, the held-out set is defined once and shared across all arms, so no arm can smuggle its own evaluation conditions into the comparison. Neither check required cleverness in the moment. Both were mechanical, decided before the run, at a point where I had no stake in the answer.</p>
-<p>I keep the +0.68 number in the paper anyway, right next to the +0.009 it collapsed into. If I only published the corrected value, the record would show a careful null and hide the trap. The trap is the finding.</p>
-      </div>
-    </section>
+  <main class="note-layout" id="article" tabindex="-1">
+    <aside class="note-margin">
+      <a class="all-notes" href="../index.html#writing">← All writing</a>
+      <nav aria-label="On this page" class="chapters">
+        <p>In this article</p>
+        <a href="#the-question-i-wanted-to-answer">The question I wanted to answer</a>
+<a href="#give-one-model-two-marks">Give one model two marks</a>
+<a href="#a-test-all-seven-models-had-to-sit">A test all seven models had to sit</a>
+<a href="#the-check-id-run-first-next-time">The check I&#x27;d run first next time</a>
+        <a class="to-top" href="#article">Back to top ↑</a>
+      </nav>
+    </aside>
+    <article class="article">
+      <header class="note-head">
+        <p><span>Evaluation</span> <time datetime="2026-07-07">7 July 2026</time></p>
+        <h1>How the same model got two scores before training began</h1>
+        <details class="contents-small">
+          <summary>In this article</summary>
+          <nav aria-label="Article sections"><a href="#the-question-i-wanted-to-answer">The question I wanted to answer</a>
+<a href="#give-one-model-two-marks">Give one model two marks</a>
+<a href="#a-test-all-seven-models-had-to-sit">A test all seven models had to sit</a>
+<a href="#the-check-id-run-first-next-time">The check I&#x27;d run first next time</a></nav>
+        </details>
+      </header>
+<p>The clue was on line seven of two training logs. I loaded exactly the same model twice. Before either copy had taken a single training step, <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-27_qwen3-0.6b_sft-3seed/results/sft_seed0.log#L6-L8">one scored 14.262</a> and <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-27_qwen3-0.6b_sft-3seed/results/ctrl_seed0.log#L6-L8">the other scored 15.083</a>.</p>
+<p>How could one copy already be ahead?</p>
+<p>The logs also printed how many pieces of text each copy had been marked on. The first had <strong>159,582</strong>. The second had <strong>163,840</strong>. I had given them different tests.</p>
+<p>That difference mattered because, by the end of training, my results seemed to show that one way of teaching a language model to answer maths questions worked better than the other.</p>
+<h2 id="the-question-i-wanted-to-answer">The question I wanted to answer</h2>
+<p>Imagine a worked example in a maths book. There is a question, then a solution. Should a model practise predicting every part of the example, or just the solution?</p>
+<p>Language models read little pieces of text called tokens. Both of my models saw every token. I changed which mistakes counted towards the training penalty, or <strong>loss</strong>.</p>
+<ul>
+<li><strong>Response masking.</strong> The model reads the question for context. Only mistakes on the solution count. This is the version of supervised fine-tuning, or SFT, that I tested.</li>
+<li><strong>Continued training.</strong> Mistakes on both the question and the solution count. This gave me a comparison using the same text and the same amount of training.</li>
+</ul>
+<p>I ran each recipe three times with different random seeds. To compare them I used <strong>perplexity</strong>, a measure of how surprised a model is by the text it actually sees. Lower is better when both models are predicting the same set of tokens. A lower score on worked solutions alone doesn't tell me how many fresh problems the model will solve.</p>
+<p>At the end, the training logs gave me averages of 11.595 with masking and 12.273 without it. Using the three runs per recipe before rounding their averages, that looked like an advantage of <strong>0.679 points</strong> for masking.</p>
+<figure class="drawing" id="figure-1">
+<a href="../assets/notebook/the-win-that-was-not-1.png" data-title="How big was the lead?" aria-label="Enlarge figure 1. How big was the lead?">
+<img src="../assets/notebook/the-win-that-was-not-1.png" width="1440" height="868" loading="eager" alt="The gap in perplexity, control minus masked training, was plus 0.679 in the original comparison, plus 0.009 when both scored only responses, and minus 0.006 on the full sequence.">
+</a>
+<figcaption><strong>Fig. 1</strong> The original scores used different tokens. Under two shared scoring rules the gap shrank and even changed sign. Positive values favour response masking.</figcaption>
+</figure>
+
+<p>The <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-27_qwen3-0.6b_sft-3seed/verdict.json">first results file</a> warned me about the comparison. The <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-27_qwen3-0.6b_sft-3seed/reasoning_eval.py#L4-L13">quick check</a> reused training examples with their original scoring rules still attached. The masked run got marked on answers alone. Its comparison had to predict the questions as well.</p>
+<h2 id="give-one-model-two-marks">Give one model two marks</h2>
+<p>Here is a four-token example you can run in Python. Imagine the model assigns a probability of one in eight to each correct question token and one in two to each correct answer token. The predictions stay fixed.</p>
+<div class="snippet" id="code-1"><div class="snippet-label"><span>Python example</span><button type="button" hidden aria-live="polite">Copy code</button></div><pre tabindex="0" aria-label="Python example"><code class="language-python"><span class="py-line" style="--hang:2ch"><span class="py-k">from</span> math <span class="py-k">import</span> log2</span>
+<span class="py-line" style="--hang:2ch"></span>
+<span class="py-line" style="--hang:2ch"><span class="py-k">def</span> perplexity(probabilities):</span>
+<span class="py-line" style="--hang:6ch">    bits = [-log2(p) <span class="py-k">for</span> p <span class="py-k">in</span> probabilities]</span>
+<span class="py-line" style="--hang:6ch">    <span class="py-k">return</span> <span class="py-n">2</span> ** (sum(bits) / len(bits))</span>
+<span class="py-line" style="--hang:2ch"></span>
+<span class="py-line" style="--hang:2ch">question = [<span class="py-n">1</span>/<span class="py-n">8</span>, <span class="py-n">1</span>/<span class="py-n">8</span>]</span>
+<span class="py-line" style="--hang:2ch">answer = [<span class="py-n">1</span>/<span class="py-n">2</span>, <span class="py-n">1</span>/<span class="py-n">2</span>]</span>
+<span class="py-line" style="--hang:2ch"></span>
+<span class="py-line" style="--hang:2ch">print(perplexity(question + answer))  <span class="py-c"># 4.0</span></span>
+<span class="py-line" style="--hang:2ch">print(perplexity(answer))             <span class="py-c"># 2.0</span></span>
+</code></pre></div><details class="worked" id="example"><summary>Change which tokens count</summary><label hidden>Positions included<select><option value="0">Question and answer</option><option value="1">Answer only</option><option value="2">Question only</option></select></label><div aria-live="polite"><div class="outcome"><b>Question and answer</b><samp>(3 + 3 + 1 + 1) ÷ 4 = 2 bits
+Perplexity = 4</samp><p>All four positions count. Two harder question tokens raise the mean.</p></div><div class="outcome"><b>Answer only</b><samp>(1 + 1) ÷ 2 = 1 bit
+Perplexity = 2</samp><p>Scoring the two easier tokens alone halves the score, even though the predictions stayed fixed.</p></div><div class="outcome"><b>Question only</b><samp>(3 + 3) ÷ 2 = 3 bits
+Perplexity = 8</samp><p>The same model now appears much worse. It was asked to predict less likely tokens.</p></div></div></details>
+<p>Think of bits as a way of counting surprise. A one-in-two prediction costs one bit. A one-in-eight prediction costs three, because halving the chances three times takes you from one to one eighth. That's what <code>-log2(p)</code> calculates.</p>
+<figure class="drawing" id="figure-2">
+<a href="../assets/notebook/the-win-that-was-not-2.png" data-title="Same predictions, different scores" aria-label="Enlarge figure 2. Same predictions, different scores">
+<img src="../assets/notebook/the-win-that-was-not-2.png" width="1440" height="922" loading="lazy" alt="The prompt costs three bits per token and the answer costs one. Across all four tokens the mean is two bits and perplexity is four. Scoring the two answer tokens gives one bit and perplexity two.">
+</a>
+<figcaption><strong>Fig. 2</strong> A four-token example with made-up costs in bits. The model has the same predictions in both rows. Changing which tokens count changes its perplexity.</figcaption>
+</figure>
+
+<p>Scoring all four tokens gives an average of two bits, so the last line of the function gives two raised to the power of two, or <strong>4</strong>. Scoring just the answer gives one bit on average, or <strong>2</strong>. I can make the score look twice as good without changing a single prediction.</p>
+<p>I exaggerated the difference in this example. In the real experiment the questions made up only a small slice of the training text. Still, including them in just one score made the comparison hard to interpret.</p>
+<h2 id="a-test-all-seven-models-had-to-sit">A test all seven models had to sit</h2>
+<p>I went back to the original checkpoint and the six trained copies. I used a separate set of <strong>66 OpenR1-Math documents</strong> held out of training. I split at the document level and screened for repeated stretches of text using a 13-gram overlap check.</p>
+<p>I <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-27_qwen3-0.6b_sft-3seed/reasoning_eval.py#L16-L22">reconstructed the start of each answer</a> from the prompt and used that boundary for every model. The boundary can be off by a few tokens where the question joins the answer. Either way, each model now faced exactly the same 228,529 marked tokens.</p>
+<figure class="drawing" id="figure-3">
+<a href="../assets/notebook/the-win-that-was-not-3.png" data-title="Give every model the same test" aria-label="Enlarge figure 3. Give every model the same test">
+<img src="../assets/notebook/the-win-that-was-not-3.png" width="1440" height="902" loading="lazy" alt="The base scores 14.127 on 66 held-out documents. Masked training scores 11.573 and the control 11.582. Lower perplexity is better.">
+</a>
+<figcaption><strong>Fig. 3</strong> One base checkpoint plus three runs of each method makes seven checkpoints. All were scored on the same 228,529 answer tokens. The trained values are means across three runs.</figcaption>
+</figure>
+
+<p>The starting model scored 14.127. After the extra maths training the masked versions averaged 11.573, and the others averaged 11.582. Both improved by about <strong>18%</strong>. The gap between the two recipes was just <strong>0.009 points</strong>.</p>
+<p>For a second check I counted both questions and answers for everyone. That removed the need to estimate where the answer started. The order flipped. The control edged ahead by about <strong>0.006 points</strong>.</p>
+<p>That leaves me comfortable saying that both recipes helped the model predict these solutions. I wouldn't recommend response masking over continued training on the strength of these runs. I would want to see whether the difference holds on new problems, especially ones with much longer questions.</p>
+<details>
+<summary>What happened to the narrow confidence interval?</summary>
+<p>I subtracted the masked score from the control score, so a positive difference favours masking. These are the <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/results/sft_null.json">recorded differences</a> and 95% confidence intervals across the three runs per recipe.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Data table"><table>
+<thead>
+<tr>
+<th>Scoring rule</th>
+<th style="text-align: right;">Difference</th>
+<th style="text-align: right;">95% interval</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Different scoring rules</td>
+<td style="text-align: right;">+0.6787</td>
+<td style="text-align: right;">+0.6760 to +0.6813</td>
+</tr>
+<tr>
+<td>Same held-out answers</td>
+<td style="text-align: right;">+0.0092</td>
+<td style="text-align: right;">+0.0045 to +0.0139</td>
+</tr>
+<tr>
+<td>Same held-out questions and answers</td>
+<td style="text-align: right;">−0.0064</td>
+<td style="text-align: right;">−0.0112 to −0.0015</td>
+</tr>
+</tbody>
+</table></div>
+<p>The first interval is narrow because I repeated the same mismatch consistently. It says nothing about whether I asked a fair question.</p>
+<p>The two corrected intervals fall on opposite sides of zero. The <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-27_qwen3-0.6b_sft-3seed/reasoning_eval.py#L221-L237">decision rule</a> required evidence in favour of masking on both checks. The full-sequence result fails that rule because it points towards the control. The <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/research/eval_stats.py#L90-L140">statistics code</a> estimates uncertainty from the run-to-run variation within each recipe. These intervals don't measure uncertainty about which 66 documents I chose.</p>
+</details>
+<details>
+<summary>What stayed fixed and what I checked for forgetting</summary>
+<p>I started from the same Qwen3-0.6B checkpoint trained on 1.19 billion tokens. The <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-27_qwen3-0.6b_sft-3seed/results/sft_seed0.log#L1-L8">training log</a> records 125,000,592 prepared tokens. The loader counted 121,796,969 as response labels, or 97.4%. The <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/research/papers/qwen3-0.6b-study/sections/sft.tex">study draft</a> says 97.6%. I use the loader count here.</p>
+<p>Each run used 238 complete updates of 524,288 positions, or 124,780,544 positions in total. The <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-27_qwen3-0.6b_sft-3seed/run_arms.sh">launch script</a> kept the order, step budget and optimiser settings matched. AdamW used a batch of 128 sequences, 11 warm-up steps and cosine decay from 0.00005 to 0.00000008.</p>
+<p>I also checked whether either version had lost ground on general text. On held-out FineWeb-Edu, perplexity rose from 21.495 to 21.652 with masking and 21.660 without it, roughly 0.7%. In a separate single-seed check, WikiText-2 went from 37.010 to 37.082 and 37.084. Python code went from 438.673 to 425.689 and 425.594. Neither change cleared the evaluation suite's threshold. These <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-27_qwen3-0.6b_sft-3seed/eval/sft_seed0/suite_results.json">masked</a> and <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-27_qwen3-0.6b_sft-3seed/eval/ctrl_seed0/suite_results.json">control</a> spot checks cover only those datasets.</p>
+</details>
+<h2 id="the-check-id-run-first-next-time">The check I'd run first next time</h2>
+<p>Before training, I would pass the same checkpoint through both evaluation paths. I would compare the document IDs, the positions being marked and the number of tokens that contributed to each score. Equal counts alone can still hide two different sets of positions.</p>
+<p>Here’s a small check for an evaluation script. Give every scored token an address made of the document ID and its position within that document. In this example both lists contain two addresses.</p>
+<div class="snippet" id="code-2"><div class="snippet-label"><span>Python example</span><button type="button" hidden aria-live="polite">Copy code</button></div><pre tabindex="0" aria-label="Python example"><code class="language-python"><span class="py-line" style="--hang:2ch">left = [(<span class="py-s">"doc7"</span>, <span class="py-n">3</span>), (<span class="py-s">"doc7"</span>, <span class="py-n">4</span>)]</span>
+<span class="py-line" style="--hang:2ch">right = [(<span class="py-s">"doc7"</span>, <span class="py-n">2</span>), (<span class="py-s">"doc7"</span>, <span class="py-n">4</span>)]</span>
+<span class="py-line" style="--hang:2ch"></span>
+<span class="py-line" style="--hang:2ch">print(len(left) == len(right))  <span class="py-c"># True</span></span>
+<span class="py-line" style="--hang:2ch">print(sorted(left) == sorted(right))  <span class="py-c"># False</span></span>
+</code></pre></div>
+<p>Both runs scored position 4. One scored position 3 and the other scored position 2. Sorting puts the addresses in the same order for comparison and keeps any duplicate entries. If those lists differ, I’d stop before comparing the scores.</p>
+<p>In my training logs, even the count would have caught it. Both numbers were on line seven.</p>
+<p><a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-27_qwen3-0.6b_sft-3seed/reasoning_verdict.json">Inspect the corrected scores</a> · <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-27_qwen3-0.6b_sft-3seed/reasoning_eval.py#L112-L136">Follow the scoring loop</a> · <a href="what-the-gates-caught.html">See the other checks from this study</a></p>
+      <nav class="next-note" aria-label="Further reading">
+        <span>Read next</span>
+        <a href="what-the-gates-caught.html">The shuffle that broke my training data →</a>
+      </nav>
+    </article>
   </main>
+  <dialog class="view-diagram" aria-labelledby="enlarged-title">
+    <header>
+      <b id="enlarged-title">Diagram</b>
+      <button type="button" data-zoom>Zoom in</button>
+      <button type="button" data-close>Close</button>
+    </header>
+    <div class="pan" tabindex="0"><img alt=""></div>
+    <p></p>
+  </dialog>
 <footer class="frame contact" id="contact">
  <a href="mailto:bishnoiyash274@gmail.com" class="address">bishnoiyash274@gmail.com</a> <button class="copy-email" type="button" hidden>Copy email</button><span class="copy-status" role="status"></span>
  <nav class="footnav" aria-label="Contact links"><a href="../assets/Yash_Bishnoi_CV.pdf">CV (PDF)</a><a href="../call.html">Suggest a call time</a><a href="https://github.com/yashb98">GitHub ↗</a><a href="https://www.linkedin.com/in/yash-bishnoi/">LinkedIn ↗</a><a href="https://huggingface.co/bishnoiyash">Hugging Face ↗</a><a href="https://www.kaggle.com/yashbishnoi98">Kaggle ↗</a></nav>

@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>What the Gates Caught, Yash Bishnoi</title>
-  <meta name="description" content="Seven ways my own study tried to fool me (a token-soup data loader, an eval-token confound, a misread smoke log, a conflated data ratio) and how each one was caught or disclosed before it became a claim.">
-  <meta property="og:title" content="What the Gates Caught">
-  <meta property="og:description" content="Seven ways my own study tried to fool me (a token-soup data loader, an eval-token confound, a misread smoke log, a conflated data ratio) and how each one was caught or disclosed before it became a claim.">
+  <title>The shuffle that broke my training data, Yash Bishnoi</title>
+  <meta name="description" content="My 50/50 mix of two text collections did badly enough to make me inspect a single training example. Here are seven things I had to check or disclose in my Qwen3 study.">
+  <meta property="og:title" content="The shuffle that broke my training data">
+  <meta property="og:description" content="My 50/50 mix of two text collections did badly enough to make me inspect a single training example. Here are seven things I had to check or disclose in my Qwen3 study.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://yashb98.github.io/writing/what-the-gates-caught.html">
   <meta property="og:image" content="https://yashb98.github.io/assets/what-the-gates-caught.png">
@@ -14,60 +14,152 @@
   <link rel="canonical" href="https://yashb98.github.io/writing/what-the-gates-caught.html">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../assets/writing.css">
+  <script src="../assets/writing.js" defer></script>
 </head>
-<body>
+<body class="field-note">
   <a class="skip" href="#article">Skip to article</a>
   <nav class="mast frame" aria-label="Primary">
   <a href="../index.html" class="brand"><img src="../assets/yash.jpg" alt="" width="40" height="40">Yash Bishnoi</a>
   <div class="navwrap"><div class="navset"><a href="../index.html#inference">Inference</a><a href="../index.html#writing">Writing</a><a href="../research.html">Research</a><a href="../index.html#background">About</a><a href="#contact">Contact</a></div>
   <a class="cv" href="../assets/Yash_Bishnoi_CV.pdf">CV (PDF) <span aria-hidden="true">↗</span></a></div>
 </nav>
-  <header class="band hero">
-    <div class="margin">
-      <a href="../index.html#writing">← Writing</a>
-      <p class="where"><time datetime="2026-07-07">7 July 2026</time></p>
-    </div>
-    <div class="main">
-      <h1>What the Gates Caught</h1>
-    </div>
-  </header>
-  <main id="article" tabindex="-1">
-    <section class="band">
-      <div class="margin"><p class="caption">Engineering notes</p></div>
-      <div class="main article">
-<p>Every controlled result in my Qwen3-0.6B study passed through the same gates: a plausibility read of scored verdicts, a fixed held-out evaluation set required before any win call, iso-FLOP confound checks, and a claim-to-file audit that opens every cited artifact. The paper's Section 11 is a catalogue of what those gates caught <em>in my own work</em>, and it is the section I most want people to read. Positive results are easy to like. A protocol that demonstrably catches its author's own errors is the strongest warrant I can offer for the claims that survived it.</p>
-<p>Here is the catalogue: symptom, detection, root cause, fix.</p>
-<h2>The catalogue</h2>
-<h3>1. The token-soup data mix</h3>
-<p>In the first data-mix run, the 50/50 dclm-edu/FineWeb-Edu blend scored roughly 2x <em>worse</em> than both pure parents: wikitext-2 BPB 2.77 against roughly 1.52, as recorded in the fix commit. That is physically implausible for a blend, whose loss should sit near the convex hull of its parents, and I caught it because a blend cannot score worse than both parents, before any conclusion was recorded. Root cause: a numpy shuffle applied at the <em>token</em> level had interleaved the two sources token by token, destroying all sequence structure. The fix (commit a576baa) concatenates the two coherent halves and mixes at the packed-sequence level, shuffling whole 4096-token windows. A 30-step probe after the fix shows training cross-entropy descending from 11.65 to 8.04, where the token-soup variant had stayed flat near 11. The broken cohort was discarded and rerun; the loader now carries an in-code warning.</p>
-<h3>2. The SFT eval-token confound</h3>
-<p>In-loop advisory scoring showed response-masked SFT beating its iso-FLOP control by 0.68 perplexity, nominally significant. The protocol forbids a win call from in-loop numbers, and re-scoring on one fixed held-out response-masked set collapsed the gap to +0.009 perplexity (95% CI [+0.0045, +0.0139], 3 seeds, paired), with a full-sequence cross-check giving -0.006 (95% CI [-0.011, -0.001]) in the control's favor, so it fails the one-sided improvement test. The arms had been scored on different token populations: response tokens versus all tokens. Verdict of record: directional. I wrote up the full anatomy in <a href="the-win-that-was-not.html">The Win That Was Not</a>; the standing guard is that in-loop perplexities are permanently labeled advisory.</p>
-<h3>3. The RFT smoke-log misread</h3>
-<p>An earlier draft of the RLVR verdict stated that the rejection-fine-tuning control collected <em>zero</em> verifier-correct completions. The claim-to-file audit for the paper re-read the full training log rather than its opening lines and found the "0 collected" line belongs to a one-step smoke test of 2026-07-02 at the top of the same log. The real 300-step run collected 352 of 38,400 rollouts, about 0.9%, matching the flat ~0.9% GRPO training reward. The verdict file and the repository README were corrected on 2026-07-06, with the correction note embedded in the regenerated artifact. The null verdict is unchanged (352 completions were far too few to separate RFT from the floor), but "zero" was wrong, and now smoke-test output is read as a distinct log segment.</p>
-<p>This entry pairs with the study's cleanest pre-registered result: the GRPO null itself. Before the run, the decision rule was fixed: GRPO had to beat both the SFT floor and a random-reward control on non-overlapping confidence intervals, or Phase 3 would not proceed. The verifier-correct reward stayed flat at ~0.9% for all 300 steps (first-50 mean 0.0091, last-50 0.0080) while the random-reward gate arm hovered at ~0.5 by construction. GRPO beat neither gate on either eval set, and the pre-registered decision fired: no Phase 3. Single seed, capped as directional by design: a null I trust precisely because the bar was set before I could see the result.</p>
-<p><a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/results/grpo_rewards.json">See the per-step rewards in the results file</a>.</p>
-<h3>4. The conflated data ratio</h3>
-<p>Repository documentation paired the 2.14x gap-to-original with "~275,000x less data." The claim-to-file audit caught it: the source file pairs 275,000x with the 131M-token Phase-A probe, whose gap is 3.5x. Numbers from two different runs had merged into one sentence. The correct pairings are 2.14x at ~30,000x less data (the 1.19B-token run) and 3.5x at ~275,000x less data (the 131M-token run); both are descriptive-tier, single-run, in-loop validation-perplexity ratios, corrected 2026-07-06. The two runs and their source files are in <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/results/gap_to_original.json">the gap results file</a>.</p>
-<h3>5. The build that died at 30%</h3>
-<p>The exploratory partial-RoPE-0.10 build died at step 5,450 of 18,150 (about 30% of budget) with a last-eval in-loop validation perplexity of 50.71 (single run, not suite-stamped). This one is an honesty entry rather than a gate catch: the temptation with a crashed exploratory arm is to quietly drop it. It is reported as incomplete in the paper instead, because a results table that only contains finished runs is a survivorship filter.</p>
-<h3>6. The stale derived field</h3>
-<p>The ledger entry for the mid-training anneal carried a sub-field reading "directional" beside a verdict field reading "win." The audit cross-checked every ledger field against the run's verdict artifact and found the cap predated a same-night upgrade that completed the stage's required evaluation battery: the verdict fields were updated, the derived sub-field was not. The authoritative verdict file supports the win. The lesson stands as a standing hazard: derived fields duplicated across artifacts can go stale independently of the record they summarize.</p>
-<h3>7. The citation that pointed at the wrong file</h3>
-<p>The model README cited verify.json as evidence for the 596,049,920-parameter count, but that file contains no parameter field. The number itself is correct; it is recovered exactly by recomputation from the architecture configuration and asserted in the build's test suite. Only the citation was off. The claim-to-file audit caught it, and the resulting rule became this site's thesis: every number must trace to the file that actually contains it.</p>
-<h2>Why this is the argument</h2>
-<p>None of these was caught by re-reading prose, and I re-read the prose plenty. Item 5 is a disclosure rather than a catch. The other six came from an implausible scored verdict, a fixed held-out set required before any win call, or a claim-to-file audit that opens every cited artifact.</p>
-<p>That is the case for gates and pre-registration in one sentence: the author is the least trustworthy reviewer of a result they want. My in-loop SFT "win" had a beautiful confidence interval. The mix-run failure looked like a boring bad arm until the implausible score gave it away. The RFT "zero" read fine for days. What kept each of these out of the record was not vigilance but structure: checks specified in advance, applied identically to results I liked and results I didn't. The same gates validate the positive claims in the paper, which is exactly why the failure catalogue is published next to them.</p>
-<h2>Checks I would reuse</h2>
-<ul>
-<li>Inspect decoded samples before spending compute on the whole dataset.</li>
-<li>Score both arms on exactly the same held-out examples and tokens.</li>
-<li>Compare the logged metric with an independent calculation from the saved output.</li>
-<li>Check every summary claim against the linked file and the decision rule agreed before training.</li>
-</ul>
-<p><a href="../index.html#results">Explore the seven training comparisons</a> · <a href="the-win-that-was-not.html">See the evaluation-mask example</a></p>
-      </div>
-    </section>
+  <main class="note-layout" id="article" tabindex="-1">
+    <aside class="note-margin">
+      <a class="all-notes" href="../index.html#writing">← All writing</a>
+      <nav aria-label="On this page" class="chapters">
+        <p>In this article</p>
+        <a href="#1-what-exactly-did-i-shuffle">1. What exactly did I shuffle?</a>
+<a href="#2-did-i-mark-the-same-answers">2. Did I mark the same answers?</a>
+<a href="#3-which-run-did-that-log-line-belong-to">3. Which run did that log line belong to?</a>
+<a href="#4-did-the-two-numbers-come-from-the-same-row">4. Did the two numbers come from the same row?</a>
+<a href="#5-where-did-the-unfinished-run-go">5. Where did the unfinished run go?</a>
+<a href="#6-which-summary-was-current">6. Which summary was current?</a>
+<a href="#7-does-the-cited-file-contain-the-number">7. Does the cited file contain the number?</a>
+<a href="#the-check-id-take-to-a-serving-benchmark">The check I&#x27;d take to a serving benchmark</a>
+        <a class="to-top" href="#article">Back to top ↑</a>
+      </nav>
+    </aside>
+    <article class="article">
+      <header class="note-head">
+        <p><span>Training data</span> <time datetime="2026-07-07">7 July 2026</time></p>
+        <h1>The shuffle that broke my training data</h1>
+        <details class="contents-small">
+          <summary>In this article</summary>
+          <nav aria-label="Article sections"><a href="#1-what-exactly-did-i-shuffle">1. What exactly did I shuffle?</a>
+<a href="#2-did-i-mark-the-same-answers">2. Did I mark the same answers?</a>
+<a href="#3-which-run-did-that-log-line-belong-to">3. Which run did that log line belong to?</a>
+<a href="#4-did-the-two-numbers-come-from-the-same-row">4. Did the two numbers come from the same row?</a>
+<a href="#5-where-did-the-unfinished-run-go">5. Where did the unfinished run go?</a>
+<a href="#6-which-summary-was-current">6. Which summary was current?</a>
+<a href="#7-does-the-cited-file-contain-the-number">7. Does the cited file contain the number?</a>
+<a href="#the-check-id-take-to-a-serving-benchmark">The check I&#x27;d take to a serving benchmark</a></nav>
+        </details>
+      </header>
+<p>I wanted to know what would happen if I trained a language model on equal amounts of text from two different collections. What I actually tested on the first attempt was whether a model could learn English from scrambled words.</p>
+<p>Both training collections worked reasonably well on their own. The mixture did so badly that I went back to the code feeding text into the model. The bug was one line long.</p>
+<p>That was the first of seven things I wrote up in the <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/research/papers/qwen3-0.6b-study/sections/failures.tex">failure section of my Qwen3 study</a>. Six were mistakes or misleading comparisons. One was an unfinished run that needed to stay in the record.</p>
+<h2 id="1-what-exactly-did-i-shuffle">1. What exactly did I shuffle?</h2>
+<p>I had two collections called DCLM-Edu and FineWeb-Edu. To check how well a model trained on either one could predict unfamiliar writing, I tested it on WikiText-2. I measured how many bits it would take to describe each byte of the text using the model's predictions. Fewer bits means better predictions.</p>
+<p>Both sources gave me around <strong>1.52 bits per byte</strong>. The 50/50 mix scored <strong>2.77</strong>. A mixture can perform worse than either source. The size of the drop made me suspicious.</p>
+<figure class="drawing" id="figure-1">
+<a href="../assets/notebook/what-the-gates-caught-1.png" data-title="Shuffle the windows, keep the words" aria-label="Enlarge figure 1. Shuffle the windows, keep the words">
+<img src="../assets/notebook/what-the-gates-caught-1.png" width="1440" height="910" loading="eager" alt="Interleaving two sentences gives the one cat dog sat ran down home. Shuffling whole sentences keeps one dog ran home and the cat sat down intact.">
+</a>
+<figcaption><strong>Fig. 1</strong> The words illustrate a token-level mistake. In the real fix I shuffled whole windows of 4,096 tokens so the text within each stayed in order.</figcaption>
+</figure>
+
+<p>A model learns to predict what comes next. It helps if what comes next still has something to do with what came before. My code joined two streams of tokens, the pieces of text a model reads, then shuffled the whole thing one token at a time.</p>
+<p>Here is a small Python example. I'll use words as tokens and interleave them in a fixed order so you can see exactly what moved. My actual shuffle was random.</p>
+<div class="snippet" id="code-1"><div class="snippet-label"><span>Python example</span><button type="button" hidden aria-live="polite">Copy code</button></div><pre tabindex="0" aria-label="Python example"><code class="language-python"><span class="py-line" style="--hang:2ch">a = <span class="py-s">"the cat sat down"</span>.split()</span>
+<span class="py-line" style="--hang:2ch">b = <span class="py-s">"one dog ran home"</span>.split()</span>
+<span class="py-line" style="--hang:2ch"></span>
+<span class="py-line" style="--hang:2ch">mixed = [word <span class="py-k">for</span> pair <span class="py-k">in</span> zip(a, b) <span class="py-k">for</span> word <span class="py-k">in</span> pair]</span>
+<span class="py-line" style="--hang:2ch">print(<span class="py-s">" "</span>.join(mixed))</span>
+<span class="py-line" style="--hang:2ch"><span class="py-c"># the one cat dog sat ran down home</span></span>
+<span class="py-line" style="--hang:2ch"></span>
+<span class="py-line" style="--hang:2ch"><span class="py-k">for</span> row <span class="py-k">in</span> [b, a]:</span>
+<span class="py-line" style="--hang:6ch">    print(<span class="py-s">" "</span>.join(row))</span>
+<span class="py-line" style="--hang:2ch"><span class="py-c"># one dog ran home</span></span>
+<span class="py-line" style="--hang:2ch"><span class="py-c"># the cat sat down</span></span>
+</code></pre></div><details class="worked" id="example"><summary>See what the model reads</summary><label hidden>Order of the words<select><option value="0">Alternate every word</option><option value="1">Swap whole lines</option><option value="2">Keep the original order</option></select></label><div aria-live="polite"><div class="outcome"><b>Alternate every word</b><samp>the one cat dog sat ran down home</samp><p>The word after “cat” is now “dog”. The new neighbours came from different sentences.</p></div><div class="outcome"><b>Swap whole lines</b><samp>one dog ran home
+the cat sat down</samp><p>Now “cat” still leads to “sat”. All the neighbours within each line survive.</p></div><div class="outcome"><b>Keep the original order</b><samp>the cat sat down
+one dog ran home</samp><p>The order of the lines matters less here than the order of the words inside each line.</p></div></div></details>
+<p><code>zip</code> pairs the first word of one line with the first word of the other, then the second with the second. The first print takes the pairs apart and gives me one garbled sentence. The loop below it swaps two whole rows. Now <em>the cat</em> still leads to <em>sat down</em>.</p>
+<p>I <a href="https://github.com/yashb98/BuildFromScratch/commit/a576baa94afde60b7212c78778a0bb18d2968bbe">removed the token shuffle</a> and let the data loader shuffle complete windows of 4,096 tokens. In a short check, the training penalty fell from 11.65 to 8.04 in 30 steps. Before the fix it had barely moved from 11.</p>
+<p>That was enough to justify a fresh run. I discarded the broken one. On the <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-26_qwen3-0.6b_data-mix-composition/verdict.json">new WikiText-2 comparison</a>, the mix averaged 1.500 bits per byte. The small difference from FineWeb-Edu alone was within the uncertainty across runs.</p>
+<h2 id="2-did-i-mark-the-same-answers">2. Did I mark the same answers?</h2>
+<p>A later comparison suggested that training a model to predict only the solution to a maths problem gave it a 0.68-point advantage in perplexity, a measure of how surprised it was by the text.</p>
+<p>I had also marked that model on solutions alone. The other model had to predict the questions as well. When I marked both on the same unseen answers, the advantage fell to <strong>0.009</strong> points. Including questions for both put the other model ahead by <strong>0.006</strong>.</p>
+<p>I kept the first numbers as a warning and based the conclusion on the shared test. <a href="the-win-that-was-not.html">Four tokens are enough to recreate the mistake</a>.</p>
+<h2 id="3-which-run-did-that-log-line-belong-to">3. Which run did that log line belong to?</h2>
+<p>My first draft said the model had produced zero answers that passed a maths checker. The <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-07-02_qwen3-0.6b_grpo-phase2/train_rft_seed0.log#L1-L6">log really does say zero on line three</a>. It also says <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-07-02_qwen3-0.6b_grpo-phase2/train_rft_seed0.log#L304-L308">352 on line 306</a>.</p>
+<figure class="drawing" id="figure-2">
+<a href="../assets/notebook/what-the-gates-caught-2.png" data-title="Two runs in a single log" aria-label="Enlarge figure 2. Two runs in a single log">
+<img src="../assets/notebook/what-the-gates-caught-2.png" width="1440" height="862" loading="lazy" alt="A short one-step smoke test logged zero correct completions. The actual 300-step rejection fine-tuning run collected 352 of 38,400.">
+</a>
+<figcaption><strong>Fig. 2</strong> The line saying zero came from the one-step check. The full run collected 352 correct answers from 38,400 attempts, about 0.92%.</figcaption>
+</figure>
+
+<p>The first run was a smoke test, a single step to check that the code ran. The full experiment started two lines later in the same file. Each of 300 steps gave the model 16 problems and eight attempts per problem. That gave me 38,400 answers. The checker accepted 352, or <strong>0.92%</strong>.</p>
+<p>Here’s how I checked that percentage once I had picked the right part of the log.</p>
+<div class="snippet" id="code-2"><div class="snippet-label"><span>Python example</span><button type="button" hidden aria-live="polite">Copy code</button></div><pre tabindex="0" aria-label="Python example"><code class="language-python"><span class="py-line" style="--hang:2ch">steps = <span class="py-n">300</span></span>
+<span class="py-line" style="--hang:2ch">problems_per_step = <span class="py-n">16</span></span>
+<span class="py-line" style="--hang:2ch">tries_per_problem = <span class="py-n">8</span></span>
+<span class="py-line" style="--hang:2ch">accepted = <span class="py-n">352</span></span>
+<span class="py-line" style="--hang:2ch"></span>
+<span class="py-line" style="--hang:2ch">problems = steps * problems_per_step</span>
+<span class="py-line" style="--hang:2ch">attempts = problems * tries_per_problem</span>
+<span class="py-line" style="--hang:2ch">print(attempts)  <span class="py-c"># 38400</span></span>
+<span class="py-line" style="--hang:2ch">print(f"{accepted / attempts:.2%}")  <span class="py-c"># 0.92%</span></span>
+</code></pre></div>
+<p>The last line prints the percentage of attempts that passed. To work out the fraction of problems the model solved at least once, I’d need to group the answers by problem first. Eight correct answers to the same question would then count once.</p>
+<p>I kept the accepted answers to train on again, a technique called rejection fine-tuning. It still didn't produce a clear improvement over the starting model. But there is a big difference between collecting too few useful examples and collecting none. I <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-07-02_qwen3-0.6b_grpo-phase2/verdict.json">corrected the result on 6 July</a>.</p>
+<details>
+<summary>Why I stopped the reinforcement learning experiment</summary>
+<p>I also tested GRPO, a training method that compares several attempts at the same problem and uses their relative rewards to guide the model.</p>
+<p>Before running it, I required the resulting model to beat both the starting model and a version trained with random rewards. The confidence intervals on the evaluation scores had to separate. That last comparison helped check whether the real reward was doing useful work.</p>
+<p><a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/results/grpo_rewards.json">The fraction of correct attempts</a> averaged 0.91% in the first 50 steps and 0.80% in the last 50. On neither evaluation set did GRPO clear both requirements. I stopped before the larger third phase. I ran one seed, so this was a decision about whether to spend more compute on this recipe.</p>
+</details>
+<h2 id="4-did-the-two-numbers-come-from-the-same-row">4. Did the two numbers come from the same row?</h2>
+<p>I had paired a result from my longer run with the much smaller data budget from an earlier experiment. Both numbers appeared in the study. They had never happened together.</p>
+<figure class="drawing" id="figure-3">
+<a href="../assets/notebook/what-the-gates-caught-3.png" data-title="Keep each number with its run" aria-label="Enlarge figure 3. Keep each number with its run">
+<img src="../assets/notebook/what-the-gates-caught-3.png" width="1440" height="890" loading="lazy" alt="The 131 million token run used approximately one part in 275,000 of the original data and scored 3.5 times the original perplexity. The 1.19 billion token run used about one part in 30,000 and scored 2.14 times the original perplexity.">
+</a>
+<figcaption><strong>Fig. 3</strong> Each row belongs to a single run. Pairing the smaller run’s data budget with the larger run’s perplexity ratio produced a claim neither run supported.</figcaption>
+</figure>
+
+<p>The original model's validation perplexity was 13.40. The short run scored 46.31. Divide 46.31 by 13.40 and you get about 3.5. The longer run scored 28.65, giving a ratio of 2.14.</p>
+<p>For the data comparison I used an estimated 36 trillion tokens for the original model. The short run used about one part in 275,000 of that amount. The longer run used about one part in 30,000. <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/results/gap_to_original.json">The results file keeps both ratios beside their own token counts</a>. Each row is a single run. Those ratios describe this comparison and say little about other models or workloads.</p>
+<h2 id="5-where-did-the-unfinished-run-go">5. Where did the unfinished run go?</h2>
+<p>One experiment changed how much of each attention head carried information about position in the text. The <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/README.md#L121-L124">10% version</a> stopped at step 5,450 of 18,150. Its last recorded evaluation, at step 4,000, gave a perplexity of 50.71.</p>
+<p>If I left it out, readers would only see experiments that finished. If I ranked it alongside the others, I would be comparing different amounts of training. I labelled it <strong>incomplete</strong> and kept the step count.</p>
+<h2 id="6-which-summary-was-current">6. Which summary was current?</h2>
+<p>For one experiment I gradually lowered the learning rate. My tracking file described the evidence as preliminary in one field and called the result a win in another.</p>
+<p>The missing check measured how well the model could use longer stretches of context. Once that check finished, I updated the verdict but left the earlier label behind. The <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-30_qwen3-0.6b_midtrain-anneal/verdict.json">completed evaluation record</a> lists which checks ran. That's the file I'd use to generate both labels.</p>
+<h2 id="7-does-the-cited-file-contain-the-number">7. Does the cited file contain the number?</h2>
+<p>I cited <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/builds/2026-06-08_reproduce-faithful_qwen3-0.6b/results/verify.json">a file that checks model outputs</a> for my count of 596,049,920 parameters. Open it and you'll find that both implementations completed “The capital of France is” with “Paris”. Try finding the parameter count.</p>
+<p>The <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-27_qwen3-0.6b_sft-3seed/results/sft_seed0.log#L6">training log</a> gives the exact count. The <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/builds/2026-06-08_reproduce-faithful_qwen3-0.6b/test_model.py#L74-L81">build test</a> also gives the expected count, but accepts a difference under 1%. That distinction matters if someone wants to check every digit.</p>
+<h2 id="the-check-id-take-to-a-serving-benchmark">The check I'd take to a serving benchmark</h2>
+<p>Before I trust a result now, I try to follow one example all the way through. For training, I want to read the text after the loader has prepared it. For an inference server, I want to see one request, its reply and the rule that decided whether the reply helped.</p>
+<p>It's the same question I should have asked before the first data-mix run. <strong>What did the model actually see?</strong></p>
+<p><a href="../research.html#results">Explore the seven training comparisons</a> · <a href="../index.html#results">Read the study overview</a> · <a href="the-win-that-was-not.html">See the evaluation example</a></p>
+      <nav class="next-note" aria-label="Further reading">
+        <span>Read next</span>
+        <a href="allocation-counter.html">One CUDA counter, two full memory reports →</a>
+      </nav>
+    </article>
   </main>
+  <dialog class="view-diagram" aria-labelledby="enlarged-title">
+    <header>
+      <b id="enlarged-title">Diagram</b>
+      <button type="button" data-zoom>Zoom in</button>
+      <button type="button" data-close>Close</button>
+    </header>
+    <div class="pan" tabindex="0"><img alt=""></div>
+    <p></p>
+  </dialog>
 <footer class="frame contact" id="contact">
  <a href="mailto:bishnoiyash274@gmail.com" class="address">bishnoiyash274@gmail.com</a> <button class="copy-email" type="button" hidden>Copy email</button><span class="copy-status" role="status"></span>
  <nav class="footnav" aria-label="Contact links"><a href="../assets/Yash_Bishnoi_CV.pdf">CV (PDF)</a><a href="../call.html">Suggest a call time</a><a href="https://github.com/yashb98">GitHub ↗</a><a href="https://www.linkedin.com/in/yash-bishnoi/">LinkedIn ↗</a><a href="https://huggingface.co/bishnoiyash">Hugging Face ↗</a><a href="https://www.kaggle.com/yashbishnoi98">Kaggle ↗</a></nav>

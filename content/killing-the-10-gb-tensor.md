@@ -1,55 +1,114 @@
 ---
-title: "Killing the 10 GB Tensor"
-summary: "My 596M-parameter model's single biggest training tensor was a 9.96 GB fp32 logit matrix that exists only to be reduced to one scalar. On a free Kaggle T4, fused cross-entropy deletes it: the naive path OOMs past 4,096 tokens while Liger holds flat at ~3.2 GB out to 32,768, agreeing with the fp32 reference to ~1e-6 on the loss and ~2e-7 on the gradients."
+title: "Why my training run needed 10 GB for one number"
+summary: "A single table of next-token scores was big enough to crash my GB10 at a larger batch size. I followed the allocation into PyTorch and tested three ways to calculate the loss on a T4."
 date: "2026-07-08"
 tags: ["cuda", "memory", "cross-entropy", "liger", "kaggle", "qwen3-0.6b"]
 ---
 
-The largest tensor in my Qwen3-0.6B training run is not a weight, not an activation checkpoint, not an optimizer state. It is the cross-entropy logit matrix, and it exists for roughly one kernel launch, purely to be reduced to a single scalar loss. This post is about measuring exactly how expensive that tensor is, deleting it, and proving the deletion changes nothing about training. The benchmark runs end to end on a free Kaggle T4, which is rather the point.
+On 8 June I tried to find out how many tokens a second my NVIDIA GB10 could handle. I increased the number of sequences it worked on at once. The machine needed a hard reboot.
 
-## The tensor that shouldn't exist
+I traced the problem to a line that changed the precision of some numbers. At the size I was testing, that line needed **almost 40 GB for a single temporary table**. Even after I cut the batch to a quarter of the size, the table alone would still take 9.96 GB.
 
-The final layer of a language model projects each token's hidden state to a logit over the vocabulary. For N tokens and vocabulary V, that is an N×V matrix, and the standard loss path upcasts it to fp32. My model is small (596M parameters, hidden dimension 1,024) but its tokenizer is Qwen3's, with **V = 151,936**. At my training micro-batch (4 × 4,096 = 16,384 tokens):
+At the end of the calculation I wanted one number. What was in all those rows?
 
-```
-16,384 × 151,936 × 4 bytes = 9.96 GB
-```
+## A very wide answer sheet
 
-per micro-batch, before the backward pass wants its own copies. That single ephemeral matrix is larger than all of the model's weights combined. And the cost is N×V, completely independent of model size, which is why a *small* model with a large vocabulary pays the most disproportionate tax. The Cut-Cross-Entropy paper quantifies the direction on A100s: the loss head accounts for 40% of training memory on Phi-3.5-mini (32k vocab), 65% on Llama-3-8B (128k), and 89% on Gemma-2-2B (256k). Those numbers confound vocab with model size, so treat them as a direction, not a constant. But the direction is unambiguous.
+Imagine a language model that knows just four words. Give it three places to predict the next word. In the training text, the right answers at those places happen to be *cat*, *sat* and *slept*.
 
-## How it killed an actual machine
+For each place, the model gives every possible next word a score. That makes three rows of four numbers. These raw scores are called **logits**. A high score for *cat* means very little on its own. If *dog* has an even higher score, the model might still be betting on the wrong word.
 
-This is not a hypothetical. On 2026-06-08, a throughput probe on my GB10 (micro-batch 16 × sequence 4,096, so 65,536 tokens) tried to materialize a **~40 GB** fp32 logit tensor. The GB10 has ~119 GB of *unified* CPU+GPU memory: there is no VRAM boundary to bounce off, so the allocation marched into the shared pool until the kernel OOM-killer shot the machine. Hard reboot, mid-run.
+{{figure:1}}
 
-Two guardrails came out of the autopsy, both still in the trainer today. First, a dependency-free **chunked masked cross-entropy**: iterate the flattened logits in 8,192-row chunks, compute the loss per chunk with sum-reduction, accumulate. The full (N, 151,936) fp32 matrix is never materialized. A correctness oracle asserts the chunked result matches the reference masked NLL to under 1e-4 before any GPU hours are spent. Second, a process-level allocator cap, so a future over-allocation raises a catchable `OutOfMemoryError` instead of rebooting the box. The rule is now codified in the repo: *chunk cross-entropy for any vocab over ~64k; never materialize (N, vocab) fp32 logits.*
+The training code turns each row into probabilities and looks up the probability it gave the right answer. Confident mistakes cost more than near misses. The average penalty across the rows is called **cross-entropy loss**. During training I also need to know how each weight should change to reduce that loss.
 
-## The benchmark: four ways to compute one scalar
+My Qwen3 model has about 596 million parameters. At each position its final layer turns 1,024 numbers into **151,936 scores**, one for every entry in the vocabulary. A token can be a piece of a word, a space or punctuation. It gets a column either way.
 
-The side project was to benchmark the loss-computation spectrum properly, on hardware anyone can reproduce: a free Kaggle T4 (16 GB, fp16), at exactly my training shape, V = 151,936, D = 1,024, N swept from 1,024 to 32,768. Four methods: **naive** (materialize the logits, my original trainer), **torch.compile** (fuses ops, still materializes the logits), **Liger's fused cross-entropy** (chunks the lm_head so the full matrix never exists), and **CCE** (never materializes any logit tile; more on why it's absent from the results below).
+Here's a memory estimate you can run in plain Python. It allocates no GPU memory.
 
-**Correctness is a hard gate, run first.** A faster loss that is subtly wrong doesn't crash. It silently corrupts every optimizer step and surfaces weeks later as an unexplained convergence gap. Against an fp32 unfused oracle, checking the scalar *and both gradients* that flow into training, Liger measured: |Δloss| ≈ 9.5×10⁻⁷, max |Δ| of 1.8×10⁻⁷ on the hidden-state gradient and 2.4×10⁻⁷ on the weight gradient. Effectively bit-exact. A convergence A/B (training an lm_head on fixed synthetic data with exact fp32 CE versus the fused kernel) produced indistinguishable loss curves, as the gradient agreement predicts.
+```python
+def table_gb(sequences):
+    positions = sequences * 4096
+    scores = positions * 151_936
+    return scores * 4 / 1_000_000_000
 
-![Convergence check: loss curves for exact fp32 cross-entropy and the fused kernel over 150 optimizer steps overlap exactly.](convergence.png)
-
-**The memory result, measured (peak GB, T4, fp16):**
-
-```
-N tokens         1,024   2,048   4,096   8,192   16,384   32,768
-naive             3.77    5.64    9.38     OOM      OOM      OOM
-torch.compile     2.53    2.84    3.48    4.74     7.26    12.30
-Liger (fused)     3.15    3.16    3.17    3.20     3.25     3.36
+for count in (4, 16):
+    print(count, round(table_gb(count), 2))
+# 4 9.96
+# 16 39.83
 ```
 
-The naive path peaks at 9.38 GB at 4,096 tokens and is dead past it. torch.compile cuts real memory but still materializes the logits, so it climbs linearly toward the 16 GB wall. **Liger is flat at ~3.2 GB across the entire sweep.** At my actual micro-batch of 16,384 tokens the comparison reads naive = OOM, torch.compile = 7.26 GB, Liger = 3.25 GB, and it stays flat at double that length. Memory footprint is arithmetic, so unlike throughput this result transfers to any GPU: fused cross-entropy makes loss memory approximately independent of batch × sequence length. That flat line is the whole point. It removes the wall that forces small micro-batches.
+Each sequence supplies 4,096 rows. At four sequences I have 16,384 rows. Each score takes four bytes after the conversion to 32-bit floating point, usually called FP32. The answer is in decimal gigabytes. The model weights, any lower-precision copy of the scores and the memory needed to work backwards through the model all come on top.
 
-## The caveat that has to ride along
+On the GB10 the CPU and GPU share memory. Running the GPU out of room can leave the rest of the machine struggling too. I [capped the PyTorch allocator at 85%](https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/builds/2026-06-08_reproduce-faithful_qwen3-0.6b/README.md#L28-L32) and kept four sequences in memory at a time. I could still train on 16 sequences per update by adding up the contributions from four smaller batches.
 
-My T4 throughput numbers show Liger's kernels running far *slower* than naive: seconds against milliseconds. I am not publishing that as a verdict on the kernel, because it isn't one. Liger's Triton paths are tuned for Ampere and newer, and Turing-plus-fp16 is their documented worst case, so the absolute milliseconds are an artifact of the hardware. For speed, the published A100 hierarchy (Gemma-2-2B, 256k vocab, loss+grad) is: naive 207 ms, torch.compile 143 ms, Liger 303 ms, CCE 135 to 145 ms. On this run I claim exactly what I measured, **the memory win and the OOM wall's removal, at ~10⁻⁶ agreement on the loss and ~2×10⁻⁷ on the gradients**, not a speed win. (Also worth knowing: Liger's famous "20% throughput / 60% memory" headline describes their whole kernel suite in real training, never fused cross-entropy alone.)
+## Where to cut the table
 
-## What's next
+My first fix was to change **when** the code converted the scores to FP32. Here is the loop from my [training code](https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/builds/2026-06-08_reproduce-faithful_qwen3-0.6b/train_qwen3.py#L81-L106).
 
-CCE, the A100 state of the art, shrinks the logit term to roughly a megabyte. It installs and imports on Kaggle but cannot run there: its kernel requests 96 KB of shared memory per block against Turing's 64 KB cap. It needs Ampere or newer, which makes it the on-box GB10 follow-up, along with a kernel-level roofline for real throughput and a pretraining-scale, seeded A/B for CCE's 2⁻¹² gradient filter (its published no-regression evidence is fine-tuning-only). The workflow is the takeaway I care about: verify cheaply on a free GPU (correctness gate, transferable memory arithmetic, honest caveats) before spending on-box hours.
+```python
+for i in range(0, n, chunk):
+    total = total + F.cross_entropy(
+        flat[i:i + chunk].float(), tgt[i:i + chunk], reduction="sum"
+    )
+return total / n
+```
 
----
+Read `flat` as the table and `tgt` as the list of correct answers. The slice picks some rows. Only then does `.float()` make the wide, four-byte copy. My trainer takes up to 8,192 rows at a time.
 
-*The notebook runs end to end on a free Kaggle T4. Run it yourself: [the notebook on Kaggle](https://www.kaggle.com/code/yashbishnoi98/killing-the-10-gb-logit-tensor). The [trainer implementation](https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/builds/2026-06-08_reproduce-faithful_qwen3-0.6b/train_qwen3.py#L81-L106) and [memory notes from the 8 June build](https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/builds/2026-06-08_reproduce-faithful_qwen3-0.6b/README.md#L28-L32) document the fix. References: Cut Cross-Entropy, [arXiv 2411.09009](https://arxiv.org/abs/2411.09009) (ICLR 2025, [code](https://github.com/apple/ml-cross-entropy)); Liger Kernel, [arXiv 2410.10989](https://arxiv.org/abs/2410.10989) ([code](https://github.com/linkedin/Liger-Kernel)).*
+Why ask for a sum? Suppose three rows have penalties of 1, 3 and 8. With a chunk size of two, the first chunk contributes 4 and the second contributes 8. Dividing their total by three gives **4**. If I averaged the two chunk averages instead, I would get **5**. The last row would count twice as much as either of the others.
+
+{{figure:2}}
+
+There is a catch. That loop receives a table of scores that the model has already built. It limits the size of each FP32 conversion. It still needs the earlier scores, and PyTorch can keep intermediate values for the backward pass.
+
+[Liger's fused linear cross-entropy](https://github.com/linkedin/Liger-Kernel) starts one step earlier. It takes a piece of the model's output, computes the vocabulary scores for those positions and works out their contribution to the loss and gradients together. That lets it move on without storing a full table of scores for every position at once.
+
+## Did the smaller calculation give the same answer?
+
+I tested the final layer on a 16 GB NVIDIA T4 on Kaggle. Before comparing memory, I checked the loss against a straightforward FP32 implementation. I also compared the **gradients**, the numbers that tell training how a small change to an input or weight would affect the loss.
+
+The loss differed by about 9.5 × 10⁻⁷. The largest absolute differences were 1.8 × 10⁻⁷ for the inputs to the final layer and 2.4 × 10⁻⁷ for its weights. Small differences remained.
+
+I then trained just that last layer for 150 steps on fixed synthetic data. The two curves were close enough to sit on top of each other at this scale.
+
+![On a 150-step synthetic test, the FP32 reference and fused loss curves overlap at the scale of the plot.](convergence.png)
+
+This checks a particular layer on a controlled input. A full training run would put many more decisions between a small numerical difference and the final model.
+
+## What fit on the T4?
+
+I kept the vocabulary and hidden width fixed, used 16-bit inputs and increased the number of positions. I compared the straightforward calculation, the same workload with PyTorch's compiler and Liger's fused version. My GB10 trainer's manual loop was a separate fix.
+
+{{figure:3}}
+
+The table gives peak memory in GB for this final-layer benchmark. A dash means the GPU ran out of memory.
+
+| Positions | Plain PyTorch | `torch.compile` | Liger |
+| ---: | ---: | ---: | ---: |
+| 1,024 | 3.77 | 2.53 | 3.15 |
+| 2,048 | 5.64 | 2.84 | 3.16 |
+| 4,096 | 9.38 | 3.48 | 3.17 |
+| 8,192 | — | 4.74 | 3.20 |
+| 16,384 | — | 7.26 | 3.25 |
+| 32,768 | — | 12.30 | 3.36 |
+
+For 1,024 positions the compiled version used the least memory. At 16,384 positions, the size I cared about, Liger saved **4.01 GB** compared with the compiled version. Doubling the number of positions again added just 0.11 GB to Liger's measured peak.
+
+Would I choose it for speed? On this T4, Liger was slower than plain PyTorch at sizes where both ran. I would use these figures to decide what fits, then time the whole training step on the machine I planned to use.
+
+<details markdown="1">
+<summary>Why the fourth method is missing</summary>
+
+I also tried [Cut Cross-Entropy](https://github.com/apple-aiml-research/ml-cross-entropy), or CCE. The kernel I tried asked for 96 KB of fast shared memory per block of GPU threads. My T4 offered 64 KB. I have no T4 result for it.
+
+For context, [Table 1 of the CCE paper](https://arxiv.org/html/2411.09009v2) reports a different test on an A100 using Gemma 2, 8,192 tokens and a vocabulary of 256,000. The loss and gradient together took 208 ms for the baseline, 143 ms with the compiler, 304 ms for Liger and 145 ms for CCE. Those are the authors' measurements on their workload.
+
+The authors also describe changes needed for pretraining when they tried skipping tiny gradient contributions. I would compare the filtered and full-gradient paths across several seeds before using that shortcut in a longer run.
+
+</details>
+
+## Check the next run before it starts
+
+For a different model, start with its vocabulary size, the number of positions processed together and the bytes per score. That tells you how much room one copy needs. To find the actual peak, measure the code that creates, converts and uses it.
+
+[Open my Kaggle notebook](https://www.kaggle.com/code/yashbishnoi98/killing-the-10-gb-logit-tensor) for the T4 experiment. The [GB10 build notes](https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/builds/2026-06-08_reproduce-faithful_qwen3-0.6b/README.md#L28-L32) cover the crash and the limits I used afterwards. For the two approaches to reducing memory, see the [Liger paper](https://arxiv.org/abs/2410.10989) and the [Cut Cross-Entropy paper](https://arxiv.org/abs/2411.09009).

@@ -1,0 +1,440 @@
+{
+  "allocation-counter": {
+    "topic": "Inference",
+    "code": [
+      "Original lookup",
+      "Replacement helper",
+      "Python example"
+    ],
+    "figures": [
+      {
+        "width": 1440,
+        "height": 846,
+        "caption": "The live byte count ends where it started. The running count still records the extra allocation on call 33.",
+        "alt": "Illustration with three snapshots. A 4,096-byte buffer appears and is released. Live bytes go from zero to 4,096 to zero. The cumulative count goes from 17 to 18 and stays there.",
+        "title": "Where did the buffer go?"
+      },
+      {
+        "width": 1440,
+        "height": 862,
+        "caption": "Both paths retrieve nested statistics. Following three keys avoids flattening and sorting every entry twice per group.",
+        "alt": "The old lookup gets nested statistics, flattens and sorts the entire report, then reads one counter. The new lookup follows allocation, all, allocated. Both paths check for an increase.",
+        "title": "One number hiding in a report"
+      },
+      {
+        "width": 1440,
+        "height": 810,
+        "caption": "With ten live shapes, the median time for 100 updates fell by 74.7%. These clocks cover the update, excluding replay checks and undo.",
+        "alt": "Ten paired runs with ten shapes. Median time fell from 35.94 seconds to 9.09 seconds. The update clock ran from preparation through commit synchronisation.",
+        "title": "Timing 100 updates on one GB10"
+      }
+    ],
+    "example": {
+      "after": 3,
+      "title": "Try a missing counter",
+      "label": "Report contents",
+      "options": [
+        [
+          "18 allocations",
+          "count(report)  →  18",
+          "The three lookups find the number 18. The caller can now compare it with the previous reading."
+        ],
+        [
+          "Zero allocations",
+          "count(report)  →  0",
+          "All three keys exist. Zero tells us that the allocator has recorded no allocations."
+        ],
+        [
+          "Empty report",
+          "count({})  →  None",
+          "The first two lookups fall back to empty dictionaries. The final lookup finds no value, so verified capture stops."
+        ]
+      ]
+    }
+  },
+  "stale-cuda-graphs": {
+    "topic": "Distributed inference",
+    "code": [
+      "Python example",
+      "Regression test excerpt"
+    ],
+    "figures": [
+      {
+        "width": 1440,
+        "height": 880,
+        "caption": "On two H200s, the saved graph still reproduced the old result at every tested position. Rebuilding on both workers matched a fresh run.",
+        "alt": "Seven checkmarks compare the archive replay with the old reference. When the source check spots the edit, both workers capture new graphs and the output matches the fresh reference.",
+        "title": "Did the edit reach the GPU?"
+      },
+      {
+        "width": 1440,
+        "height": 924,
+        "caption": "In the earlier two-L4 experiment, a failed installation left the workers with different histories. Each worker would undo its own top entry.",
+        "alt": "Rank zero retains the activation swap and compaction. Rank one rolled back compaction and has only the swap. After coordinated rollback both should have just the swap.",
+        "title": "One undo, two different changes"
+      },
+      {
+        "width": 1440,
+        "height": 894,
+        "caption": "On GB10 the undo comparison went from 9 of 24 matches to 24 of 24 after aligning batches as well as flushing the cache. Dots are grouped by outcome.",
+        "alt": "Without editing the graph, changing the batch split changed 15 of 24 outputs. After undo, clearing the cache alone left nine matches. Matching batches as well gave 24.",
+        "title": "Could batching change the answer?"
+      }
+    ],
+    "example": {
+      "after": 1,
+      "title": "Trace the next undo",
+      "label": "History before the undo",
+      "options": [
+        [
+          "Only rank 0 kept compaction",
+          "Rank 0 → compact\nRank 1 → swap",
+          "Rank 0 would keep GELU while rank 1 would return to SiLU. The two workers disagree."
+        ],
+        [
+          "Both workers rolled back compaction",
+          "Rank 0 → swap\nRank 1 → swap",
+          "Each history contains just the original swap. One undo now returns both workers to SiLU."
+        ],
+        [
+          "Both workers kept compaction",
+          "Rank 0 → compact\nRank 1 → compact",
+          "After a successful retry, one undo removes the compaction on both workers. Undo the swap separately."
+        ]
+      ]
+    }
+  },
+  "one-less-graph-scan": {
+    "topic": "Inference",
+    "code": [
+      "Python example",
+      "Updater excerpt",
+      "Pseudocode"
+    ],
+    "figures": [
+      {
+        "width": 1440,
+        "height": 840,
+        "caption": "In this five-node example the coverage check has already located both launches. The updated path can reuse those locations for an exact swap.",
+        "alt": "A chain of five launches A to E has targets B and D. The old path searches for the same two nodes again. The new path takes their handles from the first search.",
+        "title": "Why find B and D twice?"
+      },
+      {
+        "width": 1440,
+        "height": 892,
+        "caption": "Reuse a handle only for a simple, exact match in the same graph. Read current parameters and copy the arguments before writing. A clone needs a new lookup.",
+        "alt": "The plan keeps the locations of B and D. It reads the current arguments at the time of the update, copies them, writes, and independently checks what the graph contains.",
+        "title": "What is safe to keep?"
+      },
+      {
+        "width": 1440,
+        "height": 854,
+        "caption": "Mean update time fell by 12.48%. For generation, the 95% interval crossed zero, so a small slowdown remains possible.",
+        "alt": "The mean time to install an update on GB10 fell from 13.03 to 11.40 milliseconds. Generation time rose by 0.27% on average, with a 95% interval from negative 0.03% to positive 0.54%.",
+        "title": "Two clocks, two different questions"
+      }
+    ],
+    "example": {
+      "after": 1,
+      "title": "Try leaving a node unchanged",
+      "label": "Loop over",
+      "options": [
+        [
+          "Both targets",
+          "for node in targets\nStill using old code → []",
+          "The write reaches B and D. The final search finds no old launches."
+        ],
+        [
+          "Only the first target",
+          "for node in targets[:1]\nStill using old code → ['D']",
+          "The original search found both places, but the loop wrote only to B. The second check catches D."
+        ],
+        [
+          "No targets",
+          "for node in targets[:0]\nStill using old code → ['B', 'D']",
+          "Neither write happened. Keeping the original list of targets tells you nothing about whether either write succeeded."
+        ]
+      ]
+    }
+  },
+  "4bit-gemm": {
+    "topic": "GPU kernels",
+    "code": [
+      "Python example",
+      "Dispatcher excerpt",
+      "Python example"
+    ],
+    "figures": [
+      {
+        "width": 1440,
+        "height": 854,
+        "caption": "Take the first blue row and the first green column. Multiply their matching entries and add them. Repeat for each of the four output cells.",
+        "alt": "A two by three input times the transposed weights, three by two, yields a two by two result. The first row [1, 2, 3] dotted with [2, 1, 0] gives 4. The output rows are [4, 5] and [4, 1].",
+        "title": "How one output gets its value"
+      },
+      {
+        "width": 1440,
+        "height": 902,
+        "caption": "The Python rule chooses a route. The second change only affects the choice between two existing CUDA kernels on the custom route.",
+        "alt": "Packed weights go either through unpacking followed by PyTorch linear, or through a custom path that handles 4-bit weights. The CUDA decision between SIMT and MMA happens inside the second route.",
+        "title": "Two choices inside bitsandbytes"
+      },
+      {
+        "width": 1440,
+        "height": 906,
+        "caption": "With the same 8,192 input and output dimensions, the relative gain fell from 1.86× at four rows to 1.30× at six. These are median kernel times on one GB10.",
+        "alt": "For four BF16 rows, the time dropped from 350.9 to 188.5 microseconds. For six it fell from 347.4 to 268.0. Bars share a zero baseline.",
+        "title": "Two extra rows changed the gain"
+      }
+    ],
+    "example": {
+      "after": 1,
+      "title": "Calculate a cell by hand",
+      "label": "Output cell",
+      "options": [
+        [
+          "Row 1, column 1",
+          "1 × 2 + 2 × 1 + 3 × 0 = 4",
+          "The first recipe gives twice the weight to the first input and ignores the third."
+        ],
+        [
+          "Row 1, column 2",
+          "1 × 0 + 2 × 1 + 3 × 1 = 5",
+          "Keep the input row and switch recipes. Only the last two numbers contribute."
+        ],
+        [
+          "Row 2, column 1",
+          "2 × 2 + 0 × 1 + 1 × 0 = 4",
+          "The second row produces the same first output as the first row, this time from a single term."
+        ],
+        [
+          "Row 2, column 2",
+          "2 × 0 + 0 × 1 + 1 × 1 = 1",
+          "Only the final product contributes. This fills the last cell of the two-by-two result."
+        ]
+      ]
+    }
+  },
+  "torchdynamo": {
+    "topic": "Compilers",
+    "code": [
+      "Python example",
+      "PyTorch · continues above",
+      "Compiler excerpt",
+      "PyTorch example",
+      "PyTorch · expected error",
+      "Python example"
+    ],
+    "figures": [
+      {
+        "width": 1440,
+        "height": 838,
+        "caption": "Every version returns the original object and leaves an empty set. Watching how often Python runs the key’s hash method exposes the difference.",
+        "alt": "An insertion calls hash once. Python and the fixed compiler reuse the stored hash for pop, for one call in total. The old compiler hashes the object again during pop, making two calls.",
+        "title": "Spot the extra hash call"
+      },
+      {
+        "width": 1440,
+        "height": 832,
+        "caption": "A membership check passes in every row. Comparing the order and the printed representation catches the mismatch on this input.",
+        "alt": "In this reproduction the OrderedSet receives 3, 1, 2. The older compiled output is 1, 2, 3. The corrected output preserves 3, 1, 2.",
+        "title": "The sequence matters too"
+      },
+      {
+        "width": 1440,
+        "height": 880,
+        "caption": "The keys and items views support set operations. The values view does not. Its identity hash belongs to the view object itself.",
+        "alt": "For a mapped to 1 and b mapped to 2, the keys are a and b, items pair each key with its value, and values are 1 and 2. Only the first two views support set intersection.",
+        "title": "Three ways to look at one dictionary"
+      }
+    ],
+    "example": {
+      "after": 1,
+      "title": "Follow the hash counter",
+      "label": "Implementation",
+      "options": [
+        [
+          "Ordinary Python",
+          "insert → 1   pop → 1\n(True, 1, 0)",
+          "Inserting the object asks it for a hash. Removing the one member leaves the counter alone."
+        ],
+        [
+          "Affected compiler revision",
+          "insert → 1   pop → 2\n(True, 2, 0)",
+          "Rebuilding the key during deletion runs the method a second time. Only the middle value changes."
+        ],
+        [
+          "Fixed compiler revision",
+          "insert → 1   pop → 1\n(True, 1, 0)",
+          "Reusing the stored key avoids asking for a new hash. The count agrees with plain Python."
+        ]
+      ]
+    }
+  },
+  "killing-the-10-gb-tensor": {
+    "topic": "Training memory",
+    "code": [
+      "Python example",
+      "Training loop excerpt"
+    ],
+    "figures": [
+      {
+        "width": 1440,
+        "height": 864,
+        "caption": "Each cell holds a score, even when its word is wrong. The three marked cells identify the expected answers in this toy vocabulary.",
+        "alt": "Three positions and four choices yield twelve scores, or 48 bytes at four bytes each. With 16,384 positions and 151,936 choices, one copy takes 9.96 billion bytes.",
+        "title": "A score for every possible word"
+      },
+      {
+        "width": 1440,
+        "height": 888,
+        "caption": "With three penalties split into unequal chunks, each row still gets one vote. Averaging the two chunk averages would count the last row twice as heavily.",
+        "alt": "Rows one and two cost 1 and 3, the last costs 8. The overall mean is 12 divided by 3, or 4. The mean of the chunk averages would give 5.",
+        "title": "Why I add before I divide"
+      },
+      {
+        "width": 1440,
+        "height": 848,
+        "caption": "At 16,384 positions Liger used 4.01 GB less peak memory than the compiled version in the last-layer test. The plain calculation ran out of memory.",
+        "alt": "The simple method could not finish. Peak usage was 7.26 GB with torch.compile and 3.25 GB with Liger. This comparison measures memory, not speed.",
+        "title": "Would it fit on a 16 GB T4?"
+      }
+    ],
+    "example": {
+      "after": 1,
+      "title": "Estimate the size of one FP32 table",
+      "label": "Sequences at once",
+      "options": [
+        [
+          "4 × 4,096 positions",
+          "16,384 × 151,936 × 4 bytes\n= 9.96 GB",
+          "This is the size of one full set of 32-bit scores in decimal gigabytes. Other allocations will add to it."
+        ],
+        [
+          "1 × 4,096 positions",
+          "4,096 × 151,936 × 4 bytes\n= 2.49 GB",
+          "This is the size of one full set of 32-bit scores in decimal gigabytes. Other allocations will add to it."
+        ],
+        [
+          "2 × 4,096 positions",
+          "8,192 × 151,936 × 4 bytes\n= 4.98 GB",
+          "This is the size of one full set of 32-bit scores in decimal gigabytes. Other allocations will add to it."
+        ],
+        [
+          "8 × 4,096 positions",
+          "32,768 × 151,936 × 4 bytes\n= 19.91 GB",
+          "This is the size of one full set of 32-bit scores in decimal gigabytes. Other allocations will add to it."
+        ],
+        [
+          "16 × 4,096 positions",
+          "65,536 × 151,936 × 4 bytes\n= 39.83 GB",
+          "This is the size of one full set of 32-bit scores in decimal gigabytes. Other allocations will add to it."
+        ]
+      ]
+    }
+  },
+  "the-win-that-was-not": {
+    "topic": "Evaluation",
+    "code": [
+      "Python example",
+      "Python example"
+    ],
+    "figures": [
+      {
+        "width": 1440,
+        "height": 868,
+        "caption": "The original scores used different tokens. Under two shared scoring rules the gap shrank and even changed sign. Positive values favour response masking.",
+        "alt": "The gap in perplexity, control minus masked training, was plus 0.679 in the original comparison, plus 0.009 when both scored only responses, and minus 0.006 on the full sequence.",
+        "title": "How big was the lead?"
+      },
+      {
+        "width": 1440,
+        "height": 922,
+        "caption": "A four-token example with made-up costs in bits. The model has the same predictions in both rows. Changing which tokens count changes its perplexity.",
+        "alt": "The prompt costs three bits per token and the answer costs one. Across all four tokens the mean is two bits and perplexity is four. Scoring the two answer tokens gives one bit and perplexity two.",
+        "title": "Same predictions, different scores"
+      },
+      {
+        "width": 1440,
+        "height": 902,
+        "caption": "One base checkpoint plus three runs of each method makes seven checkpoints. All were scored on the same 228,529 answer tokens. The trained values are means across three runs.",
+        "alt": "The base scores 14.127 on 66 held-out documents. Masked training scores 11.573 and the control 11.582. Lower perplexity is better.",
+        "title": "Give every model the same test"
+      }
+    ],
+    "example": {
+      "after": 1,
+      "title": "Change which tokens count",
+      "label": "Positions included",
+      "options": [
+        [
+          "Question and answer",
+          "(3 + 3 + 1 + 1) ÷ 4 = 2 bits\nPerplexity = 4",
+          "All four positions count. Two harder question tokens raise the mean."
+        ],
+        [
+          "Answer only",
+          "(1 + 1) ÷ 2 = 1 bit\nPerplexity = 2",
+          "Scoring the two easier tokens alone halves the score, even though the predictions stayed fixed."
+        ],
+        [
+          "Question only",
+          "(3 + 3) ÷ 2 = 3 bits\nPerplexity = 8",
+          "The same model now appears much worse. It was asked to predict less likely tokens."
+        ]
+      ]
+    }
+  },
+  "what-the-gates-caught": {
+    "topic": "Training data",
+    "code": [
+      "Python example",
+      "Python example"
+    ],
+    "figures": [
+      {
+        "width": 1440,
+        "height": 910,
+        "caption": "The words illustrate a token-level mistake. In the real fix I shuffled whole windows of 4,096 tokens so the text within each stayed in order.",
+        "alt": "Interleaving two sentences gives the one cat dog sat ran down home. Shuffling whole sentences keeps one dog ran home and the cat sat down intact.",
+        "title": "Shuffle the windows, keep the words"
+      },
+      {
+        "width": 1440,
+        "height": 862,
+        "caption": "The line saying zero came from the one-step check. The full run collected 352 correct answers from 38,400 attempts, about 0.92%.",
+        "alt": "A short one-step smoke test logged zero correct completions. The actual 300-step rejection fine-tuning run collected 352 of 38,400.",
+        "title": "Two runs in a single log"
+      },
+      {
+        "width": 1440,
+        "height": 890,
+        "caption": "Each row belongs to a single run. Pairing the smaller run’s data budget with the larger run’s perplexity ratio produced a claim neither run supported.",
+        "alt": "The 131 million token run used approximately one part in 275,000 of the original data and scored 3.5 times the original perplexity. The 1.19 billion token run used about one part in 30,000 and scored 2.14 times the original perplexity.",
+        "title": "Keep each number with its run"
+      }
+    ],
+    "example": {
+      "after": 1,
+      "title": "See what the model reads",
+      "label": "Order of the words",
+      "options": [
+        [
+          "Alternate every word",
+          "the one cat dog sat ran down home",
+          "The word after “cat” is now “dog”. The new neighbours came from different sentences."
+        ],
+        [
+          "Swap whole lines",
+          "one dog ran home\nthe cat sat down",
+          "Now “cat” still leads to “sat”. All the neighbours within each line survive."
+        ],
+        [
+          "Keep the original order",
+          "the cat sat down\none dog ran home",
+          "The order of the lines matters less here than the order of the words inside each line."
+        ]
+      ]
+    }
+  }
+}

@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>One CUDA counter, two full memory reports, Yash Bishnoi</title>
-  <meta name="description" content="Updating an operator in ten live CUDA graphs took longer as the experiment ran.">
+  <meta name="description" content="A safety check in SGLang needed one number. Changing how I read it cut the median time for 100 operator updates on GB10 from 35.94 to 9.09 seconds.">
   <meta property="og:title" content="One CUDA counter, two full memory reports">
-  <meta property="og:description" content="Updating an operator in ten live CUDA graphs took longer as the experiment ran.">
+  <meta property="og:description" content="A safety check in SGLang needed one number. Changing how I read it cut the median time for 100 operator updates on GB10 from 35.94 to 9.09 seconds.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://yashb98.github.io/writing/allocation-counter.html">
   <meta property="og:image" content="https://yashb98.github.io/assets/allocation-counter.png">
@@ -14,52 +14,102 @@
   <link rel="canonical" href="https://yashb98.github.io/writing/allocation-counter.html">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../assets/writing.css">
+  <script src="../assets/writing.js" defer></script>
 </head>
-<body>
+<body class="field-note">
   <a class="skip" href="#article">Skip to article</a>
   <nav class="mast frame" aria-label="Primary">
   <a href="../index.html" class="brand"><img src="../assets/yash.jpg" alt="" width="40" height="40">Yash Bishnoi</a>
   <div class="navwrap"><div class="navset"><a href="../index.html#inference">Inference</a><a href="../index.html#writing">Writing</a><a href="../research.html">Research</a><a href="../index.html#background">About</a><a href="#contact">Contact</a></div>
   <a class="cv" href="../assets/Yash_Bishnoi_CV.pdf">CV (PDF) <span aria-hidden="true">↗</span></a></div>
 </nav>
-  <header class="band hero">
-    <div class="margin">
-      <a href="../index.html#writing">← Writing</a>
-      <p class="where"><time datetime="2026-12-29">29 December 2026</time></p>
-    </div>
-    <div class="main">
-      <h1>One CUDA counter, two full memory reports</h1>
-    </div>
-  </header>
-  <main id="article" tabindex="-1">
-    <section class="band">
-      <div class="margin"><p class="caption">Engineering notes</p></div>
-      <div class="main article">
-<p>Updating an operator in ten live CUDA graphs took longer as the experiment ran. A safety check needed one number, but it kept building a report for every memory pool. On one GB10, changing how I read that number cut the median time for 100 updates from 35.94 to 9.09 seconds.</p>
-<h2>What the counter protects</h2>
-<p>A CUDA graph records GPU work so the engine can run it again. In SGLang’s experimental live-update branch, I can change an operator and inspect the GPU work the new implementation would launch before installing it in a running graph.</p>
-<p>There’s a catch. The new code might allocate a temporary buffer during that inspection. A launch copied into the live graph could then depend on memory that belonged to the temporary capture. The update has to stop if that happens.</p>
-<p>Just measuring how many bytes are live at the end could miss a buffer allocated and released within the same batch. The allocator also keeps a running count of allocations. If that count increases, the check can catch even a short-lived allocation.</p>
-<h2>Where the work accumulated</h2>
-<figure class="flow"><figcaption>Reading the allocation counter</figcaption><div class="flow-row"><b>Before</b><em class="">All pools</em><span aria-hidden="true">→</span><em class="hot">Flatten and sort</em><span aria-hidden="true">→</span><em class="">Counter</em><span aria-hidden="true">→</span><em class="">Check</em></div><div class="flow-row"><b>After</b><em class="">Nested statistics</em><span aria-hidden="true">→</span><em class="">Counter</em><span aria-hidden="true">→</span><em class="">Check</em></div></figure>
+  <main class="note-layout" id="article" tabindex="-1">
+    <aside class="note-margin">
+      <a class="all-notes" href="../index.html#writing">← All writing</a>
+      <nav aria-label="On this page" class="chapters">
+        <p>In this article</p>
+        <a href="#what-can-go-wrong-in-a-fraction-of-a-second">What can go wrong in a fraction of a second?</a>
+<a href="#why-call-33">Why call 33?</a>
+<a href="#where-the-time-went">Where the time went</a>
+<a href="#why-zero-would-be-the-wrong-default">Why zero would be the wrong default</a>
+<a href="#how-i-timed-it">How I timed it</a>
+        <a class="to-top" href="#article">Back to top ↑</a>
+      </nav>
+    </aside>
+    <article class="article">
+      <header class="note-head">
+        <p><span>Inference</span> <time datetime="2026-12-29">29 December 2026</time></p>
+        <h1>One CUDA counter, two full memory reports</h1>
+        <details class="contents-small">
+          <summary>In this article</summary>
+          <nav aria-label="Article sections"><a href="#what-can-go-wrong-in-a-fraction-of-a-second">What can go wrong in a fraction of a second?</a>
+<a href="#why-call-33">Why call 33?</a>
+<a href="#where-the-time-went">Where the time went</a>
+<a href="#why-zero-would-be-the-wrong-default">Why zero would be the wrong default</a>
+<a href="#how-i-timed-it">How I timed it</a></nav>
+        </details>
+      </header>
+<p>On the 33rd call, I deliberately made a GPU operation ask for extra memory. If my faster version let that update through, I’d have to throw the change away.</p>
+<p>I was working on an experimental branch of SGLang, software that runs language models. Updating an operation in ten running graphs was getting slower as the experiment went on. One safety check stood out. To read a single number, it was putting together a full report on GPU memory. Twice.</p>
+<p>On one NVIDIA GB10, changing how I read that number brought the median time for 100 updates down from <strong>35.94 seconds to 9.09 seconds</strong>. Call 33 still failed, exactly as it should.</p>
+<h2 id="what-can-go-wrong-in-a-fraction-of-a-second">What can go wrong in a fraction of a second?</h2>
+<p>When a model generates text, it repeats much of the same work every time it picks the next piece of text. A CUDA graph lets the engine record those GPU operations once and play them back. That saves Python the work of asking the GPU to launch each operation again.</p>
+<p>I wanted to change one operation in that recording. The updater first runs the replacement through a temporary recording to see what GPU work it would launch. Imagine the new code sets aside a little memory for a calculation and tells the GPU to use it. Copy that instruction into the live recording and it could still refer to memory that belonged to the temporary one.</p>
+<p>To catch that, I need to know if the code asked for memory <strong>at any point</strong>. Watching the amount in use at the end can fool me.</p>
+<figure class="drawing" id="figure-1">
+<a href="../assets/notebook/allocation-counter-1.png" data-title="Where did the buffer go?" aria-label="Enlarge figure 1. Where did the buffer go?">
+<img src="../assets/notebook/allocation-counter-1.png" width="1440" height="846" loading="eager" alt="Illustration with three snapshots. A 4,096-byte buffer appears and is released. Live bytes go from zero to 4,096 to zero. The cumulative count goes from 17 to 18 and stays there.">
+</a>
+<figcaption><strong>Fig. 1</strong> The live byte count ends where it started. The running count still records the extra allocation on call 33.</figcaption>
+</figure>
 
-<p><a href="https://github.com/Shunkangz/sglang/blob/17811a30cfdaa198dec8a7c1a63e5c8859972ddc/python/sglang/srt/live_update/cuda_graph/capture.py#L173-L255"><code>capture_op_params</code></a> groups up to 32 operator calls at a time by default. It reads the counter before and after each group. Here’s the original lookup.</p>
-<pre><code class="language-python">count = torch.cuda.memory_stats().get(&quot;allocation.all.allocated&quot;)
-</code></pre>
-<p>The string makes this look like one dictionary lookup. The expensive part happens before <code>.get()</code>. <a href="https://github.com/pytorch/pytorch/blob/0df1b168e9701d5b9e52d6e3fb3daf0e945da1a2/torch/cuda/memory.py#L356-L378">PyTorch’s reporting function</a> builds a flat list of names and values from nested statistics and sorts it. As repeated updates added records for graph memory pools, both reads had more entries to process.</p>
-<p>I used the nested statistics and followed the three keys directly.</p>
-<pre><code class="language-python">stats = torch.cuda.memory.memory_stats_as_nested_dict()
-count = stats.get(&quot;allocation&quot;, {}).get(&quot;all&quot;, {}).get(&quot;allocated&quot;)
-</code></pre>
-<p>This still retrieves the nested report. It saves the extra traversal and sort to turn every entry into a dotted name. That distinction matters because later updates still slowed down as pool records accumulated.</p>
-<h2>The failure I wanted to keep</h2>
-<p>I put a temporary allocation on call 33, the first call of the second batch. That exercises the boundary where the first check has already passed. Both implementations refused the update. A clean retry succeeded, and I checked replay against the expected output after each update and undo.</p>
-<p>A missing counter is different from a counter that reads zero. I added a <a href="https://github.com/Shunkangz/sglang/blob/17811a30cfdaa198dec8a7c1a63e5c8859972ddc/test/registered/unit/live_update/test_cuda_graph_operators.py#L46-L64">regression test</a> that supplies an empty report. Verified capture must refuse to proceed. The test also checks that the flat reporting function never runs. The native allocator requirement stays in place.</p>
-<h2>What I timed</h2>
-<figure class="flow"><figcaption>Median seconds for 100 operator updates · 10 shapes</figcaption><div class="measure"><span>Before</span><i aria-hidden="true" class="mini-bar" style="--w:100%"></i><strong>35.94 s</strong></div><div class="measure"><span>After</span><i aria-hidden="true" class="mini-bar" style="--w:25.29%"></i><strong>9.09 s</strong></div></figure>
+<p>Say the code borrows 4,096 bytes and gives them back. Its extra memory use goes from zero to 4,096 bytes and back to zero. The allocator, the part of PyTorch that hands out that memory, also keeps a running tally of how many allocations it has made. If that tally started at 17, it ends at 18. Giving the memory back doesn’t erase the event.</p>
+<p>Those numbers are a small example. The check in the updater uses the same idea. A change in the tally is enough to stop the update. It doesn’t tell us which instruction would have used the memory.</p>
+<h2 id="why-call-33">Why call 33?</h2>
+<p>The <a href="https://github.com/Shunkangz/sglang/blob/17811a30cfdaa198dec8a7c1a63e5c8859972ddc/python/sglang/srt/live_update/cuda_graph/capture.py#L173-L255">capture routine</a> groups up to 32 calls at a time by default. It reads the counter before and after each group. A test that only puts a bad allocation in the first group could still pass if the updater forgot to check the second.</p>
+<p>I let the first 32 calls go through cleanly. The very next one made the temporary allocation. The old code refused the update. So did the new code. When I tried again without the allocation, the update succeeded. I checked what the graph produced after each update and after undoing it.</p>
+<h2 id="where-the-time-went">Where the time went</h2>
+<p>Here’s the <a href="https://github.com/Shunkangz/sglang/pull/15/files">original line</a> that read the tally before a group of calls.</p>
+<div class="snippet" id="code-1"><div class="snippet-label"><span>Original lookup</span><button type="button" hidden aria-live="polite">Copy code</button></div><pre tabindex="0" aria-label="Original lookup"><code class="language-python"><span class="py-line" style="--hang:2ch">alloc_before = torch.cuda.memory_stats().get(<span class="py-s">"allocation.all.allocated"</span>)</span>
+</code></pre></div>
+<p>The last word, <code>allocated</code>, is the field I want. By the time Python reaches <code>.get()</code>, though, <a href="https://github.com/pytorch/pytorch/blob/0df1b168e9701d5b9e52d6e3fb3daf0e945da1a2/torch/cuda/memory.py#L356-L378">PyTorch has already done the expensive part</a>. It takes a set of nested records, gives every field a name like <code>allocation.all.allocated</code>, sorts the results and builds an ordered dictionary.</p>
+<p>Some of those records describe pools of memory set aside for graphs. Repeated updates added more pool records. Even though I kept asking the same question, the list to sort kept growing.</p>
+<figure class="drawing" id="figure-2">
+<a href="../assets/notebook/allocation-counter-2.png" data-title="One number hiding in a report" aria-label="Enlarge figure 2. One number hiding in a report">
+<img src="../assets/notebook/allocation-counter-2.png" width="1440" height="862" loading="lazy" alt="The old lookup gets nested statistics, flattens and sorts the entire report, then reads one counter. The new lookup follows allocation, all, allocated. Both paths check for an increase.">
+</a>
+<figcaption><strong>Fig. 2</strong> Both paths retrieve nested statistics. Following three keys avoids flattening and sorting every entry twice per group.</figcaption>
+</figure>
 
-<p>I kept ten graphs live on one GB10. Each run measured 100 operator updates, starting at preparation and ending after the commit had synchronised. I ran the original and changed versions in fresh processes and alternated which ran first. Replay checks and undo were outside the timer.</p>
-<table>
+<p>Here are the two lines inside <a href="https://github.com/Shunkangz/sglang/blob/17811a30cfdaa198dec8a7c1a63e5c8859972ddc/python/sglang/srt/live_update/cuda_graph/capture.py#L167-L170">the replacement helper</a>.</p>
+<div class="snippet" id="code-2"><div class="snippet-label"><span>Replacement helper</span><button type="button" hidden aria-live="polite">Copy code</button></div><pre tabindex="0" aria-label="Replacement helper"><code class="language-python"><span class="py-line" style="--hang:2ch">stats = torch.cuda.memory.memory_stats_as_nested_dict()</span>
+<span class="py-line" style="--hang:2ch"><span class="py-k">return</span> stats.get(<span class="py-s">"allocation"</span>, {}).get(<span class="py-s">"all"</span>, {}).get(<span class="py-s">"allocated"</span>)</span>
+</code></pre></div>
+<p>The dots in the old key tell you how to get there. Open the allocation records. Pick the group covering all pools. Read its running total. I still request the nested records twice. I save the work of renaming and sorting every field twice.</p>
+<h2 id="why-zero-would-be-the-wrong-default">Why zero would be the wrong default</h2>
+<p>Here’s a small version you can run in plain Python. Try the same lookup on a report with 18 allocations, one with zero and one that’s empty.</p>
+<div class="snippet" id="code-3"><div class="snippet-label"><span>Python example</span><button type="button" hidden aria-live="polite">Copy code</button></div><pre tabindex="0" aria-label="Python example"><code class="language-python"><span class="py-line" style="--hang:2ch"><span class="py-k">def</span> count(stats):</span>
+<span class="py-line" style="--hang:6ch">    group = stats.get(<span class="py-s">"allocation"</span>, {})</span>
+<span class="py-line" style="--hang:6ch">    totals = group.get(<span class="py-s">"all"</span>, {})</span>
+<span class="py-line" style="--hang:6ch">    <span class="py-k">return</span> totals.get(<span class="py-s">"allocated"</span>)</span>
+<span class="py-line" style="--hang:2ch"></span>
+<span class="py-line" style="--hang:2ch">print(count({<span class="py-s">"allocation"</span>: {<span class="py-s">"all"</span>: {<span class="py-s">"allocated"</span>: <span class="py-n">18</span>}}}))</span>
+<span class="py-line" style="--hang:2ch">print(count({<span class="py-s">"allocation"</span>: {<span class="py-s">"all"</span>: {<span class="py-s">"allocated"</span>: <span class="py-n">0</span>}}}))</span>
+<span class="py-line" style="--hang:2ch">print(count({}))</span>
+</code></pre></div><details class="worked" id="example"><summary>Try a missing counter</summary><label hidden>Report contents<select><option value="0">18 allocations</option><option value="1">Zero allocations</option><option value="2">Empty report</option></select></label><div aria-live="polite"><div class="outcome"><b>18 allocations</b><samp>count(report)  →  18</samp><p>The three lookups find the number 18. The caller can now compare it with the previous reading.</p></div><div class="outcome"><b>Zero allocations</b><samp>count(report)  →  0</samp><p>All three keys exist. Zero tells us that the allocator has recorded no allocations.</p></div><div class="outcome"><b>Empty report</b><samp>count({})  →  None</samp><p>The first two lookups fall back to empty dictionaries. The final lookup finds no value, so verified capture stops.</p></div></div></details>
+<p>You’ll see <code>18</code>, <code>0</code> and <code>None</code>. Zero is a measurement. <code>None</code> means I couldn’t get one. If I quietly substituted zero for missing readings, two empty reports could look like proof that nothing had happened.</p>
+<p>My <a href="https://github.com/Shunkangz/sglang/blob/17811a30cfdaa198dec8a7c1a63e5c8859972ddc/test/registered/unit/live_update/test_cuda_graph_operators.py#L46-L64">regression test</a> hands the updater an empty report and checks that verified capture stops. It also checks that the old reporting function never runs. Verified capture still requires PyTorch’s native CUDA allocator.</p>
+<h2 id="how-i-timed-it">How I timed it</h2>
+<p>I kept ten graphs live on one GB10. For each run I timed 100 updates, starting with preparation and waiting until the GPU had finished installing the changes. I ran each version in a fresh process and alternated which version went first. I kept the replay checks and the work of undoing each change outside the timer.</p>
+<figure class="drawing" id="figure-3">
+<a href="../assets/notebook/allocation-counter-3.png" data-title="Timing 100 updates on one GB10" aria-label="Enlarge figure 3. Timing 100 updates on one GB10">
+<img src="../assets/notebook/allocation-counter-3.png" width="1440" height="810" loading="lazy" alt="Ten paired runs with ten shapes. Median time fell from 35.94 seconds to 9.09 seconds. The update clock ran from preparation through commit synchronisation.">
+</a>
+<figcaption><strong>Fig. 3</strong> With ten live shapes, the median time for 100 updates fell by 74.7%. These clocks cover the update, excluding replay checks and undo.</figcaption>
+</figure>
+
+<div class="table-scroll" tabindex="0" role="region" aria-label="Data table"><table>
 <thead>
 <tr>
 <th>Input shapes</th>
@@ -82,14 +132,26 @@ count = stats.get(&quot;allocation&quot;, {}).get(&quot;all&quot;, {}).get(&quot
 <td style="text-align: right;">0.685 s</td>
 </tr>
 </tbody>
-</table>
-<p>With ten shapes, the median total fell by <strong>74.7%</strong>. The changed version ranged from 7.53 to 12.45 seconds across the ten runs. The one-shape comparison had only two pairs, so I’d treat it as a smaller check. Locally, 125 CPU tests and 117 GB10 tests passed. Two cases required other GPU architectures.</p>
-<p>The timer answers how long the engine spends installing changes. It tells me nothing about how quickly the next user receives a token. In <a href="one-less-graph-scan.html">a separate experiment</a>, I measured the update and generation paths independently.</p>
-<h2>Where the change landed</h2>
-<p><a href="https://github.com/Shunkangz/sglang/pull/15">PR #15</a> contains the measurements and <a href="https://github.com/Shunkangz/sglang/pull/15/files">the patch</a>. It <a href="https://github.com/Shunkangz/sglang/commit/17811a30cfdaa198dec8a7c1a63e5c8859972ddc">merged on 29 December 2026</a> into the CUDA graph development branch in Shunkangz’s SGLang fork. The commit also appeared in the history of <a href="https://github.com/sgl-project/sglang/pull/57046/commits">upstream draft #57046</a>. The measurements apply to that development branch.</p>
-      </div>
-    </section>
+</table></div>
+<p>The median total fell by <strong>74.7%</strong> with ten shapes. The new version took between 7.53 and 12.45 seconds across those ten runs. With one shape I only ran two pairs, so I’d put less weight on that comparison. Locally, 125 CPU tests and 117 GB10 tests passed. Two cases needed other GPU architectures.</p>
+<p>Later updates still got slower as records accumulated. I’d time fetching the nested records separately next. That would tell me how much time is still going into the part of the report I kept.</p>
+<p>There’s also a different question a person using the model might care about. Did a reply arrive sooner? This timer stopped once the changes were installed. In <a href="one-less-graph-scan.html">another experiment</a> I timed generation separately.</p>
+<p><a href="https://github.com/Shunkangz/sglang/pull/15">PR #15</a> <a href="https://github.com/Shunkangz/sglang/commit/17811a30cfdaa198dec8a7c1a63e5c8859972ddc">merged on 29 December 2026</a> into the development branch in Shunkangz’s SGLang fork. The change also appears in the <a href="https://github.com/sgl-project/sglang/pull/57046/commits">commit history of upstream draft #57046</a>. These timings apply to that experimental branch.</p>
+      <nav class="next-note" aria-label="Further reading">
+        <span>Read next</span>
+        <a href="stale-cuda-graphs.html">When a CUDA graph keeps running yesterday’s code →</a>
+      </nav>
+    </article>
   </main>
+  <dialog class="view-diagram" aria-labelledby="enlarged-title">
+    <header>
+      <b id="enlarged-title">Diagram</b>
+      <button type="button" data-zoom>Zoom in</button>
+      <button type="button" data-close>Close</button>
+    </header>
+    <div class="pan" tabindex="0"><img alt=""></div>
+    <p></p>
+  </dialog>
 <footer class="frame contact" id="contact">
  <a href="mailto:bishnoiyash274@gmail.com" class="address">bishnoiyash274@gmail.com</a> <button class="copy-email" type="button" hidden>Copy email</button><span class="copy-status" role="status"></span>
  <nav class="footnav" aria-label="Contact links"><a href="../assets/Yash_Bishnoi_CV.pdf">CV (PDF)</a><a href="../call.html">Suggest a call time</a><a href="https://github.com/yashb98">GitHub ↗</a><a href="https://www.linkedin.com/in/yash-bishnoi/">LinkedIn ↗</a><a href="https://huggingface.co/bishnoiyash">Hugging Face ↗</a><a href="https://www.kaggle.com/yashbishnoi98">Kaggle ↗</a></nav>

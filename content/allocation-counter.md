@@ -1,61 +1,92 @@
 ---
 title: "One CUDA counter, two full memory reports"
-summary: "Updating an operator in ten live CUDA graphs took longer as the experiment ran."
+summary: "A safety check in SGLang needed one number. Changing how I read it cut the median time for 100 operator updates on GB10 from 35.94 to 9.09 seconds."
 date: "2026-12-29"
 ---
 
-Updating an operator in ten live CUDA graphs took longer as the experiment ran. A safety check needed one number, but it kept building a report for every memory pool. On one GB10, changing how I read that number cut the median time for 100 updates from 35.94 to 9.09 seconds.
+On the 33rd call, I deliberately made a GPU operation ask for extra memory. If my faster version let that update through, I’d have to throw the change away.
 
-## What the counter protects
+I was working on an experimental branch of SGLang, software that runs language models. Updating an operation in ten running graphs was getting slower as the experiment went on. One safety check stood out. To read a single number, it was putting together a full report on GPU memory. Twice.
 
-A CUDA graph records GPU work so the engine can run it again. In SGLang’s experimental live-update branch, I can change an operator and inspect the GPU work the new implementation would launch before installing it in a running graph.
+On one NVIDIA GB10, changing how I read that number brought the median time for 100 updates down from **35.94 seconds to 9.09 seconds**. Call 33 still failed, exactly as it should.
 
-There’s a catch. The new code might allocate a temporary buffer during that inspection. A launch copied into the live graph could then depend on memory that belonged to the temporary capture. The update has to stop if that happens.
+## What can go wrong in a fraction of a second?
 
-Just measuring how many bytes are live at the end could miss a buffer allocated and released within the same batch. The allocator also keeps a running count of allocations. If that count increases, the check can catch even a short-lived allocation.
+When a model generates text, it repeats much of the same work every time it picks the next piece of text. A CUDA graph lets the engine record those GPU operations once and play them back. That saves Python the work of asking the GPU to launch each operation again.
 
-## Where the work accumulated
+I wanted to change one operation in that recording. The updater first runs the replacement through a temporary recording to see what GPU work it would launch. Imagine the new code sets aside a little memory for a calculation and tells the GPU to use it. Copy that instruction into the live recording and it could still refer to memory that belonged to the temporary one.
 
-<figure class="flow"><figcaption>Reading the allocation counter</figcaption><div class="flow-row"><b>Before</b><em class="">All pools</em><span aria-hidden="true">→</span><em class="hot">Flatten and sort</em><span aria-hidden="true">→</span><em class="">Counter</em><span aria-hidden="true">→</span><em class="">Check</em></div><div class="flow-row"><b>After</b><em class="">Nested statistics</em><span aria-hidden="true">→</span><em class="">Counter</em><span aria-hidden="true">→</span><em class="">Check</em></div></figure>
+To catch that, I need to know if the code asked for memory **at any point**. Watching the amount in use at the end can fool me.
 
-[`capture_op_params`](https://github.com/Shunkangz/sglang/blob/17811a30cfdaa198dec8a7c1a63e5c8859972ddc/python/sglang/srt/live_update/cuda_graph/capture.py#L173-L255) groups up to 32 operator calls at a time by default. It reads the counter before and after each group. Here’s the original lookup.
+{{figure:1}}
+
+Say the code borrows 4,096 bytes and gives them back. Its extra memory use goes from zero to 4,096 bytes and back to zero. The allocator, the part of PyTorch that hands out that memory, also keeps a running tally of how many allocations it has made. If that tally started at 17, it ends at 18. Giving the memory back doesn’t erase the event.
+
+Those numbers are a small example. The check in the updater uses the same idea. A change in the tally is enough to stop the update. It doesn’t tell us which instruction would have used the memory.
+
+## Why call 33?
+
+The [capture routine](https://github.com/Shunkangz/sglang/blob/17811a30cfdaa198dec8a7c1a63e5c8859972ddc/python/sglang/srt/live_update/cuda_graph/capture.py#L173-L255) groups up to 32 calls at a time by default. It reads the counter before and after each group. A test that only puts a bad allocation in the first group could still pass if the updater forgot to check the second.
+
+I let the first 32 calls go through cleanly. The very next one made the temporary allocation. The old code refused the update. So did the new code. When I tried again without the allocation, the update succeeded. I checked what the graph produced after each update and after undoing it.
+
+## Where the time went
+
+Here’s the [original line](https://github.com/Shunkangz/sglang/pull/15/files) that read the tally before a group of calls.
 
 ```python
-count = torch.cuda.memory_stats().get("allocation.all.allocated")
+alloc_before = torch.cuda.memory_stats().get("allocation.all.allocated")
 ```
 
-The string makes this look like one dictionary lookup. The expensive part happens before `.get()`. [PyTorch’s reporting function](https://github.com/pytorch/pytorch/blob/0df1b168e9701d5b9e52d6e3fb3daf0e945da1a2/torch/cuda/memory.py#L356-L378) builds a flat list of names and values from nested statistics and sorts it. As repeated updates added records for graph memory pools, both reads had more entries to process.
+The last word, `allocated`, is the field I want. By the time Python reaches `.get()`, though, [PyTorch has already done the expensive part](https://github.com/pytorch/pytorch/blob/0df1b168e9701d5b9e52d6e3fb3daf0e945da1a2/torch/cuda/memory.py#L356-L378). It takes a set of nested records, gives every field a name like `allocation.all.allocated`, sorts the results and builds an ordered dictionary.
 
-I used the nested statistics and followed the three keys directly.
+Some of those records describe pools of memory set aside for graphs. Repeated updates added more pool records. Even though I kept asking the same question, the list to sort kept growing.
+
+{{figure:2}}
+
+Here are the two lines inside [the replacement helper](https://github.com/Shunkangz/sglang/blob/17811a30cfdaa198dec8a7c1a63e5c8859972ddc/python/sglang/srt/live_update/cuda_graph/capture.py#L167-L170).
 
 ```python
 stats = torch.cuda.memory.memory_stats_as_nested_dict()
-count = stats.get("allocation", {}).get("all", {}).get("allocated")
+return stats.get("allocation", {}).get("all", {}).get("allocated")
 ```
 
-This still retrieves the nested report. It saves the extra traversal and sort to turn every entry into a dotted name. That distinction matters because later updates still slowed down as pool records accumulated.
+The dots in the old key tell you how to get there. Open the allocation records. Pick the group covering all pools. Read its running total. I still request the nested records twice. I save the work of renaming and sorting every field twice.
 
-## The failure I wanted to keep
+## Why zero would be the wrong default
 
-I put a temporary allocation on call 33, the first call of the second batch. That exercises the boundary where the first check has already passed. Both implementations refused the update. A clean retry succeeded, and I checked replay against the expected output after each update and undo.
+Here’s a small version you can run in plain Python. Try the same lookup on a report with 18 allocations, one with zero and one that’s empty.
 
-A missing counter is different from a counter that reads zero. I added a [regression test](https://github.com/Shunkangz/sglang/blob/17811a30cfdaa198dec8a7c1a63e5c8859972ddc/test/registered/unit/live_update/test_cuda_graph_operators.py#L46-L64) that supplies an empty report. Verified capture must refuse to proceed. The test also checks that the flat reporting function never runs. The native allocator requirement stays in place.
+```python
+def count(stats):
+    group = stats.get("allocation", {})
+    totals = group.get("all", {})
+    return totals.get("allocated")
 
-## What I timed
+print(count({"allocation": {"all": {"allocated": 18}}}))
+print(count({"allocation": {"all": {"allocated": 0}}}))
+print(count({}))
+```
 
-<figure class="flow"><figcaption>Median seconds for 100 operator updates · 10 shapes</figcaption><div class="measure"><span>Before</span><i aria-hidden="true" class="mini-bar" style="--w:100%"></i><strong>35.94 s</strong></div><div class="measure"><span>After</span><i aria-hidden="true" class="mini-bar" style="--w:25.29%"></i><strong>9.09 s</strong></div></figure>
+You’ll see `18`, `0` and `None`. Zero is a measurement. `None` means I couldn’t get one. If I quietly substituted zero for missing readings, two empty reports could look like proof that nothing had happened.
 
-I kept ten graphs live on one GB10. Each run measured 100 operator updates, starting at preparation and ending after the commit had synchronised. I ran the original and changed versions in fresh processes and alternated which ran first. Replay checks and undo were outside the timer.
+My [regression test](https://github.com/Shunkangz/sglang/blob/17811a30cfdaa198dec8a7c1a63e5c8859972ddc/test/registered/unit/live_update/test_cuda_graph_operators.py#L46-L64) hands the updater an empty report and checks that verified capture stops. It also checks that the old reporting function never runs. Verified capture still requires PyTorch’s native CUDA allocator.
+
+## How I timed it
+
+I kept ten graphs live on one GB10. For each run I timed 100 updates, starting with preparation and waiting until the GPU had finished installing the changes. I ran each version in a fresh process and alternated which version went first. I kept the replay checks and the work of undoing each change outside the timer.
+
+{{figure:3}}
 
 | Input shapes | Paired runs | Median before | Median after |
 | --- | ---: | ---: | ---: |
 | 10 | 10 | 35.94 s | 9.09 s |
 | 1 | 2 | 1.122 s | 0.685 s |
 
-With ten shapes, the median total fell by **74.7%**. The changed version ranged from 7.53 to 12.45 seconds across the ten runs. The one-shape comparison had only two pairs, so I’d treat it as a smaller check. Locally, 125 CPU tests and 117 GB10 tests passed. Two cases required other GPU architectures.
+The median total fell by **74.7%** with ten shapes. The new version took between 7.53 and 12.45 seconds across those ten runs. With one shape I only ran two pairs, so I’d put less weight on that comparison. Locally, 125 CPU tests and 117 GB10 tests passed. Two cases needed other GPU architectures.
 
-The timer answers how long the engine spends installing changes. It tells me nothing about how quickly the next user receives a token. In [a separate experiment](one-less-graph-scan.html), I measured the update and generation paths independently.
+Later updates still got slower as records accumulated. I’d time fetching the nested records separately next. That would tell me how much time is still going into the part of the report I kept.
 
-## Where the change landed
+There’s also a different question a person using the model might care about. Did a reply arrive sooner? This timer stopped once the changes were installed. In [another experiment](one-less-graph-scan.html) I timed generation separately.
 
-[PR #15](https://github.com/Shunkangz/sglang/pull/15) contains the measurements and [the patch](https://github.com/Shunkangz/sglang/pull/15/files). It [merged on 29 December 2026](https://github.com/Shunkangz/sglang/commit/17811a30cfdaa198dec8a7c1a63e5c8859972ddc) into the CUDA graph development branch in Shunkangz’s SGLang fork. The commit also appeared in the history of [upstream draft #57046](https://github.com/sgl-project/sglang/pull/57046/commits). The measurements apply to that development branch.
+[PR #15](https://github.com/Shunkangz/sglang/pull/15) [merged on 29 December 2026](https://github.com/Shunkangz/sglang/commit/17811a30cfdaa198dec8a7c1a63e5c8859972ddc) into the development branch in Shunkangz’s SGLang fork. The change also appears in the [commit history of upstream draft #57046](https://github.com/sgl-project/sglang/pull/57046/commits). These timings apply to that experimental branch.

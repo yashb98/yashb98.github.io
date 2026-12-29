@@ -1,68 +1,95 @@
 ---
 title: "When a CUDA graph keeps running yesterday’s code"
-summary: "I changed the model’s forward code, restored a saved CUDA graph and got the old token at all seven decode positions."
+summary: "I changed a model’s code and got the old token at all seven positions. Three experiments taught me how to check what each GPU is really running."
 date: "2026-12-29"
 ---
 
-I changed the model’s forward code, restored a saved CUDA graph and got the old token at all seven decode positions. The graph still ran. Its output was the clue that the edit had never taken effect.
+I changed the code a language model used to make its predictions. I restarted the engine, loaded a saved recording of the GPU work and asked the model to generate text. At all seven positions I checked, it picked the same token as the old code.
 
-## Two H200s and an old graph
+The recording loaded. The GPU ran it. So how could I tell whether my edit had made it into the running model?
 
-<figure class="flow"><figcaption>Restoring a saved decode graph</figcaption><div class="flow-row"><b>Stale</b><em class="">Code changes</em><span aria-hidden="true">→</span><em class="hot">Load old graph</em><span aria-hidden="true">→</span><em class="">Old tokens</em></div><div class="flow-row"><b>Check</b><em class="">Verify source</em><span aria-hidden="true">→</span><em class="">Recapture on both GPUs</em><span aria-hidden="true">→</span><em class="">Fresh tokens</em></div></figure>
+## A recording can outlive the code that made it
 
-A model’s forward pass turns its inputs into predictions. During generation, the engine runs a decode step repeatedly to choose the next token. A CUDA graph records GPU operations for that step so the engine can replay them without asking Python to launch each operation again.
+A token is a small piece of text, sometimes a whole word and sometimes part of one. Each time the model chooses the next token, it runs many of the same operations. The engine can record those GPU operations once and play them back together. That recording is called a **CUDA graph**.
 
-That creates a question for anyone saving graphs across restarts. If I edit the Python code that originally issued those operations, how does the engine know the saved recording still describes the model I want to run?
+Think of editing the script of a play. If I press play on yesterday’s recording, I’ll still hear yesterday’s lines. A saved CUDA graph poses a similar problem. I can edit the Python code that asked the GPU to do the work, then load a recording that never saw that edit.
 
-I tested this in a controlled Qwen3-1.7B experiment on two H200s. I compared the restored graph with the old behaviour and a fresh capture built from the new code. Restoring the stale archive reproduced the old behaviour at all seven positions.
+I tried this with Qwen3-1.7B on two NVIDIA H200s. I needed two versions to compare against. One gave me the old behaviour. The other used a fresh recording made from the edited code. Then I loaded the old recording after making the edit and compared each of seven token positions.
 
-I prototyped a source check before the workers started. When the code changed, both workers captured fresh graphs and the outputs matched the fresh reference. With unchanged code, the saved graphs still loaded. That last check matters. Throwing away every archive would also prevent a stale restore, at the cost of losing reuse altogether.
+{{figure:1}}
 
-This was a local prototype. My [public proposal](https://github.com/sgl-project/sglang/issues/55337#issuecomment-7444330887) describes the compatibility test for [SGLang roadmap item 2.4](https://github.com/sgl-project/sglang/issues/55337). The H200 results are my own observations from that experiment. They cover one controlled edit and seven decode positions.
+The restored version matched the old behaviour at every position I checked. I prototyped a check for source changes before starting the workers. When the code changed, both workers made fresh recordings and the output matched the fresh reference. When the code stayed the same, they loaded the saved graphs.
 
-## Two L4s and two different meanings of undo
+That second case matters. I could avoid stale recordings by throwing them away at every restart. I’d also lose the reason for saving them.
 
-I ran into a different problem while reviewing [SGLang’s live-update work](https://github.com/sgl-project/sglang/pull/57046). This time the model was Qwen3-0.6B, split across two L4 GPUs. Each GPU had a worker, called a rank. The workers had to agree on which changes they had installed while the model was running.
+These are my local results for one controlled edit and seven positions. My [public proposal](https://github.com/sgl-project/sglang/issues/55337#issuecomment-7444330887) describes the test for [SGLang roadmap item 2.4](https://github.com/sgl-project/sglang/issues/55337). A source check alone can’t establish that every possible change is safe to replay.
 
-I switched an activation function from SiLU to GELU. Then I asked the engine to compact the graphs. In that version of the branch, compaction replaced a patched graph with a freshly built executable. The swap and compaction could each be undone.
+## Two GPUs, one undo button
 
-I [forced the second graph installation to fail on rank 1](https://github.com/sgl-project/sglang/pull/57046#discussion_r4932302727). Rank 0 finished. Rank 1 rolled back. Their histories now looked like this.
+While reviewing [SGLang’s experimental live updates](https://github.com/sgl-project/sglang/pull/57046), I found a different way the running model could get out of step with the code. This time the model was already running, split across two L4 GPUs. Each GPU had a worker. In the code the workers are called rank 0 and rank 1.
 
-| Worker | Changes left in its history | What the next undo would reverse |
-| --- | --- | --- |
-| Rank 0 | Swap, then compaction | Compaction |
-| Rank 1 | Swap | The activation change |
+On Qwen3-0.6B I made two changes in order.
 
-Sending both workers the same command would have driven them further apart. After a failed compaction, the only change left on **both** workers should have been the successful activation swap.
+1. **Swap.** I switched a calculation inside the model from SiLU to GELU. These are two ways of transforming the numbers that pass through a model layer. The switch gave me a change I could detect in the output.
+2. **Compact.** In that version of the code, I could ask each worker to build a fresh executable from its patched graph. This was a separate operation with its own undo entry.
 
-## Forcing the failure on each GPU in turn
+I [forced the second graph installation on rank 1 to fail](https://github.com/sgl-project/sglang/pull/57046#discussion_r4932302727) during compaction. Rank 0 finished installing all six graphs. Rank 1 backed out. Both workers still had the swap, but only one had recorded a successful compaction.
 
-[BoYang Hsueh fixed the coordination](https://github.com/sgl-project/sglang/pull/57046#discussion_r5010559767). The workers wait for agreement before recording success. If a worker has already installed the new change when another fails, it rolls that change back.
+{{figure:2}}
 
-I wrote [the regression test in fork PR #8](https://github.com/Shunkangz/sglang/pull/8/files). With six decode graphs, I ran the failure once on each rank. The test follows the entire recovery sequence.
+Here’s the problem in four lines of ordinary Python. Each list holds a worker’s history, with its most recent change at the end.
 
-1. Apply the activation swap and fail the second installation during compaction.
-2. Check that both workers still have GELU, one undo entry and no newly installed executables.
-3. Retry compaction successfully. Undo it and check that the swap survives.
-4. Undo the swap. Check the original Python function, graphs and generated outputs.
+```python
+rank_0 = ["swap", "compact"]
+rank_1 = ["swap"]
+print(rank_0.pop())
+print(rank_1.pop())
+```
 
-On the earlier revision, one worker kept all six installations while the other rolled back. After the fix, [all five engine tests passed](https://github.com/Shunkangz/sglang/pull/8), and all 16 greedy outputs matched the originals for each choice of failing rank.
+`pop()` removes the last item and tells us what it was. The first worker prints `compact`. The second prints `swap`. If I sent both workers the same undo command now, one would still be using GELU and the other would go back to SiLU.
 
-## When the comparison itself changes the answer
+Only rank 0 needed to undo compaction. Rank 1 had already backed out. Both histories should then read `["swap"]`.
 
-In later testing, two rollback checks on the L4 pair each matched only 10 of 16 answers. Before treating that as another rollback bug, I needed a control. On a GB10, changing how the prompts were split into batches changed 15 of 24 outputs **without any graph edit**.
+## Making the same failure happen on demand
 
-I updated the demos and tests to clear the prefix cache before checking accuracy. The main demo now submits the prompts together by default on a single replica where the settings permit it. A failed flush stops the check. That keeps the baseline and the comparison on equal footing.
+[BoYang Hsueh fixed the coordination](https://github.com/sgl-project/sglang/pull/57046#discussion_r5010559767). Workers wait for everyone to agree before recording success. If one fails, workers that have already installed the change roll it back.
 
-| Check | Before | After |
+I wrote the [regression test](https://github.com/Shunkangz/sglang/pull/8/files). Here’s the [part that triggers the failure](https://github.com/Shunkangz/sglang/blob/f205eefc6f75bfead5cb07a38f3111c48663eeeb/test/manual/live_update/test_cuda_graph_tp.py#L38-L51). It sits inside a helper that starts `calls` at zero and saves the original installation function as `instantiate`.
+
+```python
+def fail_second(template):
+    nonlocal calls
+    calls += 1
+    if calls == 2 and rpc._rank() == failed_rank:
+        raise RuntimeError("injected second install failure")
+    return instantiate(template)
+```
+
+`nonlocal` lets the function remember its call count between attempts. Set `failed_rank` to 1. Both workers can finish their first installation. On the second, rank 0 carries on and rank 1 raises the error. Then I repeat the test with rank 0 as the one that fails.
+
+I checked more than the error message. After the failure both workers needed to have GELU, one undo entry and zero newly installed executables. A retry had to succeed. Undoing that retry had to leave GELU in place. Only the second undo should bring back the original function, graphs and answers.
+
+On the earlier revision, the test caught the split histories. After the fix, [all five engine tests passed](https://github.com/Shunkangz/sglang/pull/8). For each choice of failing worker, all 16 outputs matched the originals after both undos when the model chose the most likely token at each step.
+
+## Could my comparison itself change the answer?
+
+In later tests, two rollback checks on the L4 pair each matched only 10 of 16 answers. I needed to know how often the answers changed when I made **no edit at all**.
+
+On a GB10 I took the same 24 prompts and changed only how I grouped them into batches. Fifteen answers changed. That meant a mismatch on its own was weak evidence of a broken undo.
+
+{{figure:3}}
+
+I brought two conditions under control. I cleared the prefix cache, the model’s saved work from the beginnings of earlier prompts, before each accuracy check. Then I matched the way prompts were grouped. The main demo now sends the prompts together by default on a single replica when the settings permit it. A failed cache flush stops the check.
+
+| Comparison | Before | After |
 | --- | ---: | ---: |
 | Two L4s, each rollback check | 10/16 | 16/16 |
-| GB10, undo check | 9/24 with cache flush alone | 24/24 with matched batching too |
+| GB10, undo check | 9/24 with a cache flush alone | 24/24 with matched batches too |
 
-I also needed a change the test should detect. Swapping SiLU for GELU still changed all 24 outputs on GB10. [Fork PR #10](https://github.com/Shunkangz/sglang/pull/10) documents the controls and results. Those edits affect demos and tests, with the flush outside replay timing.
+I also checked that the comparison could still spot a real change. On the GB10, swapping SiLU for GELU changed all 24 answers. [Fork PR #10](https://github.com/Shunkangz/sglang/pull/10) covers these changes to the demos and tests. I kept the cache flush outside replay timing.
 
-## What survived review
+## What I’d check on the next change
 
-My [separate bookkeeping fix](https://github.com/Shunkangz/sglang/pull/7) let a GB10 retry compact all 12 graphs after undo, up from zero. That fix and the two testing PRs merged into the development fork. The upstream draft [later removed compaction](https://github.com/sgl-project/sglang/commit/6ea6ff6342d5e498cbdb42770b083694b495ccb4). The failure describes that specific revision.
+I’d start with a fresh recording, inspect each worker’s history and run the same comparison with no edit. Each answers a different question. Did the new code run? Did every worker agree on what changed? Could the test itself explain the difference?
 
-I now use three checks when evaluating graph reuse. Compare the restored graph with a fresh capture. Inspect what each worker thinks it committed. Then run the comparison with no edit at all. Each check caught a different way the result could mislead me.
+My [separate bookkeeping fix](https://github.com/Shunkangz/sglang/pull/7) also took a GB10 compaction retry after undo from zero of 12 graphs to all 12. That fix and both testing changes merged into the development fork. The upstream draft [later removed compaction](https://github.com/sgl-project/sglang/commit/6ea6ff6342d5e498cbdb42770b083694b495ccb4). The split histories describe the revision I tested.
