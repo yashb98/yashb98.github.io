@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render data/results.json into index.html between the results markers.
+"""Render data/results.json into research.html between the results markers.
 
 Run from the repo root after changing the data: python3 scripts/render_results.py
 """
@@ -129,7 +129,7 @@ def main():
 </div>
 {table()}
 <!-- results:end -->"""
-    page = ROOT / "index.html"
+    page = ROOT / "research.html"
     text = page.read_text()
     updated, count = re.subn(
         r"<!-- results:start -->.*<!-- results:end -->",
@@ -138,7 +138,7 @@ def main():
         flags=re.S,
     )
     if count != 1:
-        raise SystemExit("results markers not found in index.html")
+        raise SystemExit("results markers not found in research.html")
     page.write_text(updated)
 
 

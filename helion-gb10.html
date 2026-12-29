@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Why an H100 configuration failed on GB10, Yash Bishnoi</title>
+  <meta name="description" content="A Helion test requested 46,080 bytes more shared memory than the GPU could provide. I added a guard and generated a configuration that fit the device.">
+  <meta property="og:title" content="Why an H100 configuration failed on GB10, Yash Bishnoi">
+  <meta property="og:description" content="A Helion test requested 46,080 bytes more shared memory than the GPU could provide. I added a guard and generated a configuration that fit the device.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://yashb98.github.io/helion-gb10.html">
+  <meta property="og:image" content="https://yashb98.github.io/assets/helion-gb10.png">
+  <link rel="canonical" href="https://yashb98.github.io/helion-gb10.html">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+ <a class="skip" href="#gb10">Skip to content</a>
+ <nav class="mast frame" aria-label="Primary">
+  <a href="index.html" class="brand"><img src="assets/yash.jpg" alt="" width="40" height="40">Yash Bishnoi</a>
+  <div class="navwrap"><div class="navset"><a href="index.html#inference">Inference</a><a href="index.html#writing">Writing</a><a href="research.html">Research</a><a href="index.html#background">About</a><a href="#contact">Contact</a></div>
+  <a class="cv" href="assets/Yash_Bishnoi_CV.pdf">CV (PDF) <span aria-hidden="true">↗</span></a></div>
+</nav>
+ <header class="hero band"><div class="margin"><p class="where"><a href="index.html#work">← All work</a></p></div><div class="main"><h1>Why an H100 configuration failed on GB10</h1><p class="lede page-lede">A Helion test requested 46,080 bytes more shared memory than the GPU could provide. I added a guard and generated a configuration that fit the device.</p></div></header>
+ <main><section class="band" id="gb10">
+      <div class="margin"><h2>Inside a GB10 fix</h2></div>
+      <div class="main">
+        <p class="lede">The failing test checked for FP8 support. I traced the failure to a second constraint, the amount of shared memory available to each thread block.</p>
+        <div class="fix" data-stepper>
+          <div class="fix-tabs" role="tablist" aria-label="Stages of the fix" hidden>
+            <button type="button" role="tab" id="fix-tab-1" aria-controls="fix-1" aria-selected="true">The failure</button>
+            <button type="button" role="tab" id="fix-tab-2" aria-controls="fix-2" aria-selected="false" tabindex="-1">The cause</button>
+            <button type="button" role="tab" id="fix-tab-3" aria-controls="fix-3" aria-selected="false" tabindex="-1">The fix</button>
+            <button type="button" role="tab" id="fix-tab-4" aria-controls="fix-4" aria-selected="false" tabindex="-1">The proof</button>
+          </div>
+          <section class="fix-panel" id="fix-1" role="tabpanel" aria-labelledby="fix-tab-1">
+            <h3>A test fails with an out-of-resources error</h3>
+            <p><code>test_scaled_mm</code> failed on my GB10 before a single kernel could run.</p>
+            <pre><code>OutOfResources: out of resource: shared memory,
+Required: 147456, Hardware limit: 101376.</code></pre>
+            <div class="meter" role="img" aria-label="The kernel needed 147,456 bytes of shared memory and the GB10 limit is 101,376 bytes.">
+              <div class="meter-limit" style="left:63.36%"><span>GB10 limit, 101,376 bytes</span></div>
+              <div class="meter-row"><span>Needed</span><i style="width:92.16%"></i><b>147,456 bytes</b></div>
+            </div>
+          </section>
+          <section class="fix-panel" id="fix-2" role="tabpanel" aria-labelledby="fix-tab-2">
+            <h3>The GPU borrowed a config from an older chip</h3>
+            <p>GB10 had no heuristic file of its own, so the loader fell back to the sm90 file, whose configs were tuned on H100 with 227 KB of shared memory per block. The test checked for FP8 support but not for shared memory, so it ran a config that could never launch.</p>
+          </section>
+          <section class="fix-panel" id="fix-3" role="tabpanel" aria-labelledby="fix-tab-3">
+            <h3>Two changes</h3>
+            <p>First, I guarded the test with the existing shared-memory check at 147,456 bytes, so it skips on smaller GPUs, GB10 included, and H100-class hardware still runs it.</p>
+            <p>Second, I generated an sm121 heuristic file on the GB10 for the two test shapes. One config covers both, at most 1.02× slower than the best per-shape config, and it fits the limit. This was a correctness fix, tuned quickly on two shapes, not a full performance pretune.</p>
+          </section>
+          <section class="fix-panel" id="fix-4" role="tabpanel" aria-labelledby="fix-tab-4">
+            <h3>How I checked the guard and the new configuration</h3>
+            <dl class="fix-stats">
+              <div><dt>Before, on GB10</dt><dd>2 failed</dd></div>
+              <div><dt>After, on GB10, with the test skipped</dt><dd>0 failed</dd></div>
+              <div><dt>New heuristic against fp32, run with the guard bypassed</dt><dd>0.0 max error</dd></div>
+            </dl>
+            <p>It <a href="https://github.com/pytorch/helion/pull/3415">merged on 20 August 2026</a>. The wider problem is in <a href="https://github.com/pytorch/helion/pull/4097">Helion #4097</a>, in review: on a GB10 with only the sm90 file, 19 of 24 decode shapes failed at first launch.</p>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    </main><footer class="frame contact" id="contact">
+ <a href="mailto:bishnoiyash274@gmail.com" class="address">bishnoiyash274@gmail.com</a> <button class="copy-email" type="button" hidden>Copy email</button><span class="copy-status" role="status"></span>
+ <nav class="footnav" aria-label="Contact links"><a href="assets/Yash_Bishnoi_CV.pdf">CV (PDF)</a><a href="call.html">Suggest a call time</a><a href="https://github.com/yashb98">GitHub ↗</a><a href="https://www.linkedin.com/in/yash-bishnoi/">LinkedIn ↗</a><a href="https://huggingface.co/bishnoiyash">Hugging Face ↗</a><a href="https://www.kaggle.com/yashbishnoi98">Kaggle ↗</a></nav>
+</footer></body></html>

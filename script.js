@@ -104,7 +104,7 @@
     copy.hidden = false;
     copy.addEventListener("click", function () {
       var status = document.querySelector(".copy-status");
-      navigator.clipboard.writeText(document.querySelector("a[href^='mailto:']").textContent)
+      navigator.clipboard.writeText(document.querySelector("a[href^='mailto:']").getAttribute("href").slice(7).split("?")[0])
         .then(function () { status.textContent = "Address copied."; })
         .catch(function () { status.textContent = "Select the email address above to copy it."; });
     });
@@ -124,4 +124,46 @@
         encodeURIComponent("Call with " + name) + "&body=" + encodeURIComponent(body);
     });
   }
+})();
+
+(() => {
+  const panel = document.querySelector('#compare-runs');
+  if (!panel) return;
+  const data = JSON.parse(panel.querySelector('script').textContent);
+  const menu = panel.querySelector('select');
+  const chart = panel.querySelector('figure');
+  const result = panel.querySelector('output');
+  const include = (tag, text, parent) => {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    parent.append(node);
+    return node;
+  };
+  function update() {
+    const index = Number(menu.value);
+    const prefix = index === 4;
+    const group = index === 0 ? [0,1] : index === 1 ? [4,5] : index === 2 ? [2,3] : prefix ? [9,10] : [6,7];
+    const rows = group.map(i => data[i]);
+    const [a,b] = rows;
+    const labels = prefix ? ['Cache off','Cache on'] : ['1 in flight','4 in flight'];
+    chart.replaceChildren();
+    include('figcaption', prefix ? '30 targets · Shared prompt · BF16 at 896 px' : '32 targets replayed twice · Direct prediction',chart);
+    const metrics = [['correct_per_s','Correct clicks per second',''],['p95_first_content_s','Time to first text · p95',' s'],['p95_completion_s','Time to completion · p95',' s']];
+    for (const [key, title, unit] of metrics) {
+      include('h3', title,chart);
+      const highest = Math.max(...rows.map(r=>Number(r[key])));
+      rows.forEach((r,i)=>{
+        const line=include('div','',chart);
+        include('span', labels[i],line);
+        const bar=include('i','',line);
+        bar.style.setProperty('--size',(100*Number(r[key])/highest)+'%');
+        include('strong',Number(r[key]).toFixed(3)+unit,line);
+      });
+    }
+    const delta = Math.round((b.p95_completion_s-a.p95_completion_s)*1000);
+    result.textContent = labels[0]+' → '+labels[1]+'. Correct clicks went from '+a.correct+'/'+a.attempts+' to '+b.correct+'/'+b.attempts+'. Throughput rose to '+(b.correct_per_s/a.correct_per_s).toFixed(2)+'× the original rate. Completion p95 '+(delta<0?'fell':'rose')+' by '+Math.abs(delta)+' ms.';
+  }
+  menu.addEventListener('change',update);
+  panel.querySelector('label').hidden=false;
+  update();
 })();

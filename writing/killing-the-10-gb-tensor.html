@@ -13,16 +13,18 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://yashb98.github.io/writing/killing-the-10-gb-tensor.html">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;1,400&family=Hepta+Slab:wght@450;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../styles.css">
 </head>
 <body>
   <a class="skip" href="#article">Skip to article</a>
+  <nav class="mast frame" aria-label="Primary">
+  <a href="../index.html" class="brand"><img src="../assets/yash.jpg" alt="" width="40" height="40">Yash Bishnoi</a>
+  <div class="navwrap"><div class="navset"><a href="../index.html#inference">Inference</a><a href="../index.html#writing">Writing</a><a href="../research.html">Research</a><a href="../index.html#background">About</a><a href="#contact">Contact</a></div>
+  <a class="cv" href="../assets/Yash_Bishnoi_CV.pdf">CV (PDF) <span aria-hidden="true">↗</span></a></div>
+</nav>
   <header class="band hero">
     <div class="margin">
-      <p class="who"><a href="../index.html">Yash Bishnoi</a></p>
+      <a href="../index.html#writing">← Writing</a>
       <p class="where"><time datetime="2026-07-08">8 July 2026</time></p>
     </div>
     <div class="main">
@@ -31,7 +33,7 @@
   </header>
   <main id="article" tabindex="-1">
     <section class="band">
-      <div class="margin"><p><a href="../index.html#writing">All writing</a></p></div>
+      <div class="margin"><p class="caption">Engineering notes</p></div>
       <div class="main article">
 <p>The largest tensor in my Qwen3-0.6B training run is not a weight, not an activation checkpoint, not an optimizer state. It is the cross-entropy logit matrix, and it exists for roughly one kernel launch, purely to be reduced to a single scalar loss. This post is about measuring exactly how expensive that tensor is, deleting it, and proving the deletion changes nothing about training. The benchmark runs end to end on a free Kaggle T4, which is rather the point.</p>
 <h2>The tensor that shouldn't exist</h2>
@@ -62,11 +64,10 @@ Liger (fused)     3.15    3.16    3.17    3.20     3.25     3.36
       </div>
     </section>
   </main>
-  <footer class="band">
-    <div class="margin"><h2><a href="../index.html">Back to home</a></h2></div>
-    <div class="main">
-      <p class="closing">If you're hiring for LLM training, kernels or inference, <a href="mailto:bishnoiyash274@gmail.com">email me</a>.</p>
-    </div>
-  </footer>
+<footer class="frame contact" id="contact">
+ <a href="mailto:bishnoiyash274@gmail.com" class="address">bishnoiyash274@gmail.com</a> <button class="copy-email" type="button" hidden>Copy email</button><span class="copy-status" role="status"></span>
+ <nav class="footnav" aria-label="Contact links"><a href="../assets/Yash_Bishnoi_CV.pdf">CV (PDF)</a><a href="../call.html">Suggest a call time</a><a href="https://github.com/yashb98">GitHub ↗</a><a href="https://www.linkedin.com/in/yash-bishnoi/">LinkedIn ↗</a><a href="https://huggingface.co/bishnoiyash">Hugging Face ↗</a><a href="https://www.kaggle.com/yashbishnoi98">Kaggle ↗</a></nav>
+</footer>
+  <script src="../script.js" defer></script>
 </body>
 </html>

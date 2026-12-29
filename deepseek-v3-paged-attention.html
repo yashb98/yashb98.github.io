@@ -13,29 +13,60 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://yashb98.github.io/deepseek-v3-paged-attention.html">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;1,400&amp;family=Hepta+Slab:wght@450;600&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#benchmark-timeline">Skip to benchmark timeline</a>
-  <header class="band hero">
+  <nav class="mast frame" aria-label="Primary">
+  <a href="index.html" class="brand"><img src="assets/yash.jpg" alt="" width="40" height="40">Yash Bishnoi</a>
+  <div class="navwrap"><div class="navset"><a href="index.html#inference">Inference</a><a href="index.html#writing">Writing</a><a href="research.html">Research</a><a href="index.html#background">About</a><a href="#contact">Contact</a></div>
+  <a class="cv" href="assets/Yash_Bishnoi_CV.pdf">CV (PDF) <span aria-hidden="true">↗</span></a></div>
+</nav>
+<header class="band hero">
     <div class="margin">
-      <p class="who"><a href="index.html">Yash Bishnoi</a></p>
-      <p class="where">ML systems engineer, Glasgow</p>
+      <a href="index.html#work">← All work</a>
+      <p class="where">LLM Inference Engineer · Glasgow</p>
     </div>
     <div class="main">
       <h1>DeepSeek-V3 paged attention</h1>
       <p class="lede page-lede">I built a CUDA paged-attention kernel for DeepSeek-V3 prompt processing. I checked its attention output and log-sum-exp against an FP32 reference on GB10 before benchmarking it on B200.</p>
       <ul class="links">
-        <li><a href="index.html#sol-execbench">Back to selected work</a></li>
+        <li><a href="#benchmark-timeline">Run summaries</a></li>
         <li><a href="https://research.nvidia.com/benchmarks/sol-execbench/leaderboard/kernel/228/B200">B200 leaderboard</a></li>
         <li><a href="https://research.nvidia.com/benchmarks/sol-execbench/kernel/228">Benchmark task #228</a></li>
       </ul>
     </div>
   </header>
-  <main>
+  <main>    <section class="band" id="kernel-design">
+      <div class="margin"><h2>Inside the kernel</h2></div>
+      <div class="main article">
+        <p>In causal attention, later query positions can see more of the prompt. That gives some thread blocks a longer list of key and value pages to process. A block that starts late and has a long list can keep the kernel running after other blocks finish.</p>
+        <img class="kernel-map" src="assets/attention.svg" width="510" height="375" alt="Conceptual data path from KV cache pages to shared memory tiles and Tensor Core operations">
+        <p class="fine">A conceptual view of the data path. The layers show stages of computation, without implying a physical layout or tile size.</p>
+        <h3>Give longer prefixes lower block IDs</h3>
+        <p>I changed the mapping from CUDA block IDs to query tiles. The idea was to give the longest prefixes an earlier opportunity to run. CUDA does not guarantee block execution order, so I checked the change by benchmarking the whole kernel.</p>
+        <pre><code>// Simplified tile mapping for one sequence.
+// Each tile keeps its original causal boundary.
+int query_tile = tile_count - 1 - local_block;
+int query_start = query_tile * rows_per_tile;
+int prefix_end = min(query_start + rows_per_tile, prompt_length);</code></pre>
+        <p class="fine">Illustrative pseudocode for equal query and key lengths. It omits batching, edge masking and the address lookup for individual cache pages.</p>
+        <h3>Stage consecutive pages together</h3>
+        <p>The cache maps logical positions to physical pages. I used bulk Tensor Memory Accelerator transfers for consecutive pages to stage data in shared memory. The earlier version already used Blackwell Tensor Cores on longer prompts and prefetched page IDs.</p>
+        <h3>Check both outputs</h3>
+        <p>I compared attention output and log-sum-exp with an FP32 reference on GB10. The B200 timings below use the same 38-workload evaluation suite for both submissions. The newer build combined changes to scheduling and transfers, so the measured gain belongs to the whole build.</p>
+        <figure class="comparison">
+          <figcaption>B200 · Geometric mean latency · Lower is better</figcaption>
+          <h3>38 workloads, evaluation stack v1.1</h3>
+          <div><span>5 Dec</span><i style="--size:100%"></i><strong>71.701 µs</strong></div>
+          <div><span>9 Dec</span><i style="--size:96.36%"></i><strong>69.089 µs</strong></div>
+        </figure>
+        <p><strong>3.64% lower latency</strong> than the previous submission. The larger 28.32× figure uses NVIDIA’s scoring baseline as the comparison. These are kernel timings. End-to-end serving also includes scheduling, cache management and the rest of the model.</p>
+        <p class="fine">The public results contain aggregate timings. They cannot isolate memory bandwidth, occupancy or stalls for each shape. A per-kernel profile would be needed for that attribution.</p>
+      </div>
+    </section>
+
     <section class="band" id="benchmark-timeline">
       <div class="margin"><h2>Benchmark timeline</h2></div>
       <div class="main">
@@ -63,5 +94,9 @@
       </div>
     </section>
   </main>
+<footer class="frame contact" id="contact">
+ <a href="mailto:bishnoiyash274@gmail.com" class="address">bishnoiyash274@gmail.com</a> <button class="copy-email" type="button" hidden>Copy email</button><span class="copy-status" role="status"></span>
+ <nav class="footnav" aria-label="Contact links"><a href="assets/Yash_Bishnoi_CV.pdf">CV (PDF)</a><a href="call.html">Suggest a call time</a><a href="https://github.com/yashb98">GitHub ↗</a><a href="https://www.linkedin.com/in/yash-bishnoi/">LinkedIn ↗</a><a href="https://huggingface.co/bishnoiyash">Hugging Face ↗</a><a href="https://www.kaggle.com/yashbishnoi98">Kaggle ↗</a></nav>
+</footer>
 </body>
 </html>

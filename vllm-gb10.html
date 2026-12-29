@@ -13,30 +13,43 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://yashb98.github.io/vllm-gb10.html">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;1,400&amp;family=Hepta+Slab:wght@450;600&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#results">Skip to results</a>
-  <header class="band hero">
+  <nav class="mast frame" aria-label="Primary">
+  <a href="index.html" class="brand"><img src="assets/yash.jpg" alt="" width="40" height="40">Yash Bishnoi</a>
+  <div class="navwrap"><div class="navset"><a href="index.html#inference">Inference</a><a href="index.html#writing">Writing</a><a href="research.html">Research</a><a href="index.html#background">About</a><a href="#contact">Contact</a></div>
+  <a class="cv" href="assets/Yash_Bishnoi_CV.pdf">CV (PDF) <span aria-hidden="true">↗</span></a></div>
+</nav>
+<header class="band hero">
     <div class="margin">
-      <p class="who"><a href="index.html">Yash Bishnoi</a></p>
+      <a href="index.html#work">← All work</a>
       <p class="where">1 December 2026</p>
     </div>
     <div class="main">
       <h1>Serving Qwen3-VL on one GB10</h1>
       <p class="lede page-lede">How many correct clicks can a vision model produce per second? I used vLLM to serve Qwen3-VL-8B-Instruct, varied the settings and timed the responses on 32 ScreenSpot-v2 targets.</p>
-      <ul class="links"><li><a href="index.html#gb10-inference">Back to inference</a></li><li><a href="data/vllm-gb10.csv" download>Download CSV</a></li><li><a href="#method">Test method</a></li></ul>
+      <ul class="links"><li><a href="index.html#gb10-inference">Back to inference</a></li><li><a href="data/vllm-gb10.csv" download>Download CSV</a></li><li><a href="#reproduce">Timing kit</a></li><li><a href="#method">Test method</a></li></ul>
     </div>
   </header>
   <main id="results" tabindex="-1">
     <section class="band">
-      <div class="margin"><h2>One trade-off</h2></div>
+      <div class="margin"><h2>Throughput and latency</h2></div>
       <div class="main">
-        <p class="lede">With BF16 weights and an 896 px cap, four requests in flight delivered <strong>2.8× as many correct clicks per second</strong> as one. Each run got 52 of 64 right. The 95th-percentile completion time rose by 0.58 seconds.</p>
-        <figure class="comparison">
+        <p class="lede">With BF16 weights and an 896 px cap, four requests in flight delivered <strong>2.8× as many correct clicks per second</strong> as one. Each run got 52 of 64 right. The 95th-percentile completion time rose by 574 ms.</p>
+        <div id="compare-runs">
+          <label hidden>Compare two runs
+            <select aria-label="Compare two runs">
+              <option value="0">BF16 · 896 px · 1 vs 4 requests</option>
+              <option value="1">FP8 · 896 px · 1 vs 4 requests</option>
+              <option value="2">BF16 · 448 px · 1 vs 4 requests</option>
+              <option value="3">FP8 · 448 px · 1 vs 4 requests</option>
+              <option value="4">BF16 · 896 px · Prefix cache off vs on</option>
+            </select>
+          </label>
+          <script type="application/json">[{"checkpoint":"BF16","mode":"direct","long_edge_cap_px":"896","concurrency":"1","prefix_cache":"off","distinct_targets":"32","passes":"2","attempts":"64","model_calls":"64","correct":"52","serving_errors":"0","wall_s":"64.389650729","p95_first_content_s":"0.295285","p95_completion_s":"1.021352","correct_per_s":"0.807583","model_load_gib":"16.69"},{"checkpoint":"BF16","mode":"direct","long_edge_cap_px":"896","concurrency":"4","prefix_cache":"off","distinct_targets":"32","passes":"2","attempts":"64","model_calls":"64","correct":"52","serving_errors":"0","wall_s":"23.120311603","p95_first_content_s":"0.778023","p95_completion_s":"1.595467","correct_per_s":"2.249105","model_load_gib":"16.69"},{"checkpoint":"BF16","mode":"direct","long_edge_cap_px":"448","concurrency":"1","prefix_cache":"off","distinct_targets":"32","passes":"2","attempts":"64","model_calls":"64","correct":"14","serving_errors":"0","wall_s":"58.594749885","p95_first_content_s":"0.206486","p95_completion_s":"0.943681","correct_per_s":"0.238929","model_load_gib":"16.69"},{"checkpoint":"BF16","mode":"direct","long_edge_cap_px":"448","concurrency":"4","prefix_cache":"off","distinct_targets":"32","passes":"2","attempts":"64","model_calls":"64","correct":"13","serving_errors":"0","wall_s":"16.464317008","p95_first_content_s":"0.346680","p95_completion_s":"1.060591","correct_per_s":"0.789586","model_load_gib":"16.69"},{"checkpoint":"FP8","mode":"direct","long_edge_cap_px":"896","concurrency":"1","prefix_cache":"off","distinct_targets":"32","passes":"2","attempts":"64","model_calls":"64","correct":"50","serving_errors":"0","wall_s":"41.022164972","p95_first_content_s":"0.213323","p95_completion_s":"0.661028","correct_per_s":"1.218853","model_load_gib":"10.31"},{"checkpoint":"FP8","mode":"direct","long_edge_cap_px":"896","concurrency":"4","prefix_cache":"off","distinct_targets":"32","passes":"2","attempts":"64","model_calls":"64","correct":"51","serving_errors":"0","wall_s":"15.709605797","p95_first_content_s":"0.588516","p95_completion_s":"1.076135","correct_per_s":"3.246421","model_load_gib":"10.31"},{"checkpoint":"FP8","mode":"direct","long_edge_cap_px":"448","concurrency":"1","prefix_cache":"off","distinct_targets":"32","passes":"2","attempts":"64","model_calls":"64","correct":"14","serving_errors":"0","wall_s":"35.262118161","p95_first_content_s":"0.124364","p95_completion_s":"0.580621","correct_per_s":"0.397027","model_load_gib":"10.31"},{"checkpoint":"FP8","mode":"direct","long_edge_cap_px":"448","concurrency":"4","prefix_cache":"off","distinct_targets":"32","passes":"2","attempts":"64","model_calls":"64","correct":"16","serving_errors":"0","wall_s":"10.350678890","p95_first_content_s":"0.215170","p95_completion_s":"0.662010","correct_per_s":"1.545792","model_load_gib":"10.31"},{"checkpoint":"BF16","mode":"predicted_crop","long_edge_cap_px":"448","concurrency":"1","prefix_cache":"off","distinct_targets":"32","passes":"2","attempts":"64","model_calls":"128","correct":"50","serving_errors":"0","wall_s":"118.014234766","p95_first_content_s":"0.204724","p95_completion_s":"1.899335","correct_per_s":"0.423678","model_load_gib":"16.69"},{"checkpoint":"BF16","mode":"shared_prefix","long_edge_cap_px":"896","concurrency":"4","prefix_cache":"off","distinct_targets":"30","passes":"1","attempts":"30","model_calls":"30","correct":"19","serving_errors":"0","wall_s":"14.522270095","p95_first_content_s":"1.231946","p95_completion_s":"2.114774","correct_per_s":"1.308335","model_load_gib":"16.69"},{"checkpoint":"BF16","mode":"shared_prefix","long_edge_cap_px":"896","concurrency":"4","prefix_cache":"on","distinct_targets":"30","passes":"1","attempts":"30","model_calls":"30","correct":"19","serving_errors":"0","wall_s":"11.406800578","p95_first_content_s":"0.799694","p95_completion_s":"1.579497","correct_per_s":"1.665673","model_load_gib":"16.69"}]</script><figure class="comparison">
           <figcaption>BF16 · 896 px · 32 targets replayed twice</figcaption>
           <h3>Correct clicks per second</h3>
           <div><span>1 in flight</span><i style="--size:35.91%"></i><strong>0.808</strong></div>
@@ -44,8 +57,8 @@
           <h3>Completion time at the 95th percentile</h3>
           <div><span>1 in flight</span><i style="--size:64.01%"></i><strong>1.02 s</strong></div>
           <div><span>4 in flight</span><i style="--size:100%"></i><strong>1.60 s</strong></div>
-        </figure>
-        <p>For an interactive task, the extra wait can matter more than total throughput. For a queue of screenshots, the higher completion rate may be worth it. Both comparisons use the same targets.</p>
+        </figure><output aria-live="polite"></output></div>
+        <p>Each pair uses the same targets. The prefix test uses a different prompt and 30 targets, so compare it only with its matching run. Each metric has its own scale.</p>
       </div>
     </section>
     <section class="band">
@@ -75,7 +88,20 @@
         <p class="more"><a href="data/vllm-gb10.csv" download>All aggregate measurements (CSV)</a></p>
       </div>
     </section>
-    <section class="band" id="method">
+    <section class="band" id="reproduce">
+ <div class="margin"><h2>Verify the timings</h2></div>
+ <div class="main article">
+   <p>Check all 11 throughput calculations and both latency percentiles for each setting on a laptop. The verification uses Python 3.9 or later and the standard library.</p>
+   <div class="artifact"><div class="sources"><a href="evidence/vllm/vllm-gb10-kit.zip" download>Download verification kit ↓</a><a href="evidence/vllm/vllm-gb10-timings.csv" download>636 timing pairs ↓</a><a href="evidence/vllm/benchmark.py" download>Client source ↓</a><a href="evidence/vllm/fixture.json" download>Test fixture ↓</a><a href="evidence/vllm/check.py" download>Checker ↓</a></div></div>
+   <p>Unzip the kit and run these commands inside its folder.</p>
+   <pre><code>python3 check.py
+python3 benchmark.py
+python3 -m unittest -v test_benchmark.py</code></pre>
+   <p>The first command checks the recorded numbers. The second exercises the parser and scorer on six synthetic cases. The test suite checks edge cases, including the optional JPEG path when Pillow is installed.</p>
+   <p>The timing file pairs first-content and completion times by condition. It excludes images, prompts, predictions and case identifiers. The exact historical clicks cannot be rescored from these files. For a new run, the included client accepts a local workload and a configured model server. See the kit’s README for the setup and the differences from the original experiment.</p>
+ </div>
+</section>
+<section class="band" id="method">
       <div class="margin"><h2>Test method</h2></div>
       <div class="main article">
 <ul>
@@ -111,7 +137,7 @@ docker run --rm --gpus all --ipc=host -p 127.0.0.1:8000:8000 \
 <details class="method"><summary>Timing and limitations</summary>
 <p>The denominator for correct clicks per second is the sum of elapsed wall times of the timed passes. This accounts for workers operating concurrently. First-content time runs from request start to the first nonempty streamed text. Completion ends at stream completion. The crop measurement includes both calls and crop preparation, with first content measured on the first call. P95 uses the observation at rank <code>ceil(0.95 × n)</code> after sorting completed durations from shortest to longest.</p>
 <p>This small, fixed sample measures a single machine with a closed-loop client. Two passes over 32 targets do not constitute 64 independent quality examples. The prefix rows have only 30 observations each. Treat small accuracy differences and tail latency as descriptive. A larger held-out set and separate repeated runs would help establish how well the results generalise.</p>
-<p>The aggregate CSV supports checking counts, throughput and reported comparisons. It omits individual inputs, responses and traces, so it cannot independently reconstruct the exact sample, rerun the same prompts or recompute the percentiles. Those percentiles were checked against the recorded attempt durations before aggregation.</p>
+<p>The aggregate CSV supports checking counts, throughput and reported comparisons. The separate timing file lets you recompute the percentiles. It omits the inputs, outputs and case IDs, so it cannot reconstruct the prompts or independently check the original clicks.</p>
 </details>
 <details class="method"><summary>Check the arithmetic locally</summary>
 <p>Save the CSV and run this from the same folder with Python 3.9 or newer. It reads only the aggregate measurements and needs no model or GPU.</p>
@@ -138,5 +164,9 @@ PY
       </div>
     </section>
   </main>
+<footer class="frame contact" id="contact">
+ <a href="mailto:bishnoiyash274@gmail.com" class="address">bishnoiyash274@gmail.com</a> <button class="copy-email" type="button" hidden>Copy email</button><span class="copy-status" role="status"></span>
+ <nav class="footnav" aria-label="Contact links"><a href="assets/Yash_Bishnoi_CV.pdf">CV (PDF)</a><a href="call.html">Suggest a call time</a><a href="https://github.com/yashb98">GitHub ↗</a><a href="https://www.linkedin.com/in/yash-bishnoi/">LinkedIn ↗</a><a href="https://huggingface.co/bishnoiyash">Hugging Face ↗</a><a href="https://www.kaggle.com/yashbishnoi98">Kaggle ↗</a></nav>
+</footer>
 </body>
 </html>

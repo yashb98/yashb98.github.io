@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Training and interpretability, Yash Bishnoi</title>
+  <meta name="description" content="I study which changes improve a small language model and how steering affects what it says. Each study links to the evidence behind the result.">
+  <meta property="og:title" content="Training and interpretability, Yash Bishnoi">
+  <meta property="og:description" content="I study which changes improve a small language model and how steering affects what it says. Each study links to the evidence behind the result.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://yashb98.github.io/research.html">
+  <meta property="og:image" content="https://yashb98.github.io/assets/research.png">
+  <link rel="canonical" href="https://yashb98.github.io/research.html">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+ <a class="skip" href="#results">Skip to content</a>
+ <nav class="mast frame" aria-label="Primary">
+  <a href="index.html" class="brand"><img src="assets/yash.jpg" alt="" width="40" height="40">Yash Bishnoi</a>
+  <div class="navwrap"><div class="navset"><a href="index.html#inference">Inference</a><a href="index.html#writing">Writing</a><a href="research.html">Research</a><a href="index.html#background">About</a><a href="#contact">Contact</a></div>
+  <a class="cv" href="assets/Yash_Bishnoi_CV.pdf">CV (PDF) <span aria-hidden="true">↗</span></a></div>
+</nav>
+ <header class="hero band"><div class="margin"><p class="where"><a href="index.html#work">← All work</a></p></div><div class="main"><h1>Training and interpretability</h1><p class="lede page-lede">I study which changes improve a small language model and how steering affects what it says. Each study links to the evidence behind the result.</p></div></header>
+ <main><section class="band" id="results">
+      <div class="margin"><h2>Training research</h2></div>
+      <div class="main">
+        <p class="lede">Seven controlled changes to Qwen3-0.6B, each tested at matched compute across three seeds and scored on held-out text. A point to the right of zero means the model predicts that text better, in bits per byte. Filter the results, then open any row to see what happened. All of it ran on one NVIDIA GB10 box.</p>
+        <ul class="key">
+          <li><i class="fp-pt effect"></i>The 95% interval excludes zero. The direction of the change is clear in these runs.</li>
+          <li><i class="fp-pt null"></i>The 95% interval includes zero. The direction of the change is uncertain.</li>
+        </ul>
+        <div class="fp-tools" hidden>
+          <div class="seg" role="group" aria-label="Filter by outcome">
+            <button type="button" data-kind="all" aria-pressed="true">All</button>
+            <button type="button" data-kind="effect" aria-pressed="false">Excludes zero</button>
+            <button type="button" data-kind="null" aria-pressed="false">Includes zero</button>
+          </div>
+          <div class="seg" role="group" aria-label="Choose the text scored">
+            <button type="button" data-corpus="both" aria-pressed="true">Both texts</button>
+            <button type="button" data-corpus="english" aria-pressed="false">English</button>
+            <button type="button" data-corpus="code" aria-pressed="false">Python code</button>
+          </div>
+          <button class="seg-toggle" type="button" id="fp-seeds" aria-pressed="false">Show each seed</button>
+          <p class="filter-help">With both texts selected, a row appears if either text matches. Two experiments have different outcomes for English and code, so they appear in both filters.</p>
+          <p class="fp-count" aria-live="polite"></p>
+        </div>
+        <!-- results:start -->
+<div class="fp" style="--zero:11.11%">
+<div class="fp-head" aria-hidden="true">
+  <span class="fp-name"></span>
+  <span class="fp-axis cell-english"><b>English text</b><span class="fp-tick" style="left:11.11%">0</span><span class="fp-tick" style="left:33.33%">0.2</span><span class="fp-tick" style="left:55.56%">0.4</span><span class="fp-tick" style="left:77.78%">0.6</span><span class="fp-tick" style="left:100.00%">0.8</span></span>
+  <span class="fp-val cell-english"></span>
+  <span class="fp-axis cell-code"><b>Python code</b><span class="fp-tick" style="left:11.11%">0</span><span class="fp-tick" style="left:33.33%">0.2</span><span class="fp-tick" style="left:55.56%">0.4</span><span class="fp-tick" style="left:77.78%">0.6</span><span class="fp-tick" style="left:100.00%">0.8</span></span>
+  <span class="fp-val cell-code"></span>
+</div>
+<details class="fp-row" data-english="null" data-code="effect">
+  <summary>
+    <span class="fp-name">Swap the training data to dclm-edu<small>131M tokens</small></span>
+    <span class="fp-plot cell-english" role="img" aria-label="English: −0.010, 95% interval −0.026 to +0.006" title="English: −0.010, 95% interval −0.026 to +0.006"><i class="fp-ci null" style="left:8.27%;width:3.52%"></i><i class="fp-pt null" style="left:10.03%"></i><i class="fp-seed" style="left:10.47%"></i><i class="fp-seed" style="left:9.33%"></i><i class="fp-seed" style="left:10.30%"></i></span>
+    <span class="fp-val cell-english">−0.010</span>
+    <span class="fp-plot cell-code" role="img" aria-label="Code: +0.703, 95% interval +0.664 to +0.743" title="Code: +0.703, 95% interval +0.664 to +0.743"><i class="fp-ci effect" style="left:84.88%;width:8.78%"></i><i class="fp-pt effect" style="left:89.27%"></i><i class="fp-seed" style="left:90.28%"></i><i class="fp-seed" style="left:88.72%"></i><i class="fp-seed" style="left:88.82%"></i></span>
+    <span class="fp-val cell-code">+0.703</span>
+  </summary>
+  <div class="fp-note">
+    <p>The largest effect in the study came from changing the data alone. Code gained 0.70 bits per byte. Across three seeds, I detected no clear change in English.</p>
+    <p class="fp-source">English −0.010, interval −0.026 to +0.006, seeds −0.006, −0.016, −0.007.</p>
+    <p class="fp-source">Code +0.703, interval +0.664 to +0.743, seeds +0.713, +0.699, +0.699.</p>
+    <p class="fp-source"><a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-24_qwen3-0.6b_data-dclm-vs-fineweb/verdict.json">Results file</a></p>
+  </div>
+</details>
+<details class="fp-row" data-english="null" data-code="effect">
+  <summary>
+    <span class="fp-name">Blend the data 50/50<small>131M tokens</small></span>
+    <span class="fp-plot cell-english" role="img" aria-label="English: +0.016, 95% interval −0.001 to +0.033" title="English: +0.016, 95% interval −0.001 to +0.033"><i class="fp-ci null" style="left:11.06%;width:3.69%"></i><i class="fp-pt null" style="left:12.90%"></i><i class="fp-seed" style="left:13.03%"></i><i class="fp-seed" style="left:11.53%"></i><i class="fp-seed" style="left:14.13%"></i></span>
+    <span class="fp-val cell-english">+0.016</span>
+    <span class="fp-plot cell-code" role="img" aria-label="Code: +0.590, 95% interval +0.553 to +0.628" title="Code: +0.590, 95% interval +0.553 to +0.628"><i class="fp-ci effect" style="left:72.58%;width:8.27%"></i><i class="fp-pt effect" style="left:76.71%"></i><i class="fp-seed" style="left:76.63%"></i><i class="fp-seed" style="left:74.82%"></i><i class="fp-seed" style="left:78.69%"></i></span>
+    <span class="fp-val cell-code">+0.590</span>
+  </summary>
+  <div class="fp-note">
+    <p>The blend kept about 84% of the code gain. I detected no clear change in English across three seeds, so I took this mix into mid-training.</p>
+    <p class="fp-source">English +0.016, interval −0.001 to +0.033, seeds +0.017, +0.004, +0.027.</p>
+    <p class="fp-source">Code +0.590, interval +0.553 to +0.628, seeds +0.590, +0.573, +0.608.</p>
+    <p class="fp-source"><a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-26_qwen3-0.6b_data-mix-composition/verdict.json">Results file</a></p>
+  </div>
+</details>
+<details class="fp-row" data-english="effect" data-code="effect">
+  <summary>
+    <span class="fp-name">Replace AdamW with NorMuon<small>42M tokens, early training only</small></span>
+    <span class="fp-plot cell-english" role="img" aria-label="English: +0.474, 95% interval +0.443 to +0.505" title="English: +0.474, 95% interval +0.443 to +0.505"><i class="fp-ci effect" style="left:60.39%;width:6.85%"></i><i class="fp-pt effect" style="left:63.81%"></i><i class="fp-seed" style="left:61.68%"></i><i class="fp-seed" style="left:64.18%"></i><i class="fp-seed" style="left:65.59%"></i></span>
+    <span class="fp-val cell-english">+0.474</span>
+    <span class="fp-plot cell-code" role="img" aria-label="Code: +0.502, 95% interval +0.456 to +0.547" title="Code: +0.502, 95% interval +0.456 to +0.547"><i class="fp-ci effect" style="left:61.78%;width:10.13%"></i><i class="fp-pt effect" style="left:66.84%"></i><i class="fp-seed" style="left:68.40%"></i><i class="fp-seed" style="left:62.44%"></i><i class="fp-seed" style="left:69.68%"></i></span>
+    <span class="fp-val cell-code">+0.502</span>
+  </summary>
+  <div class="fp-note">
+    <p>This edge fades with budget. Across the token ladder the English gap falls from 0.474 to 0.072, and at the top rung the fitted edge sits inside the noise floor. Code keeps a resolved edge.</p>
+    <p class="fp-source">English +0.474, interval +0.443 to +0.505, seeds +0.455, +0.478, +0.490.</p>
+    <p class="fp-source">Code +0.502, interval +0.456 to +0.547, seeds +0.516, +0.462, +0.527.</p>
+    <p class="fp-source"><a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-16_qwen3_normuon-vs-adamw/results/verdict.json">Results file</a> and <a href="https://github.com/yashb98/BuildFromScratch/blob/a8ff1247471f6ddb2e85910561d2da632342fda8/README.md">Budget ladder</a></p>
+  </div>
+</details>
+<details class="fp-row" data-english="effect" data-code="effect">
+  <summary>
+    <span class="fp-name">Add three architecture modules<small>131M tokens</small></span>
+    <span class="fp-plot cell-english" role="img" aria-label="English: +0.118, 95% interval +0.100 to +0.135" title="English: +0.118, 95% interval +0.100 to +0.135"><i class="fp-ci effect" style="left:22.27%;width:3.88%"></i><i class="fp-pt effect" style="left:24.21%"></i><i class="fp-seed" style="left:24.81%"></i><i class="fp-seed" style="left:23.00%"></i><i class="fp-seed" style="left:24.82%"></i></span>
+    <span class="fp-val cell-english">+0.118</span>
+    <span class="fp-plot cell-code" role="img" aria-label="Code: +0.305, 95% interval +0.259 to +0.351" title="Code: +0.305, 95% interval +0.259 to +0.351"><i class="fp-ci effect" style="left:39.86%;width:10.26%"></i><i class="fp-pt effect" style="left:44.99%"></i><i class="fp-seed" style="left:43.90%"></i><i class="fp-seed" style="left:45.92%"></i><i class="fp-seed" style="left:45.14%"></i></span>
+    <span class="fp-val cell-code">+0.305</span>
+  </summary>
+  <div class="fp-note">
+    <p>Value residual, layernorm scaling and head gating. Each one is significant on its own when tested separately.</p>
+    <p class="fp-source">English +0.118, interval +0.100 to +0.135, seeds +0.123, +0.107, +0.123.</p>
+    <p class="fp-source">Code +0.305, interval +0.259 to +0.351, seeds +0.295, +0.313, +0.306.</p>
+    <p class="fp-source"><a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-18_qwen3-0.6b_imu1-deconfound-p1/verdict.json">Results file</a> and <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/results/arch_subdrill.json">Per-module results</a></p>
+  </div>
+</details>
+<details class="fp-row" data-english="effect" data-code="effect">
+  <summary>
+    <span class="fp-name">Anneal on the 50/50 mix<small>150M tokens</small></span>
+    <span class="fp-plot cell-english" role="img" aria-label="English: +0.016, 95% interval +0.014 to +0.017" title="English: +0.016, 95% interval +0.014 to +0.017"><i class="fp-ci effect" style="left:12.67%;width:0.38%"></i><i class="fp-pt effect" style="left:12.86%"></i><i class="fp-seed" style="left:12.92%"></i><i class="fp-seed" style="left:12.76%"></i><i class="fp-seed" style="left:12.90%"></i></span>
+    <span class="fp-val cell-english">+0.016</span>
+    <span class="fp-plot cell-code" role="img" aria-label="Code: +0.272, 95% interval +0.264 to +0.279" title="Code: +0.272, 95% interval +0.264 to +0.279"><i class="fp-ci effect" style="left:40.45%;width:1.68%"></i><i class="fp-pt effect" style="left:41.29%"></i><i class="fp-seed" style="left:41.29%"></i><i class="fp-seed" style="left:41.00%"></i><i class="fp-seed" style="left:41.58%"></i></span>
+    <span class="fp-val cell-code">+0.272</span>
+  </summary>
+  <div class="fp-note">
+    <p>The control took the same learning-rate cooldown on FineWeb-Edu alone, so the data carries this gain and the schedule does not. I expected no change on English; it moved slightly.</p>
+    <p class="fp-source">English +0.016, interval +0.014 to +0.017, seeds +0.016, +0.015, +0.016.</p>
+    <p class="fp-source">Code +0.272, interval +0.264 to +0.279, seeds +0.272, +0.269, +0.274.</p>
+    <p class="fp-source"><a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-30_qwen3-0.6b_midtrain-anneal/verdict.json">Results file</a></p>
+  </div>
+</details>
+<details class="fp-row" data-english="null" data-code="null">
+  <summary>
+    <span class="fp-name">Use a warmup-stable-decay schedule<small>131M tokens</small></span>
+    <span class="fp-plot cell-english" role="img" aria-label="English: +0.024, 95% interval −0.017 to +0.066" title="English: +0.024, 95% interval −0.017 to +0.066"><i class="fp-ci null" style="left:9.19%;width:9.27%"></i><i class="fp-pt null" style="left:13.83%"></i><i class="fp-seed" style="left:12.30%"></i><i class="fp-seed" style="left:14.47%"></i><i class="fp-seed" style="left:14.71%"></i></span>
+    <span class="fp-val cell-english">+0.024</span>
+    <span class="fp-plot cell-code" role="img" aria-label="Code: +0.036, 95% interval −0.065 to +0.137" title="Code: +0.036, 95% interval −0.065 to +0.137"><i class="fp-ci null" style="left:3.90%;width:22.46%"></i><i class="fp-pt null" style="left:15.13%"></i><i class="fp-seed" style="left:10.82%"></i><i class="fp-seed" style="left:17.42%"></i><i class="fp-seed" style="left:17.14%"></i></span>
+    <span class="fp-val cell-code">+0.036</span>
+  </summary>
+  <div class="fp-note">
+    <p>The interval crosses zero on both corpora, so the study claims nothing for this schedule.</p>
+    <p class="fp-source">English +0.024, interval −0.017 to +0.066, seeds +0.011, +0.030, +0.032.</p>
+    <p class="fp-source">Code +0.036, interval −0.065 to +0.137, seeds −0.003, +0.057, +0.054.</p>
+    <p class="fp-source"><a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-18_qwen3-0.6b_imu1-deconfound-p1/verdict.json">Results file</a></p>
+  </div>
+</details>
+<details class="fp-row" data-english="null" data-code="null">
+  <summary>
+    <span class="fp-name">Add z-loss<small>131M tokens</small></span>
+    <span class="fp-plot cell-english" role="img" aria-label="English: −0.003, 95% interval −0.018 to +0.011" title="English: −0.003, 95% interval −0.018 to +0.011"><i class="fp-ci null" style="left:9.16%;width:3.15%"></i><i class="fp-pt null" style="left:10.74%"></i><i class="fp-seed" style="left:10.60%"></i><i class="fp-seed" style="left:10.41%"></i><i class="fp-seed" style="left:11.19%"></i></span>
+    <span class="fp-val cell-english">−0.003</span>
+    <span class="fp-plot cell-code" role="img" aria-label="Code: −0.001, 95% interval −0.052 to +0.051" title="Code: −0.001, 95% interval −0.052 to +0.051"><i class="fp-ci null" style="left:5.31%;width:11.45%"></i><i class="fp-pt null" style="left:11.03%"></i><i class="fp-seed" style="left:8.99%"></i><i class="fp-seed" style="left:12.32%"></i><i class="fp-seed" style="left:11.79%"></i></span>
+    <span class="fp-val cell-code">−0.001</span>
+  </summary>
+  <div class="fp-note">
+    <p>No measurable effect on either corpus.</p>
+    <p class="fp-source">English −0.003, interval −0.018 to +0.011, seeds −0.005, −0.006, +0.001.</p>
+    <p class="fp-source">Code −0.001, interval −0.052 to +0.051, seeds −0.019, +0.011, +0.006.</p>
+    <p class="fp-source"><a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-18_qwen3-0.6b_imu1-deconfound-p1/verdict.json">Results file</a></p>
+  </div>
+</details>
+</div>
+<details class="fp-table">
+  <summary>Show these results as a table</summary>
+  <div class="fp-table-scroll">
+  <table>
+    <thead><tr><th scope="col">Change</th><th scope="col">Budget</th><th scope="col">English</th><th scope="col">95% interval</th><th scope="col">Code</th><th scope="col">95% interval</th><th scope="col">Source</th></tr></thead>
+    <tbody>
+<tr><th scope="row">Swap the training data to dclm-edu</th><td>131M tokens</td><td>−0.0097</td><td>−0.0255 to +0.0061</td><td>+0.7034</td><td>+0.6639 to +0.7430</td><td><a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-24_qwen3-0.6b_data-dclm-vs-fineweb/verdict.json">Results file</a></td></tr>
+<tr><th scope="row">Blend the data 50/50</th><td>131M tokens</td><td>+0.0161</td><td>−0.0005 to +0.0327</td><td>+0.5904</td><td>+0.5532 to +0.6277</td><td><a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-26_qwen3-0.6b_data-mix-composition/verdict.json">Results file</a></td></tr>
+<tr><th scope="row">Replace AdamW with NorMuon</th><td>42M tokens, early training only</td><td>+0.4743</td><td>+0.4435 to +0.5052</td><td>+0.5016</td><td>+0.4560 to +0.5471</td><td><a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-16_qwen3_normuon-vs-adamw/results/verdict.json">Results file</a></td></tr>
+<tr><th scope="row">Add three architecture modules</th><td>131M tokens</td><td>+0.1179</td><td>+0.1005 to +0.1354</td><td>+0.3049</td><td>+0.2588 to +0.3511</td><td><a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-18_qwen3-0.6b_imu1-deconfound-p1/verdict.json">Results file</a></td></tr>
+<tr><th scope="row">Anneal on the 50/50 mix</th><td>150M tokens</td><td>+0.0157</td><td>+0.0140 to +0.0174</td><td>+0.2716</td><td>+0.2641 to +0.2792</td><td><a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-30_qwen3-0.6b_midtrain-anneal/verdict.json">Results file</a></td></tr>
+<tr><th scope="row">Use a warmup-stable-decay schedule</th><td>131M tokens</td><td>+0.0245</td><td>−0.0173 to +0.0662</td><td>+0.0361</td><td>−0.0649 to +0.1372</td><td><a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-18_qwen3-0.6b_imu1-deconfound-p1/verdict.json">Results file</a></td></tr>
+<tr><th scope="row">Add z-loss</th><td>131M tokens</td><td>−0.0034</td><td>−0.0175 to +0.0108</td><td>−0.0007</td><td>−0.0522 to +0.0508</td><td><a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-18_qwen3-0.6b_imu1-deconfound-p1/verdict.json">Results file</a></td></tr>
+    </tbody>
+  </table>
+  </div>
+</details>
+<!-- results:end -->
+
+        <div class="offaxis">
+          <article>
+            <h3>The win that wasn't</h3>
+            <p>Response-masked fine-tuning looked like a 0.68 perplexity win with a very tight interval. The two arms had been scored on different tokens. On one fixed held-out set the gap fell to 0.009, and a full-sequence check flipped its sign.</p>
+            <p><a href="writing/the-win-that-was-not.html">Read how it collapsed</a></p>
+          </article>
+          <article>
+            <h3>A null called in advance</h3>
+            <p>I pre-registered that GRPO wouldn't help at this size, because the base model solves about 1% of maths problems. After 300 steps it scored 1.0% on GSM8K against 1.12% for the fine-tuned floor, and it didn't beat a random-reward control. This run used a single seed, as registered.</p>
+            <p><a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/results/grpo_null.json">See the null result</a></p>
+          </article>
+        </div>
+        <p class="more"><a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/research/papers/qwen3-0.6b-study/qwen3-0.6b-study.pdf">Read the full study</a> or <a href="https://github.com/yashb98/BuildFromScratch">browse the code</a>. The repo also holds a SmolLM2-135M build that is bit-exact on CPU, and records how far it drifts on GPU.</p>
+        <figure class="parity">
+          <figcaption>One parity check on Qwen3-0.6B</figcaption>
+          <dl>
+            <div><dt>Prompt</dt><dd>The capital of France is</dd></div>
+            <div><dt>Official weights say</dt><dd>Paris</dd></div>
+            <div><dt>My single-file build says</dt><dd>Paris</dd></div>
+            <div class="zero"><dt>Largest logit difference</dt><dd>0.0</dd></div>
+          </dl>
+          <p>In FP32 on CPU, for this one prompt. <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/results/parity.json">See the result</a></p>
+        </figure>
+      </div>
+    </section>
+
+    <section class="band" id="interpretability">
+      <div class="margin"><h2>SAE research</h2></div>
+      <div class="main prose">
+        <h3>Reproducing a paper turned into co-authoring its revision</h3>
+        <p>I reproduced the central result of Evan Duan's paper on steering side effects in sparse autoencoders. On GPT-2-small, decoder crowding predicted downstream collateral at a Spearman of 0.482 [0.381, 0.571], against the published 0.466. My first notebook scored 0.548 before I removed contexts ending in padding.</p>
+        <p>The paper hadn't controlled its collateral labels for firing frequency, so I ran that control across all four of its model and SAE settings. I’m co-authoring a revision with Evan Duan.</p>
+        <p>We also checked whether steering preserved factual answers. Across 7,296 held-out outputs, neither GPT-2-small nor Gemma-2-2B showed a factual-preservation advantage under our joint criterion. This exploratory test measures a different outcome from the original activation study.</p>
+        <ul class="links">
+          <li><a href="https://huggingface.co/blog/bishnoiyash/decoder-crowding-predicts-sae-steering-side-effect">Read the write-up</a></li>
+          <li><a href="https://www.kaggle.com/code/yashbishnoi98/sae-steering-side-effects-reproduced">Run the notebook</a></li>
+          <li><a href="https://github.com/yashb98/sae-steering-collateral-residualization">See the code and results</a></li>
+          <li><a href="https://arxiv.org/abs/2606.08365">Read the original paper</a></li>
+        </ul>
+      </div>
+    </section>
+
+    </main><footer class="frame contact" id="contact">
+ <a href="mailto:bishnoiyash274@gmail.com" class="address">bishnoiyash274@gmail.com</a> <button class="copy-email" type="button" hidden>Copy email</button><span class="copy-status" role="status"></span>
+ <nav class="footnav" aria-label="Contact links"><a href="assets/Yash_Bishnoi_CV.pdf">CV (PDF)</a><a href="call.html">Suggest a call time</a><a href="https://github.com/yashb98">GitHub ↗</a><a href="https://www.linkedin.com/in/yash-bishnoi/">LinkedIn ↗</a><a href="https://huggingface.co/bishnoiyash">Hugging Face ↗</a><a href="https://www.kaggle.com/yashbishnoi98">Kaggle ↗</a></nav>
+</footer></body></html>

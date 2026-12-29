@@ -13,26 +13,29 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://yashb98.github.io/contributions.html">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;1,400&family=Hepta+Slab:wght@450;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#sglang">Skip to contributions</a>
 
-  <header class="band hero">
+  <nav class="mast frame" aria-label="Primary">
+  <a href="index.html" class="brand"><img src="assets/yash.jpg" alt="" width="40" height="40">Yash Bishnoi</a>
+  <div class="navwrap"><div class="navset"><a href="index.html#inference">Inference</a><a href="index.html#writing">Writing</a><a href="research.html">Research</a><a href="index.html#background">About</a><a href="#contact">Contact</a></div>
+  <a class="cv" href="assets/Yash_Bishnoi_CV.pdf">CV (PDF) <span aria-hidden="true">↗</span></a></div>
+</nav>
+<header class="band hero">
     <div class="margin">
-      <p class="who"><a href="index.html">Yash Bishnoi</a></p>
-      <p class="where">ML systems engineer, Glasgow</p>
+      <a href="index.html#work">← All work</a>
+      <p class="where">LLM Inference Engineer · Glasgow</p>
     </div>
     <div class="main">
-      <h1>My open source contributions.</h1>
-      <p class="lede page-lede">My fixes span GPU kernels, CPU compiler behaviour, numerical correctness and model tooling. I reproduce the failure, find the cause and send the fix. The sections below separate upstream work, development-fork merges, reviews and tests. I last checked the open PRs and drafts on <time datetime="2026-12-29">29 December 2026</time>.</p>
+      <h1>Open-source contributions</h1>
+      <p class="lede page-lede">I work on SGLang’s CUDA graph updates, multi-GPU correctness and GPU performance. The log separates upstream merges from development-fork work, reviews and tests. I last checked the open PRs and drafts on <time datetime="2026-12-29">29 December 2026</time>.</p>
       <ul class="links">
         <li><a href="#sglang">SGLang work</a></li>
         <li><a href="#landed">Landed</a></li>
-        <li><a href="#pytorch-dict-views">PyTorch compiler fixes</a></li>
+        <li><a href="writing/torchdynamo.html">Four TorchDynamo changes</a></li>
         <li><a href="#onnx-matmul">ONNX docs and tests</a></li>
         <li><a href="#review">Open pull requests</a></li>
         <li><a href="#drafts">Drafts</a></li>
@@ -48,7 +51,7 @@
       <div class="main">
         <dl class="builds">
           <div id="sglang-live-update">
-            <dt><a href="https://github.com/sgl-project/sglang/pull/57046">SGLang CUDA graph live updates</a></dt>
+            <dt><a href="writing/allocation-counter.html">SGLang CUDA graph live updates</a><br><small><a href="https://github.com/sgl-project/sglang/pull/57046">Upstream draft #57046</a></small></dt>
             <dd>
               <p id="sglang-allocation-count">During capture, SGLang checks for temporary CUDA allocations before and after each batch of operator calls. It was flattening and sorting a full memory report twice to read a single counter. I read the counter directly from PyTorch’s nested statistics and added a regression test for missing statistics. <a href="https://github.com/Shunkangz/sglang/pull/15">Allocation counter #15</a></p>
               <p>With ten live CUDA graphs and ten input shapes on one GB10, the median time for <strong>100 operator updates fell from 35.94 to 9.09 seconds (74.7%)</strong> across ten paired runs. I timed preparation through synchronised commit. I measured replay correctness and undo separately. Both versions detected a temporary allocation on call 33, and replay matched after a clean retry. In local testing, 125 CPU tests and 117 GB10 tests passed. These timings cover graph updates only.</p>
@@ -438,12 +441,9 @@
       </div>
     </section>
   </main>
-
-  <footer class="band">
-    <div class="margin"><h2><a href="index.html">Back to home</a></h2></div>
-    <div class="main">
-      <p class="closing">If you have a GB10 bug that needs a reproduction, <a href="mailto:bishnoiyash274@gmail.com">email me</a>.</p>
-    </div>
-  </footer>
+<footer class="frame contact" id="contact">
+ <a href="mailto:bishnoiyash274@gmail.com" class="address">bishnoiyash274@gmail.com</a> <button class="copy-email" type="button" hidden>Copy email</button><span class="copy-status" role="status"></span>
+ <nav class="footnav" aria-label="Contact links"><a href="assets/Yash_Bishnoi_CV.pdf">CV (PDF)</a><a href="call.html">Suggest a call time</a><a href="https://github.com/yashb98">GitHub ↗</a><a href="https://www.linkedin.com/in/yash-bishnoi/">LinkedIn ↗</a><a href="https://huggingface.co/bishnoiyash">Hugging Face ↗</a><a href="https://www.kaggle.com/yashbishnoi98">Kaggle ↗</a></nav>
+</footer>
 </body>
 </html>

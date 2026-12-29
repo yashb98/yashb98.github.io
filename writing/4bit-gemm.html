@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Which 4-bit kernel should a GB10 run?, Yash Bishnoi</title>
+  <meta name="description" content="On one GB10, a matrix multiplication that took 350.9 microseconds finished in 188.5 after I changed a dispatch rule.">
+  <meta property="og:title" content="Which 4-bit kernel should a GB10 run?">
+  <meta property="og:description" content="On one GB10, a matrix multiplication that took 350.9 microseconds finished in 188.5 after I changed a dispatch rule.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://yashb98.github.io/writing/4bit-gemm.html">
+  <meta property="og:image" content="https://yashb98.github.io/assets/4bit-gemm.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://yashb98.github.io/writing/4bit-gemm.html">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <a class="skip" href="#article">Skip to article</a>
+  <nav class="mast frame" aria-label="Primary">
+  <a href="../index.html" class="brand"><img src="../assets/yash.jpg" alt="" width="40" height="40">Yash Bishnoi</a>
+  <div class="navwrap"><div class="navset"><a href="../index.html#inference">Inference</a><a href="../index.html#writing">Writing</a><a href="../research.html">Research</a><a href="../index.html#background">About</a><a href="#contact">Contact</a></div>
+  <a class="cv" href="../assets/Yash_Bishnoi_CV.pdf">CV (PDF) <span aria-hidden="true">↗</span></a></div>
+</nav>
+  <header class="band hero">
+    <div class="margin">
+      <a href="../index.html#writing">← Writing</a>
+      <p class="where"><time datetime="2026-12-29">29 December 2026</time></p>
+    </div>
+    <div class="main">
+      <h1>Which 4-bit kernel should a GB10 run?</h1>
+    </div>
+  </header>
+  <main id="article" tabindex="-1">
+    <section class="band">
+      <div class="margin"><p class="caption">Engineering notes</p></div>
+      <div class="main article">
+<p>On one GB10, a matrix multiplication that took 350.9 microseconds finished in 188.5 after I changed a dispatch rule. Both kernels already existed in bitsandbytes. The interesting part was deciding which shapes should switch.</p>
+<h2>Two decisions before the first multiply</h2>
+<p>A 4-bit linear layer stores its weights in a compact format. Multiplying by those weights requires converting the numbers into a form the GPU can use. The best way to do that depends on the shape of the work.</p>
+<p>I use three letters from the code. <strong>M</strong> counts input rows, <strong>K</strong> counts numbers in each row and <strong>N</strong> counts output features. An input with shape <code>M × K</code> produces an output with shape <code>M × N</code>. A short batch can have just four rows and still produce thousands of numbers per row.</p>
+<p>The library makes two decisions.</p>
+<ol>
+<li><strong>In Python</strong>, should it unpack the weights and call PyTorch’s <code>linear</code>, or use a custom CUDA kernel that handles 4-bit weights directly?</li>
+<li><strong>Inside the custom path</strong>, which implementation should run? One uses groups of GPU threads doing arithmetic together (SIMT). Another processes blocks of the matrix using matrix multiply-accumulate instructions (MMA).</li>
+</ol>
+<p>I changed those decisions in two separate pull requests. The 350.9 to 188.5 microsecond result comes from the second one.</p>
+<h2>First, decide when to keep the custom kernel</h2>
+<p>The GB10 in my DGX Spark reports compute capability 12.1, written <code>sm121</code> in the code. The Python dispatcher had been giving it fallback rules calibrated for a different GPU family, <code>sm89</code>. On the GB10’s shared LPDDR5X memory, unpacking a whole weight matrix and then reading it for a separate linear operation remained expensive over a wider range of input sizes.</p>
+<p>The code estimates how many blocks of work it has. An SM is a processing unit on the GPU. Enough blocks to give each SM at least one is called a wave. I added this branch to <a href="https://github.com/bitsandbytes-foundation/bitsandbytes/blob/0b3a226a25cc9817f1b41205679cdf27e11379b9/bitsandbytes/backends/cuda/ops.py#L761-L770">the Python dispatcher</a>.</p>
+<pre><code class="language-python">if is_sm121:
+    if n_blocks &gt;= num_sms:
+        return M &lt;= 256
+</code></pre>
+<p>Why stop at 256? At 384 rows the custom path still won on 10 of 14 shapes across five sessions. But for the 3072 by 3072 case, its speed relative to the alternative was only 0.86× to 0.94×. A blanket extension would have picked a slower path there.</p>
+<p>I also dropped a broader rule for less than one wave. At N = 2560 the answer depended too much on K and M. I left those shapes on the existing shared rules.</p>
+<p>Comparing old and new decisions across 60,720 combinations of architecture, data type and shape produced 216 changes. Every change selected the custom path on <code>sm121</code>, at M between 48 and 256. That checks the scope of <a href="https://github.com/bitsandbytes-foundation/bitsandbytes/pull/2030">PR #2030</a> on the enumerated inputs. I timed synthetic sequences of projection shapes on a machine with another job resident. This limits what the timings can tell me about model latency.</p>
+<h2>Then, decide how to handle four or six rows</h2>
+<p>The second decision happens in <a href="https://github.com/bitsandbytes-foundation/bitsandbytes/blob/d2d08f6d676758ffcba9abcb7e8ef42ed2d88370/csrc/gemm_4bit.cu#L87-L99">the CUDA dispatcher</a>. With very few rows and a wide output, the SIMT path can use memory bandwidth more efficiently. The existing rule already covered <code>sm120</code>. My GB10 had the required 48 SMs but failed the minor-version check.</p>
+<p>I extended <code>wide_n_simt</code> to include <code>sm121</code> only when all three conditions hold.</p>
+<ul>
+<li>The GPU has at least 48 SMs.</li>
+<li>The input has at most six rows.</li>
+<li>The candidate MMA grid has at least as many blocks as SMs.</li>
+</ul>
+<p>One tempting shortcut was to extend a different rule for fast graphics memory. That would also have changed four-row cases with less than a wave of work. I had no measurements to justify that extension.</p>
+<h2>The eight cases I timed</h2>
+<figure class="flow"><figcaption>One BF16 shape · M = 4, N = K = 8192 · lower is better</figcaption><div class="measure"><span>Before</span><i aria-hidden="true" class="mini-bar" style="--w:100%"></i><strong>350.9 µs</strong></div><div class="measure"><span>After</span><i aria-hidden="true" class="mini-bar" style="--w:53.72%"></i><strong>188.5 µs</strong></div></figure>
+
+<p>I built both versions for the same GB10. Each entry shows median kernel time in microseconds after eight warm-ups and 25 timed repetitions. “Speedup” divides the original time by the changed time.</p>
+<table>
+<thead>
+<tr>
+<th>Input type</th>
+<th style="text-align: right;">M</th>
+<th style="text-align: right;">N</th>
+<th style="text-align: right;">K</th>
+<th style="text-align: right;">Before (µs)</th>
+<th style="text-align: right;">After (µs)</th>
+<th style="text-align: right;">Speedup</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BF16</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4096</td>
+<td style="text-align: right;">4096</td>
+<td style="text-align: right;">83.6</td>
+<td style="text-align: right;">60.5</td>
+<td style="text-align: right;">1.38×</td>
+</tr>
+<tr>
+<td>BF16</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">4096</td>
+<td style="text-align: right;">4096</td>
+<td style="text-align: right;">90.6</td>
+<td style="text-align: right;">80.1</td>
+<td style="text-align: right;">1.13×</td>
+</tr>
+<tr>
+<td>BF16</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">8192</td>
+<td style="text-align: right;">8192</td>
+<td style="text-align: right;">350.9</td>
+<td style="text-align: right;">188.5</td>
+<td style="text-align: right;">1.86×</td>
+</tr>
+<tr>
+<td>BF16</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">8192</td>
+<td style="text-align: right;">8192</td>
+<td style="text-align: right;">347.4</td>
+<td style="text-align: right;">268.0</td>
+<td style="text-align: right;">1.30×</td>
+</tr>
+<tr>
+<td>FP16</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">14336</td>
+<td style="text-align: right;">4096</td>
+<td style="text-align: right;">249.4</td>
+<td style="text-align: right;">167.4</td>
+<td style="text-align: right;">1.49×</td>
+</tr>
+<tr>
+<td>FP16</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">5120</td>
+<td style="text-align: right;">13824</td>
+<td style="text-align: right;">299.7</td>
+<td style="text-align: right;">290.0</td>
+<td style="text-align: right;">1.03×</td>
+</tr>
+<tr>
+<td>BF16</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">8960</td>
+<td style="text-align: right;">1536</td>
+<td style="text-align: right;">66.5</td>
+<td style="text-align: right;">55.3</td>
+<td style="text-align: right;">1.20×</td>
+</tr>
+<tr>
+<td>FP16</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">6144</td>
+<td style="text-align: right;">4096</td>
+<td style="text-align: right;">95.4</td>
+<td style="text-align: right;">81.3</td>
+<td style="text-align: right;">1.17×</td>
+</tr>
+</tbody>
+</table>
+<p>The two 8192 by 8192 rows show why the shape belongs next to the speedup. Adding just two rows reduced the observed advantage from 1.86× to 1.30×.</p>
+<h2>The result I left out of the speedup claim</h2>
+<p>I timed five controls that should have kept their original kernel. One looked surprisingly good. At M = 64, N = K = 8192 in FP16, the time fell from 447.1 to 378.5 microseconds. Both builds selected the same MMA path.</p>
+<p>I repeated that comparison three times per version. The original took 430.1–432.1 microseconds and the changed build took 440.8–442.9. The apparent win reversed. I left it out of the claim. That variation also makes me cautious about the smallest measured gain of 1.03×.</p>
+<p>The functional and autograd checks had identical outcomes across builds, including one existing distributed checkpoint test failure. Six small cases at N = K = 2048 still chose SIMT through a different rule even though MMA measured faster. The eight results above cover only the rerouted cases I timed on one machine. I did not measure an end-to-end model speedup.</p>
+<p>The <a href="https://github.com/bitsandbytes-foundation/bitsandbytes/commit/0b3a226a25cc9817f1b41205679cdf27e11379b9">Python change</a> and <a href="https://github.com/bitsandbytes-foundation/bitsandbytes/commit/d2d08f6d676758ffcba9abcb7e8ef42ed2d88370">CUDA change</a> both landed upstream. <a href="https://github.com/bitsandbytes-foundation/bitsandbytes/pull/2039">PR #2039</a> has the hardware measurements, controls and dispatch checks.</p>
+      </div>
+    </section>
+  </main>
+<footer class="frame contact" id="contact">
+ <a href="mailto:bishnoiyash274@gmail.com" class="address">bishnoiyash274@gmail.com</a> <button class="copy-email" type="button" hidden>Copy email</button><span class="copy-status" role="status"></span>
+ <nav class="footnav" aria-label="Contact links"><a href="../assets/Yash_Bishnoi_CV.pdf">CV (PDF)</a><a href="../call.html">Suggest a call time</a><a href="https://github.com/yashb98">GitHub ↗</a><a href="https://www.linkedin.com/in/yash-bishnoi/">LinkedIn ↗</a><a href="https://huggingface.co/bishnoiyash">Hugging Face ↗</a><a href="https://www.kaggle.com/yashbishnoi98">Kaggle ↗</a></nav>
+</footer>
+  <script src="../script.js" defer></script>
+</body>
+</html>
