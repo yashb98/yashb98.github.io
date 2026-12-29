@@ -19,6 +19,18 @@ The in-loop evaluation (training-loop perplexity, not suite-stamped) showed SFT 
 
 But the comparison is confounded. Each arm reused its own training mask at evaluation time, so the SFT arm was scored on response tokens only while the control was scored on all tokens. Perplexities computed over different token sets are not comparable numbers; they are averages over different distributions. The in-loop verdict flagged this itself and capped the result to directional, advisory-only, pending re-scoring under a shared protocol. That cap is not a courtesy; in my evidence gates, no win call may rest on in-loop numbers at all.
 
+## A four-token example
+
+Imagine the prompt takes two tokens and the answer takes two. In the first comparison one score used just the two answer tokens. The other score also included both prompt tokens. If the prompt is harder to predict, the second score can look worse even when the models predict both answer tokens equally well.
+
+```text
+                   Prompt      Answer
+Token position      1   2       3   4
+Original SFT        ·   ·       ✓   ✓
+Original control    ✓   ✓       ✓   ✓
+Corrected, both     ·   ·       ✓   ✓
+```
+
 ## The corrected protocol
 
 The verdict of record re-scores all seven checkpoints (base plus three seeds per arm) on one fixed held-out response-masked reasoning set: 66 held-out OpenR1-Math documents comprising 228,529 response tokens, produced by a seeded document-level split with 13-gram deduplication against the training set.

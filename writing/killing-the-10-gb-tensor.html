@@ -9,6 +9,8 @@
   <meta property="og:description" content="My 596M-parameter model&#x27;s single biggest training tensor was a 9.96 GB fp32 logit matrix that exists only to be reduced to one scalar. On a free Kaggle T4, fused cross-entropy deletes it: the naive path OOMs past 4,096 tokens while Liger holds flat at ~3.2 GB out to 32,768, agreeing with the fp32 reference to ~1e-6 on the loss and ~2e-7 on the gradients.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://yashb98.github.io/writing/killing-the-10-gb-tensor.html">
+  <meta property="og:image" content="https://yashb98.github.io/assets/killing-the-10-gb-tensor.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://yashb98.github.io/writing/killing-the-10-gb-tensor.html">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,6 +19,7 @@
   <link rel="stylesheet" href="../styles.css">
 </head>
 <body>
+  <a class="skip" href="#article">Skip to article</a>
   <header class="band hero">
     <div class="margin">
       <p class="who"><a href="../index.html">Yash Bishnoi</a></p>
@@ -26,7 +29,7 @@
       <h1>Killing the 10 GB Tensor</h1>
     </div>
   </header>
-  <main>
+  <main id="article" tabindex="-1">
     <section class="band">
       <div class="margin"><p><a href="../index.html#writing">All writing</a></p></div>
       <div class="main article">
@@ -55,7 +58,7 @@ Liger (fused)     3.15    3.16    3.17    3.20     3.25     3.36
 <h2>What's next</h2>
 <p>CCE, the A100 state of the art, shrinks the logit term to roughly a megabyte. It installs and imports on Kaggle but cannot run there: its kernel requests 96 KB of shared memory per block against Turing's 64 KB cap. It needs Ampere or newer, which makes it the on-box GB10 follow-up, along with a kernel-level roofline for real throughput and a pretraining-scale, seeded A/B for CCE's 2⁻¹² gradient filter (its published no-regression evidence is fine-tuning-only). The workflow is the takeaway I care about: verify cheaply on a free GPU (correctness gate, transferable memory arithmetic, honest caveats) before spending on-box hours.</p>
 <hr />
-<p><em>The notebook runs end to end on a free Kaggle T4. Run it yourself: <a href="https://www.kaggle.com/code/yashbishnoi98/killing-the-10-gb-logit-tensor">the notebook on Kaggle</a>. The chunked-CE trainer code and the 2026-06-08 crash post-mortem live in <a href="https://github.com/yashb98/BuildFromScratch">BuildFromScratch</a>. References: Cut Cross-Entropy, <a href="https://arxiv.org/abs/2411.09009">arXiv 2411.09009</a> (ICLR 2025, <a href="https://github.com/apple/ml-cross-entropy">code</a>); Liger Kernel, <a href="https://arxiv.org/abs/2410.10989">arXiv 2410.10989</a> (<a href="https://github.com/linkedin/Liger-Kernel">code</a>).</em></p>
+<p><em>The notebook runs end to end on a free Kaggle T4. Run it yourself: <a href="https://www.kaggle.com/code/yashbishnoi98/killing-the-10-gb-logit-tensor">the notebook on Kaggle</a>. The <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/builds/2026-06-08_reproduce-faithful_qwen3-0.6b/train_qwen3.py#L81-L106">trainer implementation</a> and <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/builds/2026-06-08_reproduce-faithful_qwen3-0.6b/README.md#L28-L32">memory notes from the 8 June build</a> document the fix. References: Cut Cross-Entropy, <a href="https://arxiv.org/abs/2411.09009">arXiv 2411.09009</a> (ICLR 2025, <a href="https://github.com/apple/ml-cross-entropy">code</a>); Liger Kernel, <a href="https://arxiv.org/abs/2410.10989">arXiv 2410.10989</a> (<a href="https://github.com/linkedin/Liger-Kernel">code</a>).</em></p>
       </div>
     </section>
   </main>

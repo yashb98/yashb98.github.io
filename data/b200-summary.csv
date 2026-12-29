@@ -1,0 +1,3 @@
+date,submission,gpu,task,stack,passed,total,sol,geomean_us,speedup_over_scoring_baseline
+2026-12-09,115080,B200,228,v1.1,38,38,0.953071,69.089,28.32
+2026-12-05,112239,B200,228,v1.1,38,38,0.949074,71.701,27.29

@@ -48,3 +48,12 @@ The model README cited verify.json as evidence for the 596,049,920-parameter cou
 None of these was caught by re-reading prose, and I re-read the prose plenty. Item 5 is a disclosure rather than a catch. The other six came from an implausible scored verdict, a fixed held-out set required before any win call, or a claim-to-file audit that opens every cited artifact.
 
 That is the case for gates and pre-registration in one sentence: the author is the least trustworthy reviewer of a result they want. My in-loop SFT "win" had a beautiful confidence interval. The mix-run failure looked like a boring bad arm until the implausible score gave it away. The RFT "zero" read fine for days. What kept each of these out of the record was not vigilance but structure: checks specified in advance, applied identically to results I liked and results I didn't. The same gates validate the positive claims in the paper, which is exactly why the failure catalogue is published next to them.
+
+## Checks I would reuse
+
+- Inspect decoded samples before spending compute on the whole dataset.
+- Score both arms on exactly the same held-out examples and tokens.
+- Compare the logged metric with an independent calculation from the saved output.
+- Check every summary claim against the linked file and the decision rule agreed before training.
+
+[Explore the seven training comparisons](../index.html#results) · [See the evaluation-mask example](the-win-that-was-not.html)

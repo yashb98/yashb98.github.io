@@ -508,3 +508,40 @@ footer.band .main { padding-bottom: 96px; }
   .fix-stats { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .fix-tabs button { flex: 1 1 45%; }
 }
+
+/* Availability, chart help and measured serving results */
+.availability, .filter-help, .fine { color: var(--ink-soft); font-size: 0.9375rem; max-width: 72ch; }
+.availability { margin-top: 14px; }
+.filter-help { flex-basis: 100%; }
+.prior { margin-top: 10px; }
+.prior summary, .method summary { color: var(--blue-text); cursor: pointer; font-weight: 600; }
+.copy-email { font: 600 1rem var(--body); color: var(--blue-text); text-decoration: underline; padding: 6px 0; border: 0; cursor: pointer; background: transparent; }
+.copy-status { margin-left: 10px; }
+.comparison { margin: 22px 0; max-width: 42rem; padding: 20px 0; border-block: 1px solid var(--rule); }
+.comparison figcaption { color: var(--ink-soft); font-size: .95rem; }
+.comparison h3 { font: 600 1.05rem var(--body); margin: 20px 0 6px; }
+.comparison div { display: grid; grid-template-columns: 5.5em 1fr 4em; align-items: center; font-variant-numeric: tabular-nums; }
+.comparison i { display: block; width: var(--size); height: .65rem; background: var(--blue); }
+.comparison div + div i { background: var(--ink); }
+.comparison strong { text-align: right; }
+.bench-table { overflow: auto; margin: 20px 0 12px; }
+.bench-table table { width: 100%; border-collapse: collapse; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bench-table caption { text-align: left; padding-bottom: 10px; }
+.bench-table :is(th, td) { padding: 8px 9px; text-align: right; border-bottom: 1px solid var(--rule); }
+.bench-table :is(th, td):first-child { text-align: left; padding-left: 0; }
+.bench-table tbody tr:nth-child(-n+2) { background: #2151ad0e; }
+.bench-table tbody tr:hover { background: var(--square); }
+.method { padding: 14px 0; border-top: 1px solid var(--rule); }
+.method:first-of-type { margin-top: 24px; }
+.method pre { overflow-x: auto; }
+.method code { overflow-wrap: anywhere; }
+@media (max-width: 420px) {
+  .home-hero .actions { gap: 6px; }
+  .home-hero .actions a { padding: 8px 10px; }
+  .fp-tools .seg button { padding-inline: 7px; font-size: 0.85rem; }
+  .comparison div { font-size: .9rem; }
+}
+
+@media (min-width: 721px) {
+  .margin h2 { hyphens: auto; overflow-wrap: anywhere; }
+}

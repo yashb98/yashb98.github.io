@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Request a call, Yash Bishnoi</title>
   <meta name="description" content="Suggest a time to talk with Yash Bishnoi about ML engineering roles.">
+  <meta property="og:title" content="Request a call with Yash Bishnoi">
+  <meta property="og:description" content="Suggest times for a conversation about ML systems or inference.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://yashb98.github.io/call.html">
+  <meta property="og:image" content="https://yashb98.github.io/assets/yash.jpg">
+  <meta name="twitter:card" content="summary">
   <link rel="canonical" href="https://yashb98.github.io/call.html">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,17 +20,18 @@
   <script src="script.js" defer></script>
 </head>
 <body>
+  <a class="skip" href="#request">Skip to form</a>
   <header class="band hero">
     <div class="margin">
       <p class="who"><a href="index.html">Yash Bishnoi</a></p>
-      <p class="where">ML engineer, Glasgow</p>
+      <p class="where">ML systems engineer, Glasgow</p>
     </div>
     <div class="main">
       <h1>Request a call</h1>
-      <p class="lede page-lede">Suggest a few times and this opens an email to me with the details filled in. I'll reply to confirm and send a meeting link.</p>
+      <p class="lede page-lede">Suggest a few times. The button opens a draft in your email app for you to review and send. I'll reply to confirm and send a meeting link.</p>
     </div>
   </header>
-  <main>
+  <main id="request" tabindex="-1">
     <section class="band">
       <div class="margin"><h2>Your details</h2></div>
       <div class="main">
@@ -41,9 +48,11 @@
           <label>Times that suit you, with your time zone
             <textarea name="times" rows="3" required placeholder="Tuesday 10:00 UK time, Wednesday 15:00 UK time"></textarea>
           </label>
-          <button type="submit">Open the email</button>
+          <button type="submit">Open email draft</button>
         </form>
         <p class="more">Prefer to write it yourself? Email me at <a href="mailto:bishnoiyash274@gmail.com">bishnoiyash274@gmail.com</a>.</p>
+        <button class="copy-email" type="button" hidden>Copy email address</button>
+        <span class="copy-status" role="status"></span>
       </div>
     </section>
   </main>

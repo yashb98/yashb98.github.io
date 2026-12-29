@@ -30,13 +30,15 @@
       <div class="hero-top">
         <div>
           <h1>ML systems engineer</h1>
-          <p class="hero-intro">I debug multi-GPU inference, build CUDA kernels, and fix correctness bugs in PyTorch.</p>
+          <p class="hero-intro">I debug multi-GPU inference, write CUDA kernels and fix correctness bugs in the PyTorch compiler.</p>
         </div>
         <img class="portrait" src="assets/yash.jpg" alt="Portrait of Yash Bishnoi" width="460" height="460">
       </div>
+      <p class="availability">Open to full-time ML systems roles in the UK or remote, and to research collaborations on LLM serving.</p>
       <ul class="actions">
-        <li><a class="primary" href="#selected-work">Selected work</a></li>
-        <li><a href="assets/Yash_Bishnoi_CV.pdf">Download CV</a></li>
+        <li><a class="primary" href="mailto:bishnoiyash274@gmail.com">Email me</a></li>
+        <li><a href="https://github.com/yashb98">GitHub</a></li>
+        <li><a href="assets/Yash_Bishnoi_CV.pdf">CV (PDF)</a></li>
       </ul>
       <nav class="home-nav" aria-label="Portfolio">
         <ul class="links">
@@ -56,9 +58,9 @@
         <ul class="work-grid">
           <li id="sglang-live-update">
             <h3><a href="contributions.html#sglang-live-update">SGLang CUDA graph live updates</a></h3>
-            <p class="work-result"><strong>12.48%</strong> lower mean update time on GB10</p>
-            <p>I reused the CUDA graph coverage scan for compatible kernel updates. Mean update time fell from 13.03 to 11.40 ms, and all 6,024 repeated greedy outputs matched their references.</p>
-            <p class="work-status">Four PRs merged in the development fork · Upstream graph reuse PR open</p>
+            <p class="work-result"><strong>74.7%</strong> less time for 100 operator updates</p>
+            <p>I read one CUDA allocation counter directly. With ten input shapes on one GB10, median time for 100 updates fell from 35.94 to 9.09 seconds.</p>
+            <p class="work-status">Five PRs merged in the <a href="contributions.html#sglang-live-update">development fork</a>.</p>
           </li>
           <li id="sol-execbench">
             <h3><a href="deepseek-v3-paged-attention.html">DeepSeek-V3 paged attention</a></h3>
@@ -69,8 +71,8 @@
           <li id="torchdynamo-containers">
             <h3><a href="contributions.html#pytorch-dict-views">PyTorch TorchDynamo</a></h3>
             <p class="work-result"><strong>4</strong> fixes landed on PyTorch main</p>
-            <p>I fixed compiled behaviour for dict views, <code>set.pop()</code>, <code>frozenset</code> and <code>OrderedSet</code>.</p>
-            <p class="work-status">Three additional <code>repr()</code> cases in <a href="contributions.html#pytorch-dict-view-repr">open PR #202871</a>.</p>
+            <p>I fixed dictionary views, <code>frozenset</code> errors and <code>OrderedSet</code> ordering. Compiled <code>set.pop()</code> now reuses the cached hash instead of calling user code twice.</p>
+            <p class="work-status"><a href="contributions.html#pytorch-dict-view-repr">Three additional regression cases</a></p>
           </li>
         </ul>
       </div>
@@ -87,10 +89,11 @@
                 <p>Qwen3-VL-8B-Instruct</p>
               </div>
               <div class="contrib-body">
-                <p>I measured <strong>636 requests across 11 settings</strong> on one GB10. At 896 pixels in BF16, raising concurrency from one to four increased throughput from 0.808 to 2.249 correct clicks/s (<strong>2.8×</strong>). Both runs got 52/64 attempts right, and p95 completion rose from 1.02 to 1.60 s. <a href="https://huggingface.co/datasets/OS-Copilot/ScreenSpot-v2">ScreenSpot-v2 input dataset</a></p>
+                <p>I measured <strong>636 screenshot-grounding attempts across 11 settings</strong> on one GB10. Each 64-attempt run replayed the same 32 targets twice. At 896 pixels in BF16, raising concurrency from one to four increased throughput from 0.808 to 2.249 correct clicks/s (<strong>2.8×</strong>). Both runs got 52/64 attempts right, and p95 completion rose from 1.02 to 1.60 s.</p>
+                <p><a href="vllm-gb10.html">All 11 settings and method</a> · <a href="data/vllm-gb10.csv" download>Results CSV</a> · <a href="https://huggingface.co/datasets/OS-Copilot/ScreenSpot-v2">ScreenSpot-v2</a></p>
                 <details>
                   <summary>FP8 comparison</summary>
-                  <p>With one request in flight, the FP8 checkpoint reduced engine-reported model-load allocation from 16.69 to 10.31 GiB and lowered p95 completion to 0.66 s, with 50/64 attempts correct. Each 64-attempt comparison replayed the same 32 targets twice.</p>
+                  <p>With one request in flight, the FP8 checkpoint reduced engine-reported model-load allocation from 16.69 to 10.31 GiB and lowered p95 completion to 0.66 s, with 50/64 attempts correct.</p>
                 </details>
               </div>
             </li>
@@ -166,14 +169,14 @@
       <div class="main">
         <p class="lede">Seven controlled changes to Qwen3-0.6B, each tested at matched compute across three seeds and scored on held-out text. A point to the right of zero means the model predicts that text better, in bits per byte. Filter the results, then open any row to see what happened. All of it ran on one NVIDIA GB10 box.</p>
         <ul class="key">
-          <li><i class="fp-pt effect"></i>The 95% interval clears zero, so it counts as an effect</li>
-          <li><i class="fp-pt null"></i>The interval touches zero, so it's a null</li>
+          <li><i class="fp-pt effect"></i>The 95% interval excludes zero. The direction of the change is clear in these runs.</li>
+          <li><i class="fp-pt null"></i>The 95% interval includes zero. The direction of the change is uncertain.</li>
         </ul>
         <div class="fp-tools" hidden>
           <div class="seg" role="group" aria-label="Filter by outcome">
             <button type="button" data-kind="all" aria-pressed="true">All</button>
-            <button type="button" data-kind="effect" aria-pressed="false">Effects</button>
-            <button type="button" data-kind="null" aria-pressed="false">Nulls</button>
+            <button type="button" data-kind="effect" aria-pressed="false">Excludes zero</button>
+            <button type="button" data-kind="null" aria-pressed="false">Includes zero</button>
           </div>
           <div class="seg" role="group" aria-label="Choose the text scored">
             <button type="button" data-corpus="both" aria-pressed="true">Both texts</button>
@@ -181,6 +184,7 @@
             <button type="button" data-corpus="code" aria-pressed="false">Python code</button>
           </div>
           <button class="seg-toggle" type="button" id="fp-seeds" aria-pressed="false">Show each seed</button>
+          <p class="filter-help">With both texts selected, a row appears if either text matches. Two experiments have different outcomes for English and code, so they appear in both filters.</p>
           <p class="fp-count" aria-live="polite"></p>
         </div>
         <!-- results:start -->
@@ -201,7 +205,7 @@
     <span class="fp-val cell-code">+0.703</span>
   </summary>
   <div class="fp-note">
-    <p>The largest effect in the study came from changing the data alone. Code gained 0.70 bits per byte and English did not move.</p>
+    <p>The largest effect in the study came from changing the data alone. Code gained 0.70 bits per byte. Across three seeds, I detected no clear change in English.</p>
     <p class="fp-source">English −0.010, interval −0.026 to +0.006, seeds −0.006, −0.016, −0.007.</p>
     <p class="fp-source">Code +0.703, interval +0.664 to +0.743, seeds +0.713, +0.699, +0.699.</p>
     <p class="fp-source"><a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-24_qwen3-0.6b_data-dclm-vs-fineweb/verdict.json">Results file</a></p>
@@ -216,7 +220,7 @@
     <span class="fp-val cell-code">+0.590</span>
   </summary>
   <div class="fp-note">
-    <p>The blend kept about 84% of the code gain and held English steady, so this mix went forward into mid-training.</p>
+    <p>The blend kept about 84% of the code gain. I detected no clear change in English across three seeds, so I took this mix into mid-training.</p>
     <p class="fp-source">English +0.016, interval −0.001 to +0.033, seeds +0.017, +0.004, +0.027.</p>
     <p class="fp-source">Code +0.590, interval +0.553 to +0.628, seeds +0.590, +0.573, +0.608.</p>
     <p class="fp-source"><a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-26_qwen3-0.6b_data-mix-composition/verdict.json">Results file</a></p>
@@ -391,8 +395,12 @@ Required: 147456, Hardware limit: 101376.</code></pre>
       <div class="main">
         <dl class="builds">
           <div>
+            <dt><a href="writing/one-less-graph-scan.html">One Less CUDA Graph Scan</a></dt>
+            <dd>Reusing a graph scan cut mean SGLang update time by 12.48% on GB10. I measured generation separately to see what changed for a request.</dd>
+          </div>
+          <div>
             <dt><a href="writing/killing-the-10-gb-tensor.html">Killing the 10 GB Tensor</a></dt>
-            <dd>How fused cross-entropy deletes a training tensor that exists only to become one number, and how I proved it changes nothing.</dd>
+            <dd>How fused cross-entropy avoids a large training tensor, and how I checked the loss and both gradients against an FP32 reference.</dd>
           </div>
           <div>
             <dt><a href="writing/the-win-that-was-not.html">The Win That Was Not</a></dt>
@@ -407,11 +415,12 @@ Required: 147456, Hardware limit: 101376.</code></pre>
     </section>
 
     <section class="band" id="interpretability">
-      <div class="margin"><h2>Interpretability</h2></div>
+      <div class="margin"><h2>SAE research</h2></div>
       <div class="main prose">
         <h3>Reproducing a paper turned into co-authoring its revision</h3>
         <p>I reproduced the central result of Evan Duan's paper on steering side effects in sparse autoencoders. On GPT-2-small, decoder crowding predicted downstream collateral at a Spearman of 0.482 [0.381, 0.571], against the published 0.466. My first notebook scored 0.548 before I removed contexts ending in padding.</p>
-        <p>The paper hadn't controlled its collateral labels for firing frequency, so I ran that control across all four of its model and SAE settings. I'm now co-authoring the revision.</p>
+        <p>The paper hadn't controlled its collateral labels for firing frequency, so I ran that control across all four of its model and SAE settings. I’m co-authoring a revision with Evan Duan.</p>
+        <p>We also checked whether steering preserved factual answers. Across 7,296 held-out outputs, neither GPT-2-small nor Gemma-2-2B showed a factual-preservation advantage under our joint criterion. This exploratory test measures a different outcome from the original activation study.</p>
         <ul class="links">
           <li><a href="https://huggingface.co/blog/bishnoiyash/decoder-crowding-predicts-sae-steering-side-effect">Read the write-up</a></li>
           <li><a href="https://www.kaggle.com/code/yashbishnoi98/sae-steering-side-effects-reproduced">Run the notebook</a></li>
@@ -427,7 +436,7 @@ Required: 147456, Hardware limit: 101376.</code></pre>
         <dl class="builds">
           <div>
             <dt><a href="https://github.com/yashb98/Velox_AI">Velox AI</a></dt>
-            <dd>A platform for AI voice agents that answer real phone calls, with a visual flow builder, multi-agent routing and hybrid RAG. TypeScript, Twilio, Deepgram, Gemini.</dd>
+            <dd>A voice agent platform with a web dashboard, Twilio call handling and model routing across TypeScript and Python services.</dd>
           </div>
           <div>
             <dt><a href="https://github.com/yashb98/multi-agent-patterns">multi-agent-patterns</a></dt>
@@ -435,11 +444,11 @@ Required: 147456, Hardware limit: 101376.</code></pre>
           </div>
           <div>
             <dt><a href="https://github.com/yashb98/Prism">Prism</a></dt>
-            <dd>A research agent that uses recursive language models to break million-token corpora into reasoning chains you can check.</dd>
+            <dd>A research prototype that retrieves passages from papers and breaks a complex question into smaller steps. The repository includes a ten-question evaluation set.</dd>
           </div>
           <div>
             <dt><a href="https://github.com/yashb98/LetsFineTune">LetsFineTune</a></dt>
-            <dd>Fine-tuned models built with LoRA, Unsloth and Transformers, with the configs, training scripts and evaluation results.</dd>
+            <dd>Fine-tuning experiments with LoRA, Unsloth and Transformers. The repository contains training scripts and a dataset analysis. Model evaluation is in progress.</dd>
           </div>
         </dl>
       </div>
@@ -449,23 +458,25 @@ Required: 147456, Hardware limit: 101376.</code></pre>
       <div class="margin"><h2>Experience &amp; education</h2></div>
       <div class="main">
         <ol class="timeline">
-          <li><span class="when">Jul 2026 to now</span><p><a href="contributions.html">Open source contributor</a> across PyTorch, Helion, bitsandbytes, ESPnet, ONNX, Triton CPU and HAMi</p></li>
-          <li><span class="when">Oct 2025 to now</span><p>Independent ML research, alongside work as a Team Leader at Co-op with a team of 8+</p></li>
+          <li><span class="when">Jul 2026 to now</span><p><a href="contributions.html">Open source contributor</a> working on PyTorch, Helion, bitsandbytes, vLLM and SGLang development builds, among other projects.</p></li>
+          <li><span class="when">Oct 2025 to now</span><p>Independent ML research, including controlled training experiments and sparse autoencoder steering.</p></li>
+          <li><span class="when">Aug 2025 to now</span><p>Team Leader at Co-op, leading a team of 8+</p></li>
           <li><span class="when">2025 to 2026</span><p>MSc Computer Science, University of Dundee. <a href="https://github.com/yashb98/Deep-Learning-for-Facial-3D-Reconstruction---Simulator">Dissertation on deep learning for facial 3D reconstruction</a></p></li>
           <li>
             <span class="when"><time datetime="2022-10">Oct 2022</time> to <time datetime="2024-09">Sep 2024</time></span>
             <div class="timeline-role">
               <h3>Data Scientist · Nidhi Herbal</h3>
               <p class="role-meta">Full-time · 2 yrs · Hanumangarh, Rajasthan, India · On-site</p>
-              <p>Applied Python, SQL and machine learning to improve planning across herbal manufacturing, procurement, warehousing and nationwide B2B and B2C distribution.</p>
-              <ul class="role-highlights">
-                <li>Developed SARIMA and XGBoost demand forecasts using sales history, seasonality and regional demand. Evaluated performance against historical baselines, reducing forecast error by 15%.</li>
-                <li>Analysed wholesaler pricing, delivery reliability and purchase volumes to guide supplier selection and order planning, helping reduce procurement costs by 8%.</li>
-                <li>Combined demand forecasts with supplier lead times and shelf-life data to recommend stock levels and replenishment timing, reducing shortages by 12% and expiry losses by 10%.</li>
-                <li>Used statistical process control and root-cause analysis to investigate batch quality and production variation, contributing to a 7% reduction in material waste.</li>
-                <li>Applied RFM analysis and K-means clustering to identify customer and distributor buying patterns, supporting targeted sales activity and a 10% increase in repeat orders.</li>
-                <li>Worked with production, purchasing, warehouse and sales teams to turn model outputs into practical decisions and track their business impact.</li>
-              </ul>
+              <p>I built SARIMA and XGBoost forecasts that cut forecast error by 15% against historical baselines. Combining these forecasts with supplier lead times reduced shortages by 12%.</p>
+              <details class="prior">
+                <summary>More about this role</summary>
+                <ul class="role-highlights">
+                  <li>Analysed wholesale prices and delivery reliability with Python and SQL to guide purchasing, helping cut procurement costs by 8%.</li>
+                  <li>Included shelf life in stock planning to reduce expiry losses by 10%.</li>
+                  <li>Investigated batch variation with statistical process control, helping reduce material waste by 7%.</li>
+                  <li>Used RFM analysis and K-means clustering to target sales efforts, contributing to a 10% increase in repeat orders.</li>
+                </ul>
+              </details>
             </div>
           </li>
           <li>
@@ -482,7 +493,7 @@ Required: 147456, Hardware limit: 101376.</code></pre>
           <li><span class="when">2019 to 2021</span><p>MBA, JECRC University</p></li>
           <li><span class="when">2015 to 2019</span><p>BSc Biotechnology, Amity University Jaipur</p></li>
         </ol>
-        <p class="more">In August 2026 I placed 18th of 785 in the RSNA knee abnormality competition on Kaggle, with a macro ROC AUC of 0.903.</p>
+        <p class="more">My knee MRI model reached 18th on the RSNA public leaderboard on 9 August 2026, with a macro ROC AUC of 0.903. My <a href="https://huggingface.co/blog/bishnoiyash/rsna-competetion">pipeline write-up</a> covers that interim result and a validation error I found. <a href="https://www.kaggle.com/competitions/rsna-knee-abnormality-detection/leaderboard">Final competition standings</a></p>
       </div>
     </section>
   </main>
@@ -490,11 +501,11 @@ Required: 147456, Hardware limit: 101376.</code></pre>
   <footer class="band" id="contact">
     <div class="margin"><h2>Get in touch</h2></div>
     <div class="main">
-      <p class="closing">If you're hiring for LLM training, kernels or inference, let's talk.</p>
-      <p class="more">I'm open to ML engineering roles in the UK or remote, and to relocating. I don't need UK sponsorship.</p>
+      <p class="closing">Hiring for inference, kernels or ML systems? I’d like to hear about the work.</p>
+      <p class="more">I’m based in Glasgow on a UK Graduate Visa and open to relocation. I also welcome research collaborations on inference performance and correctness.</p>
       <ul class="actions">
         <li><a class="primary" href="mailto:bishnoiyash274@gmail.com">Email me</a></li>
-        <li><a href="call.html">Request a call</a></li>
+        <li><a href="call.html">Suggest a call time</a></li>
         <li><a href="assets/Yash_Bishnoi_CV.pdf">Download CV</a></li>
         <li><a href="https://www.linkedin.com/in/yash-bishnoi/">Message me on LinkedIn</a></li>
       </ul>

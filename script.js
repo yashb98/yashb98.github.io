@@ -99,6 +99,17 @@
     select(0, false);
   }
 
+  var copy = document.querySelector(".copy-email");
+  if (copy && navigator.clipboard && navigator.clipboard.writeText) {
+    copy.hidden = false;
+    copy.addEventListener("click", function () {
+      var status = document.querySelector(".copy-status");
+      navigator.clipboard.writeText(document.querySelector("a[href^='mailto:']").textContent)
+        .then(function () { status.textContent = "Address copied."; })
+        .catch(function () { status.textContent = "Select the email address above to copy it."; });
+    });
+  }
+
   // Call form: compose an email from the visitor's details.
   var form = document.getElementById("call-form");
   if (form) {

@@ -23,6 +23,8 @@ PAGE = """<!doctype html>
   <meta property="og:description" content="{summary}">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://yashb98.github.io/writing/{slug}.html">
+  <meta property="og:image" content="https://yashb98.github.io/assets/{slug}.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://yashb98.github.io/writing/{slug}.html">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -31,6 +33,7 @@ PAGE = """<!doctype html>
   <link rel="stylesheet" href="../styles.css">
 </head>
 <body>
+  <a class="skip" href="#article">Skip to article</a>
   <header class="band hero">
     <div class="margin">
       <p class="who"><a href="../index.html">Yash Bishnoi</a></p>
@@ -40,7 +43,7 @@ PAGE = """<!doctype html>
       <h1>{title}</h1>
     </div>
   </header>
-  <main>
+  <main id="article" tabindex="-1">
     <section class="band">
       <div class="margin"><p><a href="../index.html#writing">All writing</a></p></div>
       <div class="main article">

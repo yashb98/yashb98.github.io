@@ -9,6 +9,8 @@
   <meta property="og:description" content="Landed fixes, open pull requests, and hardware testing.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://yashb98.github.io/contributions.html">
+  <meta property="og:image" content="https://yashb98.github.io/assets/contributions.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://yashb98.github.io/contributions.html">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -22,17 +24,18 @@
   <header class="band hero">
     <div class="margin">
       <p class="who"><a href="index.html">Yash Bishnoi</a></p>
-      <p class="where">ML engineer, Glasgow</p>
+      <p class="where">ML systems engineer, Glasgow</p>
     </div>
     <div class="main">
       <h1>My open source contributions.</h1>
-      <p class="lede page-lede">My fixes span GPU kernels, CPU compiler behaviour, numerical correctness and model tooling. I reproduce the failure, find the cause and send the fix. As of <time datetime="2026-12-17">17 December 2026</time>, this page features 15 contributions that landed upstream and 10 open pull requests I authored.</p>
+      <p class="lede page-lede">My fixes span GPU kernels, CPU compiler behaviour, numerical correctness and model tooling. I reproduce the failure, find the cause and send the fix. The sections below separate upstream work, development-fork merges, reviews and tests. I last checked the open PRs and drafts on <time datetime="2026-12-29">29 December 2026</time>.</p>
       <ul class="links">
         <li><a href="#sglang">SGLang work</a></li>
         <li><a href="#landed">Landed</a></li>
         <li><a href="#pytorch-dict-views">PyTorch compiler fixes</a></li>
         <li><a href="#onnx-matmul">ONNX docs and tests</a></li>
         <li><a href="#review">Open pull requests</a></li>
+        <li><a href="#drafts">Drafts</a></li>
         <li><a href="#reports">Reports and triage</a></li>
         <li><a href="#closed">Closed proposals</a></li>
       </ul>
@@ -47,11 +50,13 @@
           <div id="sglang-live-update">
             <dt><a href="https://github.com/sgl-project/sglang/pull/57046">SGLang CUDA graph live updates</a></dt>
             <dd>
-              <p id="sglang-patch-coverage">I eliminated a redundant CUDA graph scan by reusing the nodes found during the coverage check for compatible kernel updates. On one GB10 with Qwen3-0.6B, mean update time fell from <strong>13.03 to 11.40 ms (12.48%)</strong> over 32 updates per version across four decode graphs. All <strong>6,024 repeated greedy outputs</strong> matched their references. In a separate generation check, batches of eight averaged 0.27% longer, with a 95% interval from −0.03% to +0.54%. <a href="https://github.com/Shunkangz/sglang/pull/11">Coverage scan reuse #11</a></p>
+              <p id="sglang-allocation-count">During capture, SGLang checks for temporary CUDA allocations before and after each batch of operator calls. It was flattening and sorting a full memory report twice to read a single counter. I read the counter directly from PyTorch’s nested statistics and added a regression test for missing statistics. <a href="https://github.com/Shunkangz/sglang/pull/15">Allocation counter #15</a></p>
+              <p>With ten live CUDA graphs and ten input shapes on one GB10, the median time for <strong>100 operator updates fell from 35.94 to 9.09 seconds (74.7%)</strong> across ten paired runs. I timed preparation through synchronised commit. I measured replay correctness and undo separately. Both versions detected a temporary allocation on call 33, and replay matched after a clean retry. In local testing, 125 CPU tests and 117 GB10 tests passed. These timings cover graph updates only.</p>
+              <p id="sglang-patch-coverage">In a separate experiment, I eliminated a redundant CUDA graph scan by reusing the nodes found during the coverage check for compatible kernel updates. On one GB10 with Qwen3-0.6B, mean update time fell from <strong>13.03 to 11.40 ms (12.48%)</strong> over 32 updates per version across four decode graphs. All <strong>6,024 repeated greedy outputs</strong> matched their references. In a separate generation check, batches of eight averaged 0.27% longer, with a 95% interval from −0.03% to +0.54%. <a href="https://github.com/Shunkangz/sglang/pull/11">Coverage scan reuse #11</a></p>
               <p>I made the accuracy checks compare outputs with the same cache state and prompt batches. On two L4s, both tensor-parallel rollback checks went from matching <strong>10/16 to 16/16</strong> outputs. All five tensor-parallel tests passed. The changes cover demos and tests. <a href="https://github.com/Shunkangz/sglang/pull/10">Accuracy checks #10</a></p>
               <p>I fixed rollback bookkeeping so graphs can be compacted again after undo. On GB10, a retry compacted all 12 graphs after the fix, up from zero on the baseline, with matching replay outputs. <a href="https://github.com/Shunkangz/sglang/pull/7">Compaction fix #7</a></p>
               <p>I reproduced a rollback failure that left two workers with different undo histories, then wrote a regression test for the maintainer’s fix. On two L4s with Qwen3-0.6B and tensor parallelism, the test forced a failed install on each rank in turn. All 16 greedy outputs matched the original after rollback in each case. <a href="https://github.com/sgl-project/sglang/pull/57046#discussion_r4932302727">Reproduction</a> · <a href="https://github.com/Shunkangz/sglang/pull/8">Regression test #8</a></p>
-              <p>All four PRs merged into the CUDA graph live-update branch in Shunkangz’s fork. <a href="https://github.com/byshiue">BoYang Hsueh</a> merged #10 and #11 on <time datetime="2026-12-22">22 December 2026</time>. The graph reuse PR is open upstream. <a href="https://github.com/sgl-project/sglang/pull/57046">SGLang #57046</a></p>
+              <p>All five PRs merged into the CUDA graph live-update branch in Shunkangz’s fork. <a href="https://github.com/byshiue">BoYang Hsueh</a> merged <a href="https://github.com/Shunkangz/sglang/commit/17811a30cfdaa198dec8a7c1a63e5c8859972ddc">#15 on 29 December 2026</a>. The <a href="https://github.com/sgl-project/sglang/pull/57046/commits">history of upstream draft #57046</a> included seven of my commits that day. A later change <a href="https://github.com/sgl-project/sglang/commit/6ea6ff6342d5e498cbdb42770b083694b495ccb4">removed compaction</a>, the feature covered by #7 and #8.</p>
             </dd>
           </div>
           <div id="sglang-cuda-graph-archives">
@@ -210,6 +215,51 @@
       <div class="margin"><h2>Open pull requests</h2></div>
       <div class="main">
         <ol class="contrib">
+          <li id="dynamo-ft-controller">
+            <div class="contrib-id">
+              <h3><a href="https://github.com/ai-dynamo/dynamo/pull/21611">Dynamo #21611</a></h3>
+              <p>Opened <time datetime="2026-12-29">29 Dec 2026</time></p>
+            </div>
+            <div class="contrib-body">
+              <p>I gave each event wait in the fault-tolerance controller tests a single ten-second deadline. Previously, each reminder restarted the timer, so a test could wait forever if one worker stopped responding. All 113 tests passed locally. The change is limited to the test harness.</p>
+            </div>
+          </li>
+          <li id="sglang-timing-profile">
+            <div class="contrib-id">
+              <h3><a href="https://github.com/Shunkangz/sglang/pull/16">SGLang #16</a></h3>
+              <p>Development fork · Opened <time datetime="2026-12-29">29 Dec 2026</time></p>
+            </div>
+            <div class="contrib-body">
+              <p>I proposed two fixes for the <a href="https://github.com/Shunkangz/sglang/pull/5">CUDA graph cost policy</a>. A single worker could use timings from a two-worker run, and a failed inventory read could leave an old timing key active. Both regression tests reproduced the failures and passed with the changes. All 52 CPU tests passed locally. GPU testing is still pending for this revision.</p>
+            </div>
+          </li>
+          <li>
+            <div class="contrib-id">
+              <h3><a href="https://github.com/vllm-project/vllm/pull/74296">vLLM #74296</a></h3>
+              <p>Opened <time datetime="2026-12-14">14 Dec 2026</time></p>
+            </div>
+            <div class="contrib-body">
+              <p>I’m working through type-checker diagnostics for method overrides in vLLM.</p>
+            </div>
+          </li>
+          <li>
+            <div class="contrib-id">
+              <h3><a href="https://github.com/vllm-project/vllm/pull/73660">vLLM #73660</a></h3>
+              <p>Opened <time datetime="2026-12-11">11 Dec 2026</time></p>
+            </div>
+            <div class="contrib-body">
+              <p>I narrowed the type of the weight count during layerwise model reloads so the type checker can follow the value.</p>
+            </div>
+          </li>
+          <li>
+            <div class="contrib-id">
+              <h3><a href="https://github.com/vllm-project/vllm/pull/73644">vLLM #73644</a></h3>
+              <p>Opened <time datetime="2026-12-11">11 Dec 2026</time></p>
+            </div>
+            <div class="contrib-body">
+              <p>I narrowed the possible <code>CUDAGraphMode</code> values for static type checking in the engine.</p>
+            </div>
+          </li>
           <li id="onnx-conv">
             <div class="contrib-id">
               <h3><a href="https://github.com/onnx/onnx/pull/8833">ONNX Conv #8833</a></h3>
@@ -304,6 +354,23 @@
       </div>
     </section>
 
+    <section class="band" id="drafts">
+      <div class="margin"><h2>Drafts</h2></div>
+      <div class="main">
+        <ol class="contrib">
+          <li>
+            <div class="contrib-id">
+              <h3><a href="https://github.com/pytorch/pytorch/pull/210661">PyTorch #210661</a></h3>
+              <p>Draft opened <time datetime="2026-12-22">22 Dec 2026</time></p>
+            </div>
+            <div class="contrib-body">
+              <p>I’m testing native Python sets for local and captured sets in TorchDynamo.</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
     <section class="band" id="reports">
       <div class="margin"><h2>Reports and triage</h2></div>
       <div class="main">
@@ -311,7 +378,7 @@
         <dl class="builds reports">
           <div id="pytorch-dict-view-repr">
             <dt><a href="https://github.com/pytorch/pytorch/pull/202871#issuecomment-7627099489">PyTorch Dynamo dict-view repr() regressions</a></dt>
-            <dd>I reproduced a regression where a custom <code>__repr__</code> cleared the backing dictionary and supplied three cases covering keys, values and items. Xuehai Pan added the cases to his <a href="https://github.com/pytorch/pytorch/pull/202871">open PR #202871</a>. The <a href="https://github.com/pytorch/pytorch/actions/runs/48880003205">pull workflow failed overall</a>. Individual results for these cases remain unverified. <a href="https://github.com/pytorch/pytorch/pull/196167#issuecomment-7385511838">Original reproduction</a> · <a href="https://github.com/pytorch/pytorch/blob/669d446c43455c43e11ee529bc3de091ed105f79/test/dynamo/test_repr_protocol.py#L483-L508">Tests in the PR</a></dd>
+            <dd>I reproduced a regression where a custom <code>__repr__</code> cleared the backing dictionary and supplied three cases covering keys, values and items. I tested a local fix. Xuehai Pan adapted my cases into one parameterised test in <a href="https://github.com/pytorch/pytorch/pull/202871">PyTorch #202871</a>. He <a href="https://github.com/pytorch/pytorch/pull/202871#issuecomment-7982826336">closed the PR without merging on 23 December 2026</a>. <a href="https://github.com/pytorch/pytorch/pull/196167#issuecomment-7385511838">Original reproduction</a> · <a href="https://github.com/pytorch/pytorch/blob/669d446c43455c43e11ee529bc3de091ed105f79/test/dynamo/test_repr_protocol.py#L483-L508">Tests in the PR</a></dd>
           </div>
           <div>
             <dt><a href="https://github.com/pytorch/pytorch/pull/196167#issuecomment-7447577004">PyTorch Dynamo native set-storage prototype</a></dt>

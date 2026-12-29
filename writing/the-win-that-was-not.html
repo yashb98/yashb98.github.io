@@ -9,6 +9,8 @@
   <meta property="og:description" content="My SFT ablation produced a +0.68-perplexity win with a confidence interval tight enough to look unimpeachable. It was an artifact of scoring the two arms on different token sets, and it collapsed to +0.009 on a fixed held-out set.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://yashb98.github.io/writing/the-win-that-was-not.html">
+  <meta property="og:image" content="https://yashb98.github.io/assets/the-win-that-was-not.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://yashb98.github.io/writing/the-win-that-was-not.html">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,6 +19,7 @@
   <link rel="stylesheet" href="../styles.css">
 </head>
 <body>
+  <a class="skip" href="#article">Skip to article</a>
   <header class="band hero">
     <div class="margin">
       <p class="who"><a href="../index.html">Yash Bishnoi</a></p>
@@ -26,7 +29,7 @@
       <h1>The Win That Was Not</h1>
     </div>
   </header>
-  <main>
+  <main id="article" tabindex="-1">
     <section class="band">
       <div class="margin"><p><a href="../index.html#writing">All writing</a></p></div>
       <div class="main article">
@@ -37,6 +40,14 @@
 <h2>The decisive win, apparently</h2>
 <p>The in-loop evaluation (training-loop perplexity, not suite-stamped) showed SFT at 11.595 versus the control at 12.273. That is a +0.679 gap with a 95% CI of [+0.676, +0.681] across three seeds per arm. If I had stopped there, the write-up would have been easy: response masking works, the interval excludes zero by a mile, ship it.</p>
 <p>But the comparison is confounded. Each arm reused its own training mask at evaluation time, so the SFT arm was scored on response tokens only while the control was scored on all tokens. Perplexities computed over different token sets are not comparable numbers; they are averages over different distributions. The in-loop verdict flagged this itself and capped the result to directional, advisory-only, pending re-scoring under a shared protocol. That cap is not a courtesy; in my evidence gates, no win call may rest on in-loop numbers at all.</p>
+<h2>A four-token example</h2>
+<p>Imagine the prompt takes two tokens and the answer takes two. In the first comparison one score used just the two answer tokens. The other score also included both prompt tokens. If the prompt is harder to predict, the second score can look worse even when the models predict both answer tokens equally well.</p>
+<pre><code class="language-text">                   Prompt      Answer
+Token position      1   2       3   4
+Original SFT        ·   ·       ✓   ✓
+Original control    ✓   ✓       ✓   ✓
+Corrected, both     ·   ·       ✓   ✓
+</code></pre>
 <h2>The corrected protocol</h2>
 <p>The verdict of record re-scores all seven checkpoints (base plus three seeds per arm) on one fixed held-out response-masked reasoning set: 66 held-out OpenR1-Math documents comprising 228,529 response tokens, produced by a seeded document-level split with 13-gram deduplication against the training set.</p>
 <p>On this common footing, base perplexity 14.127 falls to 11.573 for SFT and 11.582 for the control, improvements of 18.1% and 18.0% respectively. The 0.68-perplexity gap collapses to +0.009 PPL, 95% CI [+0.0045, +0.0139]. Nominally significant, but a small fraction of the advisory number.</p>

@@ -40,7 +40,7 @@
           0.6994
         ]
       },
-      "note": "The largest effect in the study came from changing the data alone. Code gained 0.70 bits per byte and English did not move.",
+      "note": "The largest effect in the study came from changing the data alone. Code gained 0.70 bits per byte. Across three seeds, I detected no clear change in English.",
       "source": "Qwen3-0.6B/experiments/2026-06-24_qwen3-0.6b_data-dclm-vs-fineweb/verdict.json"
     },
     {
@@ -70,7 +70,7 @@
           0.6082
         ]
       },
-      "note": "The blend kept about 84% of the code gain and held English steady, so this mix went forward into mid-training.",
+      "note": "The blend kept about 84% of the code gain. I detected no clear change in English across three seeds, so I took this mix into mid-training.",
       "source": "Qwen3-0.6B/experiments/2026-06-26_qwen3-0.6b_data-mix-composition/verdict.json"
     },
     {

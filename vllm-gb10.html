@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>vLLM on one GB10, Yash Bishnoi</title>
+  <meta name="description" content="Qwen3-VL on a single NVIDIA GB10. Results for 636 attempts across 11 settings, with timing and quality trade-offs.">
+  <meta property="og:title" content="vLLM on one GB10, Yash Bishnoi">
+  <meta property="og:description" content="Qwen3-VL on a single NVIDIA GB10. Results for 636 attempts across 11 settings, with timing and quality trade-offs.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://yashb98.github.io/vllm-gb10.html">
+  <meta property="og:image" content="https://yashb98.github.io/assets/vllm-gb10.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://yashb98.github.io/vllm-gb10.html">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;1,400&amp;family=Hepta+Slab:wght@450;600&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#results">Skip to results</a>
+  <header class="band hero">
+    <div class="margin">
+      <p class="who"><a href="index.html">Yash Bishnoi</a></p>
+      <p class="where">1 December 2026</p>
+    </div>
+    <div class="main">
+      <h1>Serving Qwen3-VL on one GB10</h1>
+      <p class="lede page-lede">How many correct clicks can a vision model produce per second? I used vLLM to serve Qwen3-VL-8B-Instruct, varied the settings and timed the responses on 32 ScreenSpot-v2 targets.</p>
+      <ul class="links"><li><a href="index.html#gb10-inference">Back to inference</a></li><li><a href="data/vllm-gb10.csv" download>Download CSV</a></li><li><a href="#method">Test method</a></li></ul>
+    </div>
+  </header>
+  <main id="results" tabindex="-1">
+    <section class="band">
+      <div class="margin"><h2>One trade-off</h2></div>
+      <div class="main">
+        <p class="lede">With BF16 weights and an 896 px cap, four requests in flight delivered <strong>2.8× as many correct clicks per second</strong> as one. Each run got 52 of 64 right. The 95th-percentile completion time rose by 0.58 seconds.</p>
+        <figure class="comparison">
+          <figcaption>BF16 · 896 px · 32 targets replayed twice</figcaption>
+          <h3>Correct clicks per second</h3>
+          <div><span>1 in flight</span><i style="--size:35.91%"></i><strong>0.808</strong></div>
+          <div><span>4 in flight</span><i style="--size:100%"></i><strong>2.249</strong></div>
+          <h3>Completion time at the 95th percentile</h3>
+          <div><span>1 in flight</span><i style="--size:64.01%"></i><strong>1.02 s</strong></div>
+          <div><span>4 in flight</span><i style="--size:100%"></i><strong>1.60 s</strong></div>
+        </figure>
+        <p>For an interactive task, the extra wait can matter more than total throughput. For a queue of screenshots, the higher completion rate may be worth it. Both comparisons use the same targets.</p>
+      </div>
+    </section>
+    <section class="band">
+      <div class="margin"><h2>All 11 settings</h2></div>
+      <div class="main">
+        <p class="lede">The highest measured throughput came from FP8 at 896 px with four requests in flight. It achieved 3.246 correct clicks/s and 51/64 correct. The small sample makes a one-click difference hard to interpret.</p>
+        <div class="bench-table" tabindex="0" role="region" aria-label="Benchmark results, scroll horizontally for timing columns">
+          <table>
+            <caption>636 measured attempts · 700 model calls · one GB10</caption>
+            <thead><tr><th scope="col">Weights and mode</th><th scope="col">Cap (px)</th><th scope="col">In flight</th><th scope="col">Correct</th><th scope="col">Correct/s</th><th scope="col">p95 (s)</th></tr></thead>
+            <tbody>
+            <tr><th scope="row">BF16 · Direct</th><td>896</td><td>1</td><td>52/64</td><td>0.808</td><td>1.021</td></tr>
+            <tr><th scope="row">BF16 · Direct</th><td>896</td><td>4</td><td>52/64</td><td>2.249</td><td>1.595</td></tr>
+            <tr><th scope="row">BF16 · Direct</th><td>448</td><td>1</td><td>14/64</td><td>0.239</td><td>0.944</td></tr>
+            <tr><th scope="row">BF16 · Direct</th><td>448</td><td>4</td><td>13/64</td><td>0.790</td><td>1.061</td></tr>
+            <tr><th scope="row">FP8 · Direct</th><td>896</td><td>1</td><td>50/64</td><td>1.219</td><td>0.661</td></tr>
+            <tr><th scope="row">FP8 · Direct</th><td>896</td><td>4</td><td>51/64</td><td>3.246</td><td>1.076</td></tr>
+            <tr><th scope="row">FP8 · Direct</th><td>448</td><td>1</td><td>14/64</td><td>0.397</td><td>0.581</td></tr>
+            <tr><th scope="row">FP8 · Direct</th><td>448</td><td>4</td><td>16/64</td><td>1.546</td><td>0.662</td></tr>
+            <tr><th scope="row">BF16 · Zoom</th><td>448</td><td>1</td><td>50/64</td><td>0.424</td><td>1.899</td></tr>
+            <tr><th scope="row">BF16 · Prefix off</th><td>896</td><td>4</td><td>19/30</td><td>1.308</td><td>2.115</td></tr>
+            <tr><th scope="row">BF16 · Prefix on</th><td>896</td><td>4</td><td>19/30</td><td>1.666</td><td>1.579</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="fine">Cap is the maximum length of the longer image edge. In flight is the number of concurrent workers. p95 is the time by which 95% of attempts finished. The two prefix rows use a different input and should be compared with each other.</p>
+        <p class="more"><a href="data/vllm-gb10.csv" download>All aggregate measurements (CSV)</a></p>
+      </div>
+    </section>
+    <section class="band" id="method">
+      <div class="margin"><h2>Test method</h2></div>
+      <div class="main article">
+<ul>
+<li>The direct comparison used two checkpoints, two image caps and two concurrency levels. Each of the eight settings replayed 32 distinct targets twice, giving 512 attempts.</li>
+<li>The crop comparison used another 64 attempts on those same 32 targets. Each attempt made two model calls.</li>
+<li>The shared-prefix comparison used 30 of the 32 targets once with caching off and once with it on. Two other targets primed each run and were excluded from timing.</li>
+<li>Overall, 636 measured attempts produced 700 model calls. All attempts completed without a serving error. Wrong clicks still count as misses. The entire study used 32 distinct targets.</li>
+</ul>
+<details class="method"><summary>Test conditions</summary>
+<p>I served <a href="https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct/tree/0c351dd01ed87e9c1b53cbc748cba10e6187ff3b">Qwen3-VL-8B-Instruct in BF16</a> and the <a href="https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct-FP8/tree/9cdc6310a8cb770ce18efaf4e9935334512aee45">official FP8 checkpoint</a> with vLLM v0.25.1 on one NVIDIA GB10. The server used bfloat16 as its dtype setting for both checkpoints. FP8 refers to the checkpoint weights. The model-load allocation reported by vLLM was 16.69 GiB for BF16 and 10.31 GiB for FP8. These are startup figures, separate from KV cache capacity and peak system memory.</p>
+<p>The following command starts a comparable BF16 server on a compatible GPU host with Docker, NVIDIA container support and model access. It may download large model and container files. Starting a server alone does not reproduce the measured workload.</p>
+<pre><code class="language-sh">model=Qwen/Qwen3-VL-8B-Instruct
+revision=0c351dd01ed87e9c1b53cbc748cba10e6187ff3b
+docker run --rm --gpus all --ipc=host -p 127.0.0.1:8000:8000 \
+  vllm/vllm-openai:v0.25.1 &quot;$model&quot; --revision &quot;$revision&quot; \
+  --dtype bfloat16 --max-model-len 4096 --max-num-seqs 8 \
+  --max-num-batched-tokens 4096 --gpu-memory-utilization 0.5 \
+  --mm-processor-cache-gb 0 --limit-mm-per-prompt '{&quot;image&quot;:1,&quot;video&quot;:0}' \
+  --no-enable-prefix-caching
+</code></pre>
+<p>For FP8 use <code>Qwen/Qwen3-VL-8B-Instruct-FP8</code> at revision <code>9cdc6310a8cb770ce18efaf4e9935334512aee45</code>. For the BF16 cache-on comparison, change the last flag to <code>--enable-prefix-caching</code>.</p>
+</details>
+<details class="method"><summary>Workload and scoring</summary>
+<ol>
+<li>I sampled the <a href="https://huggingface.co/datasets/OS-Copilot/ScreenSpot-v2/tree/5efbb1f1b5463a575f2eb7bc30fe29e49c15f93c">ScreenSpot-v2 web split</a>, selecting four distinct screenshots per combination of source and target type (text or icon). No screenshot was selected twice within a pass.</li>
+<li>I preserved aspect ratio, capped the longer edge at 448 or 896 pixels with Lanczos resampling and encoded RGB JPEG at quality 95 without chroma subsampling. The model processor could resize the image further.</li>
+<li>A local client sent streaming requests to the chat completions endpoint using temperature 0, seed 43 and at most 32 generated tokens. Each worker took its next request as soon as the previous one finished. After untimed warm-up, I rotated the order by half the trace for the second pass.</li>
+<li>One valid integer coordinate pair in the range 0–1000 counted as a correct click if it fell inside or on the boundary of the annotated rectangle after normalisation. The denominator includes every measured attempt.</li>
+<li>In the crop condition the first prediction selected a square with side length 45% of the shorter original dimension, clipped to fit. I resized that crop with the 448-pixel cap, ran the model again and mapped its prediction back to the original frame. All 64 attempts completed both passes.</li>
+<li>The prefix comparison added the same text guide before distinct images. Treat the cache-on and cache-off rows as a pair. The input differs from the direct matrix.</li>
+</ol>
+</details>
+<details class="method"><summary>Timing and limitations</summary>
+<p>The denominator for correct clicks per second is the sum of elapsed wall times of the timed passes. This accounts for workers operating concurrently. First-content time runs from request start to the first nonempty streamed text. Completion ends at stream completion. The crop measurement includes both calls and crop preparation, with first content measured on the first call. P95 uses the observation at rank <code>ceil(0.95 × n)</code> after sorting completed durations from shortest to longest.</p>
+<p>This small, fixed sample measures a single machine with a closed-loop client. Two passes over 32 targets do not constitute 64 independent quality examples. The prefix rows have only 30 observations each. Treat small accuracy differences and tail latency as descriptive. A larger held-out set and separate repeated runs would help establish how well the results generalise.</p>
+<p>The aggregate CSV supports checking counts, throughput and reported comparisons. It omits individual inputs, responses and traces, so it cannot independently reconstruct the exact sample, rerun the same prompts or recompute the percentiles. Those percentiles were checked against the recorded attempt durations before aggregation.</p>
+</details>
+<details class="method"><summary>Check the arithmetic locally</summary>
+<p>Save the CSV and run this from the same folder with Python 3.9 or newer. It reads only the aggregate measurements and needs no model or GPU.</p>
+<pre><code class="language-sh">python3 - &lt;&lt;'PY'
+import csv
+from math import isclose
+
+with open(&quot;vllm-gb10.csv&quot;, newline=&quot;&quot;) as file:
+    rows = list(csv.DictReader(file))
+
+assert len(rows) == 11
+assert sum(int(r[&quot;attempts&quot;]) for r in rows) == 636
+assert sum(int(r[&quot;model_calls&quot;]) for r in rows) == 700
+for r in rows:
+    assert int(r[&quot;attempts&quot;]) == int(r[&quot;distinct_targets&quot;]) * int(r[&quot;passes&quot;])
+    rate = int(r[&quot;correct&quot;]) / float(r[&quot;wall_s&quot;])
+    assert isclose(rate, float(r[&quot;correct_per_s&quot;]), abs_tol=0.000001)
+    if (r[&quot;mode&quot;], r[&quot;checkpoint&quot;], r[&quot;long_edge_cap_px&quot;]) == (&quot;direct&quot;, &quot;BF16&quot;, &quot;896&quot;):
+        print(r[&quot;concurrency&quot;], round(rate, 3), r[&quot;p95_completion_s&quot;])
+PY
+</code></pre>
+</details>
+        <p><a href="index.html#gb10-inference">Back to inference</a></p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

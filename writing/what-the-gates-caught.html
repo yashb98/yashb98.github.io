@@ -9,6 +9,8 @@
   <meta property="og:description" content="Seven ways my own study tried to fool me (a token-soup data loader, an eval-token confound, a misread smoke log, a conflated data ratio) and how each one was caught or disclosed before it became a claim.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://yashb98.github.io/writing/what-the-gates-caught.html">
+  <meta property="og:image" content="https://yashb98.github.io/assets/what-the-gates-caught.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://yashb98.github.io/writing/what-the-gates-caught.html">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,6 +19,7 @@
   <link rel="stylesheet" href="../styles.css">
 </head>
 <body>
+  <a class="skip" href="#article">Skip to article</a>
   <header class="band hero">
     <div class="margin">
       <p class="who"><a href="../index.html">Yash Bishnoi</a></p>
@@ -26,7 +29,7 @@
       <h1>What the Gates Caught</h1>
     </div>
   </header>
-  <main>
+  <main id="article" tabindex="-1">
     <section class="band">
       <div class="margin"><p><a href="../index.html#writing">All writing</a></p></div>
       <div class="main article">
@@ -52,6 +55,14 @@
 <h2>Why this is the argument</h2>
 <p>None of these was caught by re-reading prose, and I re-read the prose plenty. Item 5 is a disclosure rather than a catch. The other six came from an implausible scored verdict, a fixed held-out set required before any win call, or a claim-to-file audit that opens every cited artifact.</p>
 <p>That is the case for gates and pre-registration in one sentence: the author is the least trustworthy reviewer of a result they want. My in-loop SFT "win" had a beautiful confidence interval. The mix-run failure looked like a boring bad arm until the implausible score gave it away. The RFT "zero" read fine for days. What kept each of these out of the record was not vigilance but structure: checks specified in advance, applied identically to results I liked and results I didn't. The same gates validate the positive claims in the paper, which is exactly why the failure catalogue is published next to them.</p>
+<h2>Checks I would reuse</h2>
+<ul>
+<li>Inspect decoded samples before spending compute on the whole dataset.</li>
+<li>Score both arms on exactly the same held-out examples and tokens.</li>
+<li>Compare the logged metric with an independent calculation from the saved output.</li>
+<li>Check every summary claim against the linked file and the decision rule agreed before training.</li>
+</ul>
+<p><a href="../index.html#results">Explore the seven training comparisons</a> · <a href="the-win-that-was-not.html">See the evaluation-mask example</a></p>
       </div>
     </section>
   </main>

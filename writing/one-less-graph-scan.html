@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>One Less CUDA Graph Scan, Yash Bishnoi</title>
+  <meta name="description" content="Reusing a lookup cut mean update time by 12.48% in an SGLang development fork on GB10. I timed generation separately and tested what happens if a write silently fails.">
+  <meta property="og:title" content="One Less CUDA Graph Scan">
+  <meta property="og:description" content="Reusing a lookup cut mean update time by 12.48% in an SGLang development fork on GB10. I timed generation separately and tested what happens if a write silently fails.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://yashb98.github.io/writing/one-less-graph-scan.html">
+  <meta property="og:image" content="https://yashb98.github.io/assets/one-less-graph-scan.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://yashb98.github.io/writing/one-less-graph-scan.html">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;1,400&family=Hepta+Slab:wght@450;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <a class="skip" href="#article">Skip to article</a>
+  <header class="band hero">
+    <div class="margin">
+      <p class="who"><a href="../index.html">Yash Bishnoi</a></p>
+      <p class="where"><time datetime="2026-12-27">27 December 2026</time></p>
+    </div>
+    <div class="main">
+      <h1>One Less CUDA Graph Scan</h1>
+    </div>
+  </header>
+  <main id="article" tabindex="-1">
+    <section class="band">
+      <div class="margin"><p><a href="../index.html#writing">All writing</a></p></div>
+      <div class="main article">
+<p>I wanted to change one kernel in a running model. Before writing the change, the updater checked which parts of the CUDA graph it would affect. Then it walked the graph again to find the very same nodes.</p>
+<p>The second search looked wasteful. The harder question was which information I could safely keep.</p>
+<h2>What the updater was doing</h2>
+<p>Think of a CUDA graph as a recorded sequence of GPU operations and the dependencies between them. A server can replay it for repeated work such as generating the next token. A kernel swap changes one of those recorded operations. If it misses even one place that still calls the old kernel, different paths through the model can run different code.</p>
+<p>For a simple swap the coverage check already finds every launch that needs an update. I kept the node handles when they identified the exact targets. The rest of the checks stayed in place.</p>
+<pre><code class="language-text">Before   Check coverage → Find nodes again → Write → Verify
+After    Check coverage → Reuse node IDs   → Write → Verify
+</code></pre>
+<h2>What I kept and what I read again</h2>
+<p>The node handle identifies a location in this graph. Its arguments describe what that location does right now. The driver owns the underlying parameter pointers. Holding on to those pointers across a write or a graph clone would make the plan depend on memory that could have changed.</p>
+<p>Here is a simplified version of the decision in the <a href="https://github.com/Shunkangz/sglang/pull/11/files">updater change</a>.</p>
+<pre><code class="language-python"># Pseudocode for the simple replacement path
+hits = check_coverage(graph, replacement)
+if exact_handle_match and same_graph and simple_swap:
+    targets = hits
+else:
+    targets = look_up_targets(graph, replacement)
+
+for node in targets:
+    current = read_current_parameters(node)
+    args = copy_arguments(current)
+    set_parameters(node, replacement, args)
+
+verify_graph_again(graph)
+</code></pre>
+<p>Clones look up their own nodes. Operations that need to search for other kernels with the same name, change the graph structure or replace a whole operation keep the original lookup.</p>
+<h2>A write that says it succeeded</h2>
+<p>To test the last step, I simulated a write that reported success but left the old kernel in place. If verification had simply trusted the plan, the test could have passed. Reading the graph again caught the failure. I also checked replay after retry and undo.</p>
+<p>On my machine, 96 enabled CPU live-update tests and 45 CUDA graph safety tests passed. On GB10, all 6,024 repeated greedy outputs matched their references.</p>
+<h2>The two stopwatches</h2>
+<p>I ran Qwen3-0.6B on one GB10. I used the same SiLU replacement across four decode graphs, with 32 updates per version. Mean update time went from <strong>13.03 ms to 11.40 ms</strong>, a 12.48% reduction measured before rounding.</p>
+<p>Generation is what a caller waits for. With repeated batches of eight, generation took <strong>0.27% longer</strong> on average. The 95% interval ran from −0.03% to +0.54%. I couldn't establish a change in generation time, and a small slowdown remains possible.</p>
+<p>This is why I keep the two measurements separate. Once an update finishes, the removed lookup is already out of the request path. The way to test an effect on users is to time the requests themselves.</p>
+<p><a href="https://github.com/Shunkangz/sglang/pull/11">Change and measurements in the development fork</a> · <a href="https://github.com/sgl-project/sglang/pull/57046">Related upstream work</a> · <a href="../contributions.html#sglang-live-update">Rollback and test history</a></p>
+      </div>
+    </section>
+  </main>
+  <footer class="band">
+    <div class="margin"><h2><a href="../index.html">Back to home</a></h2></div>
+    <div class="main">
+      <p class="closing">If you're hiring for LLM training, kernels or inference, <a href="mailto:bishnoiyash274@gmail.com">email me</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>
