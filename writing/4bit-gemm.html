@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>How I picked a faster 4-bit kernel on GB10, Yash Bishnoi</title>
+  <title>How I picked a faster 4-bit kernel on GB10 · Yash Bishnoi</title>
   <meta name="description" content="The same four rows took 350.9 microseconds with one GPU kernel and 188.5 with another. Here’s how I decided when bitsandbytes should switch.">
   <meta property="og:title" content="How I picked a faster 4-bit kernel on GB10">
   <meta property="og:description" content="The same four rows took 350.9 microseconds with one GPU kernel and 188.5 with another. Here’s how I decided when bitsandbytes should switch.">
@@ -12,6 +12,13 @@
   <meta property="og:image" content="https://yashb98.github.io/assets/4bit-gemm.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://yashb98.github.io/writing/4bit-gemm.html">
+  <meta name="author" content="Yash Bishnoi">
+  <meta property="article:author" content="https://yashb98.github.io/">
+  <meta property="article:published_time" content="2026-12-29">
+  <meta property="og:image:alt" content="How I picked a faster 4-bit kernel on GB10 · Illustrated engineering notes by Yash Bishnoi">
+  <link rel="alternate" type="application/rss+xml" title="Yash Bishnoi · Engineering notes" href="../feed.xml">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "How I picked a faster 4-bit kernel on GB10", "url": "https://yashb98.github.io/writing/4bit-gemm.html", "mainEntityOfPage": "https://yashb98.github.io/writing/4bit-gemm.html", "description": "The same four rows took 350.9 microseconds with one GPU kernel and 188.5 with another. Here’s how I decided when bitsandbytes should switch.", "datePublished": "2026-12-29", "image": "https://yashb98.github.io/assets/4bit-gemm.png", "author": {"@type": "Person", "name": "Yash Bishnoi", "url": "https://yashb98.github.io/"}, "timeRequired": "PT9M", "articleSection": "GPU kernels"}</script>
+
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../styles.css">
   <link rel="stylesheet" href="../assets/writing.css">
@@ -21,12 +28,12 @@
   <a class="skip" href="#article">Skip to article</a>
   <nav class="mast frame" aria-label="Primary">
   <a href="../index.html" class="brand"><img src="../assets/yash.jpg" alt="" width="40" height="40">Yash Bishnoi</a>
-  <div class="navwrap"><div class="navset"><a href="../index.html#inference">Inference</a><a href="../index.html#writing">Writing</a><a href="../research.html">Research</a><a href="../index.html#background">About</a><a href="#contact">Contact</a></div>
+  <div class="navwrap"><div class="navset"><a href="../index.html#selected-work">Inference</a><a href="../writing/index.html">Writing</a><a href="../research.html">Research</a><a href="../index.html#background">About</a><a href="#contact">Contact</a></div>
   <a class="cv" href="../assets/Yash_Bishnoi_CV.pdf">CV (PDF) <span aria-hidden="true">↗</span></a></div>
 </nav>
   <main class="note-layout" id="article" tabindex="-1">
     <aside class="note-margin">
-      <a class="all-notes" href="../index.html#writing">← All writing</a>
+      <a class="all-notes" href="../writing/index.html">← All writing</a>
       <nav aria-label="On this page" class="chapters">
         <p>In this article</p>
         <a href="#whats-in-a-row">What’s in a row?</a>
@@ -35,13 +42,21 @@
 <a href="#why-four-rows-slipped-through">Why four rows slipped through</a>
 <a href="#what-two-more-rows-cost">What two more rows cost</a>
 <a href="#the-speedup-i-couldnt-reproduce">The speedup I couldn’t reproduce</a>
+<a href="#verification">Check the result</a>
         <a class="to-top" href="#article">Back to top ↑</a>
       </nav>
     </aside>
     <article class="article">
       <header class="note-head">
-        <p><span>GPU kernels</span> <time datetime="2026-12-29">29 December 2026</time></p>
+        <p><span>GPU kernels</span> <time datetime="2026-12-29">29 December 2026</time> <small>9 min read</small></p>
         <h1>How I picked a faster 4-bit kernel on GB10</h1>
+        <div class="brief">
+          <b>Merged upstream</b>
+          <dl><div><dt>Problem</dt><dd>The GB10 skipped a faster path for some small matrix multiplies.</dd></div>
+          <div><dt>My work</dt><dd>I changed how bitsandbytes selects existing kernels in Python and CUDA.</dd></div>
+          <div><dt>Result</dt><dd>Eight rerouted shapes ran 1.03× to 1.86× faster on one GB10. The timings cover the matrix multiply.</dd></div></dl>
+          <div class="sources"><a href="https://github.com/bitsandbytes-foundation/bitsandbytes/blob/0b3a226a25cc9817f1b41205679cdf27e11379b9/bitsandbytes/backends/cuda/ops.py#L761-L770">Python rule ↗</a> <a href="https://github.com/bitsandbytes-foundation/bitsandbytes/blob/d2d08f6d676758ffcba9abcb7e8ef42ed2d88370/csrc/gemm_4bit.cu#L87-L99">CUDA rule ↗</a> <a href="https://github.com/bitsandbytes-foundation/bitsandbytes/pull/2039">Measurements ↗</a></div>
+        </div>
         <details class="contents-small">
           <summary>In this article</summary>
           <nav aria-label="Article sections"><a href="#whats-in-a-row">What’s in a row?</a>
@@ -49,7 +64,8 @@
 <a href="#where-i-drew-the-first-boundary">Where I drew the first boundary</a>
 <a href="#why-four-rows-slipped-through">Why four rows slipped through</a>
 <a href="#what-two-more-rows-cost">What two more rows cost</a>
-<a href="#the-speedup-i-couldnt-reproduce">The speedup I couldn’t reproduce</a></nav>
+<a href="#the-speedup-i-couldnt-reproduce">The speedup I couldn’t reproduce</a>
+<a href="#verification">Check the result</a></nav>
         </details>
       </header>
 <p>On my NVIDIA GB10, I timed a calculation that language models do over and over. It took 350.9 microseconds. I changed which piece of code the GPU ran, and the same calculation took 188.5 microseconds. Both pieces of code were already in the library.</p>
@@ -219,10 +235,16 @@
 <p>I repeated that comparison three times per version. The original took 430.1–432.1 microseconds and the changed build took 440.8–442.9. The lead switched sides. I excluded that result, and I’d treat the smallest gain in the table, 1.03×, cautiously too.</p>
 <p>The functional and automatic differentiation tests had identical outcomes on both builds, including one existing distributed checkpoint failure. Six small cases at N = K = 2,048 still chose SIMT through a different rule even though MMA measured faster. Those are the cases I’d investigate next.</p>
 <p>Both the <a href="https://github.com/bitsandbytes-foundation/bitsandbytes/commit/0b3a226a25cc9817f1b41205679cdf27e11379b9">Python change</a> and the <a href="https://github.com/bitsandbytes-foundation/bitsandbytes/commit/d2d08f6d676758ffcba9abcb7e8ef42ed2d88370">CUDA change</a> landed upstream. <a href="https://github.com/bitsandbytes-foundation/bitsandbytes/pull/2039">PR #2039</a> has the controls and hardware measurements. I measured eight rerouted cases on one GB10. I’d need to time the whole model to say how much sooner a user would see the next token.</p>
-      <nav class="next-note" aria-label="Further reading">
-        <span>Read next</span>
-        <a href="torchdynamo.html">Why did a compiled Python set call my code twice? →</a>
-      </nav>
+<section id="verification" class="verify"><h2>How to check this result</h2>
+        <p>Try four and eight rows in the Python example, keeping the width and SM count fixed. Use the CUDA rule to check the boundary and PR #2039 for the timings and control runs. PR #2030 covers a separate Python dispatch decision.</p><p>The <a download href="../evidence/examples/worked_examples.py">Python examples</a>
+        run offline with Python 3.9 or later. Save the file, run <code>python3 worked_examples.py</code>
+        and compare the section for this article with the <a href="../evidence/examples/expected-output.txt">expected output</a>.
+        The examples check the logic and arithmetic. Repeating the original experiments requires their hardware and software.</p>
+        <div class="sources"><a href="https://github.com/bitsandbytes-foundation/bitsandbytes/blob/0b3a226a25cc9817f1b41205679cdf27e11379b9/bitsandbytes/backends/cuda/ops.py#L761-L770">Python rule ↗</a> <a href="https://github.com/bitsandbytes-foundation/bitsandbytes/blob/d2d08f6d676758ffcba9abcb7e8ef42ed2d88370/csrc/gemm_4bit.cu#L87-L99">CUDA rule ↗</a> <a href="https://github.com/bitsandbytes-foundation/bitsandbytes/pull/2039">Measurements ↗</a></div></section>
+<nav class="next-note" aria-label="Further reading"><span>Read next</span>
+<div><a href="../helion-gb10.html">A shared-memory limit in Helion →</a><p>A choice that worked on H100 exceeded the memory budget on GB10.</p></div>
+<div><a href="../vllm-gb10.html">When higher throughput costs more latency →</a><p>See what changes when the measurement includes the whole request.</p></div>
+</nav>
     </article>
   </main>
   <dialog class="view-diagram" aria-labelledby="enlarged-title">

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Why did a compiled Python set call my code twice?, Yash Bishnoi</title>
+  <title>Why did a compiled Python set call my code twice? · Yash Bishnoi</title>
   <meta name="description" content="I got the right object back and the set was empty. A tiny counter exposed a compiler bug that both checks missed.">
   <meta property="og:title" content="Why did a compiled Python set call my code twice?">
   <meta property="og:description" content="I got the right object back and the set was empty. A tiny counter exposed a compiler bug that both checks missed.">
@@ -12,6 +12,13 @@
   <meta property="og:image" content="https://yashb98.github.io/assets/torchdynamo.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://yashb98.github.io/writing/torchdynamo.html">
+  <meta name="author" content="Yash Bishnoi">
+  <meta property="article:author" content="https://yashb98.github.io/">
+  <meta property="article:published_time" content="2026-12-29">
+  <meta property="og:image:alt" content="Why did a compiled Python set call my code twice? · Illustrated engineering notes by Yash Bishnoi">
+  <link rel="alternate" type="application/rss+xml" title="Yash Bishnoi · Engineering notes" href="../feed.xml">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Why did a compiled Python set call my code twice?", "url": "https://yashb98.github.io/writing/torchdynamo.html", "mainEntityOfPage": "https://yashb98.github.io/writing/torchdynamo.html", "description": "I got the right object back and the set was empty. A tiny counter exposed a compiler bug that both checks missed.", "datePublished": "2026-12-29", "image": "https://yashb98.github.io/assets/torchdynamo.png", "author": {"@type": "Person", "name": "Yash Bishnoi", "url": "https://yashb98.github.io/"}, "timeRequired": "PT8M", "articleSection": "Compilers"}</script>
+
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../styles.css">
   <link rel="stylesheet" href="../assets/writing.css">
@@ -21,12 +28,12 @@
   <a class="skip" href="#article">Skip to article</a>
   <nav class="mast frame" aria-label="Primary">
   <a href="../index.html" class="brand"><img src="../assets/yash.jpg" alt="" width="40" height="40">Yash Bishnoi</a>
-  <div class="navwrap"><div class="navset"><a href="../index.html#inference">Inference</a><a href="../index.html#writing">Writing</a><a href="../research.html">Research</a><a href="../index.html#background">About</a><a href="#contact">Contact</a></div>
+  <div class="navwrap"><div class="navset"><a href="../index.html#selected-work">Inference</a><a href="../writing/index.html">Writing</a><a href="../research.html">Research</a><a href="../index.html#background">About</a><a href="#contact">Contact</a></div>
   <a class="cv" href="../assets/Yash_Bishnoi_CV.pdf">CV (PDF) <span aria-hidden="true">↗</span></a></div>
 </nav>
   <main class="note-layout" id="article" tabindex="-1">
     <aside class="note-margin">
-      <a class="all-notes" href="../index.html#writing">← All writing</a>
+      <a class="all-notes" href="../writing/index.html">← All writing</a>
       <nav aria-label="On this page" class="chapters">
         <p>In this article</p>
         <a href="#catching-the-extra-call">Catching the extra call</a>
@@ -36,13 +43,21 @@
 <a href="#when-an-error-is-the-right-answer">When an error is the right answer</a>
 <a href="#which-parts-of-a-dictionary-behave-like-sets">Which parts of a dictionary behave like sets?</a>
 <a href="#the-test-id-add-before-trusting-the-output">The test I’d add before trusting the output</a>
+<a href="#verification">Check the result</a>
         <a class="to-top" href="#article">Back to top ↑</a>
       </nav>
     </aside>
     <article class="article">
       <header class="note-head">
-        <p><span>Compilers</span> <time datetime="2026-12-29">29 December 2026</time></p>
+        <p><span>Compilers</span> <time datetime="2026-12-29">29 December 2026</time> <small>8 min read</small></p>
         <h1>Why did a compiled Python set call my code twice?</h1>
+        <div class="brief">
+          <b>Changes on PyTorch main</b>
+          <dl><div><dt>Problem</dt><dd>A compiled set returned the right item but called user code one extra time.</dd></div>
+          <div><dt>My work</dt><dd>I counted hash calls and reused the cached hash in TorchDynamo.</dd></div>
+          <div><dt>Result</dt><dd>The regression test checks the call count as well as the value and the empty set.</dd></div></dl>
+          <div class="sources"><a href="https://github.com/pytorch/pytorch/commit/45ac6d97ef6f213d22d8e36030bce6210a02bc6b">Upstream fix ↗</a> <a href="https://github.com/pytorch/pytorch/blob/45ac6d97ef6f213d22d8e36030bce6210a02bc6b/test/dynamo/test_sets.py#L235-L255">Test ↗</a></div>
+        </div>
         <details class="contents-small">
           <summary>In this article</summary>
           <nav aria-label="Article sections"><a href="#catching-the-extra-call">Catching the extra call</a>
@@ -51,7 +66,8 @@
 <a href="#can-the-right-three-numbers-be-in-the-wrong-order">Can the right three numbers be in the wrong order?</a>
 <a href="#when-an-error-is-the-right-answer">When an error is the right answer</a>
 <a href="#which-parts-of-a-dictionary-behave-like-sets">Which parts of a dictionary behave like sets?</a>
-<a href="#the-test-id-add-before-trusting-the-output">The test I’d add before trusting the output</a></nav>
+<a href="#the-test-id-add-before-trusting-the-output">The test I’d add before trusting the output</a>
+<a href="#verification">Check the result</a></nav>
         </details>
       </header>
 <p>I put one object into a Python set and took it straight back out. I got the same object back. The set was empty. Both checks passed.</p>
@@ -178,10 +194,16 @@
 <p>I’d ask what else the caller can observe. For <code>pop()</code>, one counter found a problem that checking the return value and the remaining set had missed. For an ordered set, turning it into a list makes the order visible. For a frozen set, the exception is part of the answer.</p>
 <p>That question also led to a <a href="https://github.com/pytorch/pytorch/pull/196167#issuecomment-7385511838">separate reproduction</a>. An object’s <code>__repr__</code> method cleared a dictionary while Python was turning a view into text. The text should still show the original entries. Reading the view immediately afterwards should show it’s empty.</p>
 <p>I <a href="https://github.com/pytorch/pytorch/pull/202871#issuecomment-7627099489">supplied cases for all three views</a>. Xuehai Pan adapted them into <a href="https://github.com/pytorch/pytorch/blob/669d446c43455c43e11ee529bc3de091ed105f79/test/dynamo/test_repr_protocol.py#L483-L508">one parameterised test</a> on his branch. He <a href="https://github.com/pytorch/pytorch/pull/202871#issuecomment-7982826336">closed PR #202871 without merging it</a> on 23 December 2026. I count that reproduction and test work separately from the four changes that landed.</p>
-      <nav class="next-note" aria-label="Further reading">
-        <span>Read next</span>
-        <a href="killing-the-10-gb-tensor.html">Why my training run needed 10 GB for one number →</a>
-      </nav>
+<section id="verification" class="verify"><h2>How to check this result</h2>
+        <p>Use the first Python example to check object identity, hash calls and final size. Then inspect the upstream test on the linked revision. The standalone example demonstrates ordinary Python behaviour. The compiled case depends on the PyTorch revision.</p><p>The <a download href="../evidence/examples/worked_examples.py">Python examples</a>
+        run offline with Python 3.9 or later. Save the file, run <code>python3 worked_examples.py</code>
+        and compare the section for this article with the <a href="../evidence/examples/expected-output.txt">expected output</a>.
+        The examples check the logic and arithmetic. Repeating the original experiments requires their hardware and software.</p>
+        <div class="sources"><a href="https://github.com/pytorch/pytorch/commit/45ac6d97ef6f213d22d8e36030bce6210a02bc6b">Upstream fix ↗</a> <a href="https://github.com/pytorch/pytorch/blob/45ac6d97ef6f213d22d8e36030bce6210a02bc6b/test/dynamo/test_sets.py#L235-L255">Test ↗</a></div></section>
+<nav class="next-note" aria-label="Further reading"><span>Read next</span>
+<div><a href="../writing/stale-cuda-graphs.html">When a CUDA graph keeps running yesterday’s code →</a><p>An apparently successful operation can still leave two workers with different state.</p></div>
+<div><a href="../writing/one-less-graph-scan.html">Why search the same CUDA graph twice? →</a><p>Learn when it is safe to reuse the result of an earlier lookup.</p></div>
+</nav>
     </article>
   </main>
   <dialog class="view-diagram" aria-labelledby="enlarged-title">

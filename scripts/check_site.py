@@ -1,5 +1,6 @@
 """Check this static site locally. Run from any working directory."""
 import csv
+import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from math import isclose
 from pathlib import Path
@@ -33,13 +34,23 @@ def main():
     pages = {path.relative_to(ROOT).as_posix(): Page(path)
              for path in ROOT.rglob("*.html") if not any(
                  part.startswith(".") for part in path.relative_to(ROOT).parts)}
+    posts = {name for name,page in pages.items() if 'verification' in page.ids}
+    assert len(posts) == 11
+    assert all({"figure-1", "figure-2", "figure-3"} <= pages[name].ids for name in posts)
+    feed = ET.parse(ROOT / "feed.xml").findall("./channel/item")
+    assert len(feed) == len(posts)
+    assert {item.findtext("link") for item in feed} == {ORIGIN+p for p in posts}
+    urls = {x.text for x in ET.parse(ROOT / 'sitemap.xml').findall('.//{*}loc')}
+    assert urls == {ORIGIN + path.removesuffix("index.html") for path in pages}
     count = 0
     for name, page in pages.items():
         for href in page.links:
             link = urlsplit(urljoin(ORIGIN + name, href))
             if link.hostname != urlsplit(ORIGIN).hostname:
                 continue
-            target = unquote(link.path).lstrip("/") or "index.html"
+            target = unquote(link.path).lstrip("/")
+            if link.path.endswith("/"):
+                target += "index.html"
             assert (ROOT / target).is_file(), (name, href)
             if link.fragment:
                 assert unquote(link.fragment) in pages[target].ids, (name, href)

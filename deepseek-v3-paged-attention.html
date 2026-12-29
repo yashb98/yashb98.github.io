@@ -3,100 +3,160 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>DeepSeek-V3 paged attention, Yash Bishnoi</title>
-  <meta name="description" content="B200 benchmark history for my DeepSeek-V3 paged-attention kernel, with results and submissions for NVIDIA SOL-ExecBench #228.">
-  <meta property="og:title" content="DeepSeek-V3 paged attention, Yash Bishnoi">
-  <meta property="og:description" content="A timeline of accepted B200 results for NVIDIA SOL-ExecBench #228.">
-  <meta property="og:type" content="website">
+  <title>Tiling DeepSeek-V3 paged attention on B200 · Yash Bishnoi</title>
+  <meta name="description" content="On B200, the geometric mean fell from 71.701 to 69.089 µs across 38 workloads. Both changes were measured together.">
+  <meta property="og:title" content="Tiling DeepSeek-V3 paged attention on B200">
+  <meta property="og:description" content="On B200, the geometric mean fell from 71.701 to 69.089 µs across 38 workloads. Both changes were measured together.">
+  <meta property="og:type" content="article">
   <meta property="og:url" content="https://yashb98.github.io/deepseek-v3-paged-attention.html">
   <meta property="og:image" content="https://yashb98.github.io/assets/deepseek-v3-paged-attention.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://yashb98.github.io/deepseek-v3-paged-attention.html">
+  <meta name="author" content="Yash Bishnoi">
+  <meta property="article:author" content="https://yashb98.github.io/">
+  <meta property="article:published_time" content="2026-12-09">
+  <meta property="og:image:alt" content="Tiling DeepSeek-V3 paged attention on B200 · Illustrated engineering notes by Yash Bishnoi">
+  <link rel="alternate" type="application/rss+xml" title="Yash Bishnoi · Engineering notes" href="feed.xml">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Tiling DeepSeek-V3 paged attention on B200", "url": "https://yashb98.github.io/deepseek-v3-paged-attention.html", "mainEntityOfPage": "https://yashb98.github.io/deepseek-v3-paged-attention.html", "description": "On B200, the geometric mean fell from 71.701 to 69.089 µs across 38 workloads. Both changes were measured together.", "datePublished": "2026-12-09", "image": "https://yashb98.github.io/assets/deepseek-v3-paged-attention.png", "author": {"@type": "Person", "name": "Yash Bishnoi", "url": "https://yashb98.github.io/"}, "timeRequired": "PT5M", "articleSection": "GPU kernels"}</script>
+
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
-  <script src="script.js" defer></script>
+  <link rel="stylesheet" href="assets/writing.css">
+  <script src="assets/writing.js" defer></script>
 </head>
-<body>
-  <a class="skip" href="#benchmark-timeline">Skip to benchmark timeline</a>
+<body class="field-note">
+  <a class="skip" href="#article">Skip to article</a>
   <nav class="mast frame" aria-label="Primary">
   <a href="index.html" class="brand"><img src="assets/yash.jpg" alt="" width="40" height="40">Yash Bishnoi</a>
-  <div class="navwrap"><div class="navset"><a href="index.html#inference">Inference</a><a href="index.html#writing">Writing</a><a href="research.html">Research</a><a href="index.html#background">About</a><a href="#contact">Contact</a></div>
+  <div class="navwrap"><div class="navset"><a href="index.html#selected-work">Inference</a><a href="writing/index.html">Writing</a><a href="research.html">Research</a><a href="index.html#background">About</a><a href="#contact">Contact</a></div>
   <a class="cv" href="assets/Yash_Bishnoi_CV.pdf">CV (PDF) <span aria-hidden="true">↗</span></a></div>
 </nav>
-<header class="band hero">
-    <div class="margin">
-      <a href="index.html#work">← All work</a>
-      <p class="where">LLM Inference Engineer · Glasgow</p>
-    </div>
-    <div class="main">
-      <h1>DeepSeek-V3 paged attention</h1>
-      <p class="lede page-lede">I built a CUDA paged-attention kernel for DeepSeek-V3 prompt processing. I checked its attention output and log-sum-exp against an FP32 reference on GB10 before benchmarking it on B200.</p>
-      <ul class="links">
-        <li><a href="#benchmark-timeline">Run summaries</a></li>
-        <li><a href="https://research.nvidia.com/benchmarks/sol-execbench/leaderboard/kernel/228/B200">B200 leaderboard</a></li>
-        <li><a href="https://research.nvidia.com/benchmarks/sol-execbench/kernel/228">Benchmark task #228</a></li>
-      </ul>
-    </div>
-  </header>
-  <main>    <section class="band" id="kernel-design">
-      <div class="margin"><h2>Inside the kernel</h2></div>
-      <div class="main article">
-        <p>In causal attention, later query positions can see more of the prompt. That gives some thread blocks a longer list of key and value pages to process. A block that starts late and has a long list can keep the kernel running after other blocks finish.</p>
-        <img class="kernel-map" src="assets/attention.svg" width="510" height="375" alt="Conceptual data path from KV cache pages to shared memory tiles and Tensor Core operations">
-        <p class="fine">A conceptual view of the data path. The layers show stages of computation, without implying a physical layout or tile size.</p>
-        <h3>Give longer prefixes lower block IDs</h3>
-        <p>I changed the mapping from CUDA block IDs to query tiles. The idea was to give the longest prefixes an earlier opportunity to run. CUDA does not guarantee block execution order, so I checked the change by benchmarking the whole kernel.</p>
-        <pre><code>// Simplified tile mapping for one sequence.
-// Each tile keeps its original causal boundary.
-int query_tile = tile_count - 1 - local_block;
-int query_start = query_tile * rows_per_tile;
-int prefix_end = min(query_start + rows_per_tile, prompt_length);</code></pre>
-        <p class="fine">Illustrative pseudocode for equal query and key lengths. It omits batching, edge masking and the address lookup for individual cache pages.</p>
-        <h3>Stage consecutive pages together</h3>
-        <p>The cache maps logical positions to physical pages. I used bulk Tensor Memory Accelerator transfers for consecutive pages to stage data in shared memory. The earlier version already used Blackwell Tensor Cores on longer prompts and prefetched page IDs.</p>
-        <h3>Check both outputs</h3>
-        <p>I compared attention output and log-sum-exp with an FP32 reference on GB10. The B200 timings below use the same 38-workload evaluation suite for both submissions. The newer build combined changes to scheduling and transfers, so the measured gain belongs to the whole build.</p>
-        <figure class="comparison">
-          <figcaption>B200 · Geometric mean latency · Lower is better</figcaption>
-          <h3>38 workloads, evaluation stack v1.1</h3>
-          <div><span>5 Dec</span><i style="--size:100%"></i><strong>71.701 µs</strong></div>
-          <div><span>9 Dec</span><i style="--size:96.36%"></i><strong>69.089 µs</strong></div>
-        </figure>
-        <p><strong>3.64% lower latency</strong> than the previous submission. The larger 28.32× figure uses NVIDIA’s scoring baseline as the comparison. These are kernel timings. End-to-end serving also includes scheduling, cache management and the rest of the model.</p>
-        <p class="fine">The public results contain aggregate timings. They cannot isolate memory bandwidth, occupancy or stalls for each shape. A per-kernel profile would be needed for that attribution.</p>
-      </div>
-    </section>
+  <main class="note-layout" id="article" tabindex="-1">
+    <aside class="note-margin">
+      <a class="all-notes" href="writing/index.html">← All writing</a>
+      <nav aria-label="On this page" class="chapters">
+        <p>In this article</p>
+        <a href="#kernel-design">Start with the longest prefixes</a>
+<a href="#cache-pages">Follow the data into the GPU</a>
+<a href="#checks">Did the answers stay the same?</a>
+<a href="#benchmark-timeline">Benchmark timeline</a>
+<a href="#verification">Check the result</a>
+        <a class="to-top" href="#article">Back to top ↑</a>
+      </nav>
+    </aside>
+    <article class="article">
+      <header class="note-head">
+        <p><span>GPU kernels</span> <time datetime="2026-12-09">9 December 2026</time> <small>5 min read</small></p>
+        <h1>Tiling DeepSeek-V3 paged attention on B200</h1>
+        <div class="brief">
+          <b>Independent kernel benchmark</b>
+          <dl><div><dt>Problem</dt><dd>The last part of a prompt can keep some GPU blocks busy long after others finish.</dd></div>
+          <div><dt>My work</dt><dd>I changed the query tile order and grouped transfers from consecutive cache pages.</dd></div>
+          <div><dt>Result</dt><dd>On B200, the geometric mean fell from 71.701 to 69.089 µs across 38 workloads. Both changes were measured together.</dd></div></dl>
+          <div class="sources"><a href="https://research.nvidia.com/benchmarks/sol-execbench/kernel/228">Task #228 ↗</a> <a href="https://research.nvidia.com/benchmarks/sol-execbench/leaderboard/kernel/228/B200">Leaderboard ↗</a> <a href="data/b200-summary.csv">Results CSV</a></div>
+        </div>
+        <details class="contents-small">
+          <summary>In this article</summary>
+          <nav aria-label="Article sections"><a href="#kernel-design">Start with the longest prefixes</a>
+<a href="#cache-pages">Follow the data into the GPU</a>
+<a href="#checks">Did the answers stay the same?</a>
+<a href="#benchmark-timeline">Benchmark timeline</a>
+<a href="#verification">Check the result</a></nav>
+        </details>
+      </header>
+<p>Imagine reading the first word of a prompt. There’s no earlier text to look back at. By the last word, every earlier word is available. On a GPU that uneven workload can leave one group of threads busy while others have already finished.</p>
+<p>I built a CUDA kernel for DeepSeek-V3 prompt processing, also called prefill. For NVIDIA’s <a href="https://research.nvidia.com/benchmarks/sol-execbench/kernel/228">benchmark task</a> #228, I tried two changes to the way the GPU divides the work and moves data.</p>
+<h2 id="kernel-design">Start with the longest prefixes</h2>
+<p>Attention lets each token look up information about earlier tokens. The model compares a query with stored keys and uses the scores to mix their values. In causal attention a token can see itself and the tokens before it. A tile groups several queries so a block of GPU threads can work on them together.</p>
+<figure class="drawing" id="figure-1">
+<a aria-label="Enlarge figure 1. Why can the last row take longer?" data-title="Why can the last row take longer?" href="assets/notebook/deepseek-v3-paged-attention-1.png">
+<img alt="A staircase of four query positions. Query zero can see one key and query three can see all four. Reversing the mapping assigns block zero to the longest prefix. CUDA can still schedule blocks in any order." height="898" loading="eager" src="assets/notebook/deepseek-v3-paged-attention-1.png" width="1440"/>
+</a>
+<figcaption><strong>Fig. 1</strong> Toy example with one query per tile. Later queries can see more of the prompt. I assigned longer prefixes lower block IDs, while keeping each query’s original mask.</figcaption>
+</figure>
+<p>I assigned lower block IDs to the tiles with the longest visible prefixes. That gives the heavy work an earlier opportunity to run. CUDA doesn’t guarantee that these blocks start first, so I timed the full kernel.</p>
+<div class="snippet plain" id="code-1"><div class="snippet-label">
+<span>CUDA pseudocode</span><button aria-live="polite" hidden="" type="button">Copy code</button></div>
+<pre aria-label="CUDA pseudocode" tabindex="0"><code><span class="py-line" style="--hang:2ch">// Simplified tile mapping for one sequence.</span>
+<span class="py-line" style="--hang:2ch">// Each tile keeps its original causal boundary.</span>
+<span class="py-line" style="--hang:2ch">int query_tile = tile_count - 1 - local_block;</span>
+<span class="py-line" style="--hang:2ch">int query_start = query_tile * rows_per_tile;</span>
+<span class="py-line" style="--hang:2ch">int prefix_end = min(query_start + rows_per_tile, prompt_length);</span></code></pre></div>
+<p>Try four tiles with 16 rows each and 60 prompt tokens. Block zero gets tile three. Its first row is 48 and the end is capped at 60. The last block gets tile zero. Reversing the mapping changes which block does the work. Each query still needs its own causal mask.</p>
+<p class="fine">This pseudocode assumes equal query and key lengths. It leaves out batching, edge masking and cache address lookup.</p>
+<h2 id="cache-pages">Follow the data into the GPU</h2>
+<p>The model reuses keys and values through a KV cache. Think of a page table as a list of addresses. Two successive parts of a prompt might be stored next to each other in GPU memory or a long way apart.</p>
+<figure class="drawing" id="figure-2">
+<a aria-label="Enlarge figure 2. Which pages can move together?" data-title="Which pages can move together?" href="assets/notebook/deepseek-v3-paged-attention-2.png">
+<img alt="Logical positions zero through three point to physical pages 7, 8, 9 and 3. A bulk transfer can bring the run of pages 7 through 9 into shared memory together. Page 3 sits elsewhere." height="962" loading="lazy" src="assets/notebook/deepseek-v3-paged-attention-2.png" width="1440"/>
+</a>
+<figcaption><strong>Fig. 2</strong> An example page table maps four consecutive parts of the prompt to GPU pages 7, 8, 9 and 3. The first three are neighbours in memory. I used bulk TMA transfers for consecutive pages.</figcaption>
+</figure>
+<p>When the addresses were consecutive, I used the GPU’s Tensor Memory Accelerator (TMA) to move data in bulk into a fast workspace called shared memory. The earlier version already fetched page IDs ahead of time and used Blackwell Tensor Cores on longer prompts.</p>
+<details class="method"><summary>See the path from cache pages to Tensor Cores</summary>
+<img alt="Conceptual data path from KV cache pages to shared memory tiles and Tensor Core operations" class="kernel-map" height="375" src="assets/attention.svg" width="510">
+<p>The layers show stages of computation. Physical layout and tile size vary.</p></img></details>
+<h2 id="checks">Did the answers stay the same?</h2>
+<p>Before timing the kernel on B200, I checked two results on GB10 against a 32-bit floating-point reference. One was the attention output. The other was log-sum-exp, a value that summarises the scores used to normalise the attention weights. Both matter to code that consumes the kernel’s output.</p>
+<figure class="drawing" id="figure-3">
+<a aria-label="Enlarge figure 3. Two GPUs, two different questions" data-title="Two GPUs, two different questions" href="assets/notebook/deepseek-v3-paged-attention-3.png">
+<img alt="GB10 checks two output arrays against an FP32 reference. B200 measures 38 workloads. The 5 December build took 71.701 microseconds and the 9 December build took 69.089 microseconds, a 3.64% reduction." height="964" loading="lazy" src="assets/notebook/deepseek-v3-paged-attention-3.png" width="1440"/>
+</a>
+<figcaption><strong>Fig. 3</strong> On GB10 I checked both attention output and log-sum-exp against FP32. On B200 the newer build cut geometric-mean kernel latency by 3.64% over my earlier submission. The two code changes were measured together.</figcaption>
+</figure>
+<figure class="comparison">
+<figcaption>B200 · Geometric mean latency · Lower is better</figcaption>
+<h3>38 workloads, evaluation stack v1.1</h3>
+<div><span>5 Dec</span><i style="--size:100%"></i><strong>71.701 µs</strong></div>
+<div><span>9 Dec</span><i style="--size:96.36%"></i><strong>69.089 µs</strong></div>
+</figure>
+<p>The new build took <strong>3.64% less time</strong> than my previous submission. The much larger 28.32× number compares it with NVIDIA’s scoring baseline. The two changes went into the same build, so this experiment cannot assign the gain to either one alone.</p>
+<p>These are kernel timings. Scheduling, cache management and the rest of the model still contribute to the time someone waits for a reply. A breakdown by shape would also need separate profiling for bandwidth, occupancy and stalls.</p>
+<h2 id="benchmark-timeline">Benchmark timeline</h2>
+<p class="lede">Both submissions used an NVIDIA B200 and evaluation stack v1.1. NVIDIA accepted both runs, and each beat the scoring baseline on all 38 workloads. Times are geometric means across the full suite. Ranks are snapshots from the dates shown.</p>
+<p class="more">On the <a href="https://research.nvidia.com/benchmarks/sol-execbench/leaderboard/kernel/228/B200">public B200 leaderboard</a>, look for the 9 December result with 0.953071 SOL and 0.069089 ms. The rank can move as other submissions arrive. <a download="" href="data/b200-summary.csv">Download both run summaries (CSV)</a></p>
+<ol class="timeline">
+<li id="b200-115080">
+<time class="when" datetime="2026-12-09">9 December 2026</time>
+<div class="timeline-role">
+<h3>B200 submission #115080</h3>
+<p class="role-meta"><strong>0.953071 SOL</strong> · <strong>69.089 µs</strong> · rank 38</p>
+<p>I assigned query tiles with longer visible key/value prefixes to lower block IDs and used bulk Tensor Memory Accelerator (TMA) transfers to stage consecutive key/value cache pages. This build reduced geometric-mean latency by <strong>3.64%</strong> across the full suite compared with the 5 December submission. It achieved a 28.32× speedup over NVIDIA’s scoring baseline.</p>
+</div>
+</li>
+<li id="b200-112239">
+<time class="when" datetime="2026-12-05">5 December 2026</time>
+<div class="timeline-role">
+<h3>B200 submission #112239</h3>
+<p class="role-meta"><strong>0.949074 SOL</strong> · <strong>71.701 µs</strong> · rank 40</p>
+<p>I used Blackwell Tensor Cores for longer prompts and prefetched key/value cache page IDs ahead of the next tile. Prefetching reduced geometric-mean latency by <strong>3.5% across 13 targeted workloads</strong> compared with my prior accepted build. The full run was 27.29× faster than NVIDIA’s scoring baseline.</p>
+</div>
+</li>
+</ol>
+<p class="more">A SOL score of 0.5 matches NVIDIA’s scoring baseline. A score of 1.0 matches its estimated hardware limit. <a href="https://research.nvidia.com/benchmarks/sol-execbench/blog/introducing-sol-execbench">NVIDIA’s scoring method</a></p>
 
-    <section class="band" id="benchmark-timeline">
-      <div class="margin"><h2>Benchmark timeline</h2></div>
-      <div class="main">
-        <p class="lede">Both submissions used an NVIDIA B200 and evaluation stack v1.1. NVIDIA accepted both runs, and each beat the scoring baseline on all 38 workloads. Times are geometric means across the full suite. Ranks are snapshots from the dates shown.</p>
-        <p class="more">On the <a href="https://research.nvidia.com/benchmarks/sol-execbench/leaderboard/kernel/228/B200">public B200 leaderboard</a>, look for the 9 December result with 0.953071 SOL and 0.069089 ms. The rank can move as other submissions arrive. <a href="data/b200-summary.csv" download>Download both run summaries (CSV)</a></p>
-        <ol class="timeline">
-          <li id="b200-115080">
-            <time class="when" datetime="2026-12-09">9 December 2026</time>
-            <div class="timeline-role">
-              <h3>B200 submission #115080</h3>
-              <p class="role-meta"><strong>0.953071 SOL</strong> · <strong>69.089 µs</strong> · rank 38</p>
-              <p>I assigned query tiles with longer visible key/value prefixes to lower block IDs and used bulk Tensor Memory Accelerator (TMA) transfers to stage consecutive key/value cache pages. This build reduced geometric-mean latency by <strong>3.64%</strong> across the full suite compared with the 5 December submission. It achieved a 28.32× speedup over NVIDIA’s scoring baseline.</p>
-            </div>
-          </li>
-          <li id="b200-112239">
-            <time class="when" datetime="2026-12-05">5 December 2026</time>
-            <div class="timeline-role">
-              <h3>B200 submission #112239</h3>
-              <p class="role-meta"><strong>0.949074 SOL</strong> · <strong>71.701 µs</strong> · rank 40</p>
-              <p>I used Blackwell Tensor Cores for longer prompts and prefetched key/value cache page IDs ahead of the next tile. Prefetching reduced geometric-mean latency by <strong>3.5% across 13 targeted workloads</strong> compared with my prior accepted build. The full run was 27.29× faster than NVIDIA’s scoring baseline.</p>
-            </div>
-          </li>
-        </ol>
-        <p class="more">A SOL score of 0.5 matches NVIDIA’s scoring baseline. A score of 1.0 matches its estimated hardware limit. <a href="https://research.nvidia.com/benchmarks/sol-execbench/blog/introducing-sol-execbench">NVIDIA’s scoring method</a></p>
-      </div>
-    </section>
+<section id="verification" class="verify"><h2>How to check this result</h2>
+        <p>Compare the two B200 submissions in the CSV. Divide the difference in geometric means by 71.701 µs. The published summaries support that comparison. They do not separate the contribution of each code change or include a complete kernel implementation.</p>
+        <div class="sources"><a href="https://research.nvidia.com/benchmarks/sol-execbench/kernel/228">Task #228 ↗</a> <a href="https://research.nvidia.com/benchmarks/sol-execbench/leaderboard/kernel/228/B200">Leaderboard ↗</a> <a href="data/b200-summary.csv">Results CSV</a></div></section>
+<nav class="next-note" aria-label="Further reading"><span>Read next</span>
+<div><a href="writing/4bit-gemm.html">How I picked a faster 4-bit kernel on GB10 →</a><p>Watch the best kernel change as the input shape changes.</p></div>
+<div><a href="helion-gb10.html">A shared-memory limit in Helion →</a><p>Check what happens when a tile needs more fast memory than a block can use.</p></div>
+</nav>
+    </article>
   </main>
+  <dialog class="view-diagram" aria-labelledby="enlarged-title">
+    <header>
+      <b id="enlarged-title">Diagram</b>
+      <button type="button" data-zoom>Zoom in</button>
+      <button type="button" data-close>Close</button>
+    </header>
+    <div class="pan" tabindex="0"><img alt=""></div>
+    <p></p>
+  </dialog>
 <footer class="frame contact" id="contact">
  <a href="mailto:bishnoiyash274@gmail.com" class="address">bishnoiyash274@gmail.com</a> <button class="copy-email" type="button" hidden>Copy email</button><span class="copy-status" role="status"></span>
  <nav class="footnav" aria-label="Contact links"><a href="assets/Yash_Bishnoi_CV.pdf">CV (PDF)</a><a href="call.html">Suggest a call time</a><a href="https://github.com/yashb98">GitHub ↗</a><a href="https://www.linkedin.com/in/yash-bishnoi/">LinkedIn ↗</a><a href="https://huggingface.co/bishnoiyash">Hugging Face ↗</a><a href="https://www.kaggle.com/yashbishnoi98">Kaggle ↗</a></nav>
 </footer>
+  <script src="script.js" defer></script>
 </body>
 </html>

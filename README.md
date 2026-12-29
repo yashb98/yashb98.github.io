@@ -26,28 +26,29 @@ To refresh the downloadable kit after a client change, run `python3 scripts/sync
 
 | Area | Authoritative files |
 | --- | --- |
-| Homepage, navigation, availability, experience | `index.html` and the shared styles in styles.css |
+| Homepage, navigation, availability, experience | `scripts/home.tpl`, `scripts/listings.py` and `assets/collection.css` |
 | Contribution status, test evidence and links | `contributions.html` |
-| DeepSeek-V3 kernel | `deepseek-v3-paged-attention.html` and `data/b200-summary.csv` |
-| vLLM serving experiment | `vllm-gb10.html` and `data/vllm-gb10.csv`. Keep the table, embedded comparison rows, kit and aggregate figures in sync. Run `python3 evidence/vllm/check.py` after changes. |
+| DeepSeek-V3 kernel | `content/deepseek-v3-paged-attention.inc` and `data/b200-summary.csv` |
+| vLLM serving experiment | `content/vllm-gb10.inc` and `data/vllm-gb10.csv`. Keep the table, embedded comparison rows, kit and aggregate figures in sync. Run `python3 evidence/vllm/check.py` after changes. |
 | Chart | Edit `research.html` and `data/results.json`, then run the chart generator. |
-| Articles | Edit Markdown in `content/` and the template in `scripts/build_writing.py`. Rebuild the HTML, update the homepage index, and add a 1200 × 630 PNG matching the article slug in `assets/`. |
-| Illustrated notes | The figure captions, alt text, code labels, reading order and worked examples are in `scripts/notebook.json`. The drawings are high-resolution PNGs in `assets/notebook/`. The layout and browser controls are in `assets/writing.css` and `assets/writing.js`. |
+| Articles | Edit the eight Markdown posts or the three interactive `.inc` files in `content/`. Their shared template is `scripts/article.tpl`. Add matching 1200 × 630 social cards to `assets/`. |
+| Illustrated notes | The figure captions, alt text, code labels, and worked examples live in `scripts/notebook.json` and `scripts/case-figures.json`. Use `scripts/catalogue.py` for summaries, reading paths, verification instructions and related articles. The drawings are high-resolution PNGs in `assets/notebook/`. The layout and browser controls are in `assets/writing.css` and `assets/writing.js`. |
 | Contact | `call.html` and `script.js`. This form opens a draft in the visitor’s email app. |
 | Design and interactions | `styles.css`, `script.js` and `favicon.svg` |
-| Public assets | `assets/Yash_Bishnoi_CV.pdf`, portrait, link preview images and `writing/convergence.png` |
+| Public assets | `assets/Yash_Bishnoi_CV.pdf`, portrait, link preview images and `assets/notebook/` |
 
 ## Rebuild and preview
 
-Tested with Python 3.12.2 and Markdown 3.10.2. Run from the repository root. Keep the virtual environment outside the published directory.
+Tested with Python 3.12, Markdown 3.10.2 and Beautiful Soup 4.14.3. Run from the repository root. Keep the virtual environment outside the published directory.
 
 ```sh
 python3 -m venv ../portfolio-env
 . ../portfolio-env/bin/activate
-python3 -m pip install Markdown==3.10.2
+python3 -m pip install Markdown==3.10.2 beautifulsoup4==4.14.3
 python3 scripts/render_results.py
 python3 scripts/build_writing.py
 python3 scripts/check_site.py
+python3 evidence/examples/worked_examples.py | diff - evidence/examples/expected-output.txt
 git diff --check
 git diff -- research.html writing/
 python3 -m http.server 8000 --bind 127.0.0.1
@@ -62,6 +63,8 @@ Atkinson Hyperlegible Next is bundled locally under the [SIL Open Font License](
 Each standalone `{{figure:1}}` marker in a post takes the next matching figure from its notebook entry. Number figures in order and give each Python block a label in the same entry. Use “Python example” for self-contained standard-library snippets. Excerpts and pseudocode carry separate labels. A worked example lists its options, results and explanations under `example`. Its `after` value is the one-based code block number. The page displays every option if JavaScript is disabled.
 
 The static HTML contains the full article, links and accessible descriptions. The browser adds diagram zoom, copy controls, a section indicator and a switch between precomputed examples. No external scripts or model requests are required.
+
+The writing build also regenerates `index.html`, `writing/index.html`, `feed.xml`, `sitemap.xml` and the offline examples. Reading time uses 210 words a minute, including code and captions. Change the saved expectations only after reviewing the output. The deadline explorer uses `scripts/budget.py` to read the timing pairs in `evidence/vllm/` and the aggregate CSV. It compares integer microseconds against an inclusive deadline, keeping on-time counts separate from overall correctness. The generated `assets/budget-data.js` loads from disk with no API calls.
 
 ## Before publishing
 

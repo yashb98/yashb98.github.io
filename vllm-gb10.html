@@ -3,120 +3,208 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>vLLM on one GB10, Yash Bishnoi</title>
-  <meta name="description" content="Qwen3-VL on a single NVIDIA GB10. Results for 636 attempts across 11 settings, with timing and quality trade-offs.">
-  <meta property="og:title" content="vLLM on one GB10, Yash Bishnoi">
-  <meta property="og:description" content="Qwen3-VL on a single NVIDIA GB10. Results for 636 attempts across 11 settings, with timing and quality trade-offs.">
-  <meta property="og:type" content="website">
+  <title>When higher throughput costs more latency · Yash Bishnoi</title>
+  <meta name="description" content="Four BF16 requests in flight delivered 2.8× as many correct clicks per second as one. Completion p95 rose by 574 ms.">
+  <meta property="og:title" content="When higher throughput costs more latency">
+  <meta property="og:description" content="Four BF16 requests in flight delivered 2.8× as many correct clicks per second as one. Completion p95 rose by 574 ms.">
+  <meta property="og:type" content="article">
   <meta property="og:url" content="https://yashb98.github.io/vllm-gb10.html">
   <meta property="og:image" content="https://yashb98.github.io/assets/vllm-gb10.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://yashb98.github.io/vllm-gb10.html">
+  <meta name="author" content="Yash Bishnoi">
+  <meta property="article:author" content="https://yashb98.github.io/">
+  <meta property="article:published_time" content="2026-12-29">
+  <meta property="og:image:alt" content="When higher throughput costs more latency · Illustrated engineering notes by Yash Bishnoi">
+  <link rel="alternate" type="application/rss+xml" title="Yash Bishnoi · Engineering notes" href="feed.xml">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "When higher throughput costs more latency", "url": "https://yashb98.github.io/vllm-gb10.html", "mainEntityOfPage": "https://yashb98.github.io/vllm-gb10.html", "description": "Four BF16 requests in flight delivered 2.8× as many correct clicks per second as one. Completion p95 rose by 574 ms.", "datePublished": "2026-12-29", "image": "https://yashb98.github.io/assets/vllm-gb10.png", "author": {"@type": "Person", "name": "Yash Bishnoi", "url": "https://yashb98.github.io/"}, "timeRequired": "PT9M", "articleSection": "Serving"}</script>
+<link rel="stylesheet" href="assets/budget.css">
+  <script defer src="assets/budget-data.js"></script>
+  <script defer src="assets/budget.js"></script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
-  <script src="script.js" defer></script>
+  <link rel="stylesheet" href="assets/writing.css">
+  <script src="assets/writing.js" defer></script>
 </head>
-<body>
-  <a class="skip" href="#results">Skip to results</a>
+<body class="field-note">
+  <a class="skip" href="#article">Skip to article</a>
   <nav class="mast frame" aria-label="Primary">
   <a href="index.html" class="brand"><img src="assets/yash.jpg" alt="" width="40" height="40">Yash Bishnoi</a>
-  <div class="navwrap"><div class="navset"><a href="index.html#inference">Inference</a><a href="index.html#writing">Writing</a><a href="research.html">Research</a><a href="index.html#background">About</a><a href="#contact">Contact</a></div>
+  <div class="navwrap"><div class="navset"><a href="index.html#selected-work">Inference</a><a href="writing/index.html">Writing</a><a href="research.html">Research</a><a href="index.html#background">About</a><a href="#contact">Contact</a></div>
   <a class="cv" href="assets/Yash_Bishnoi_CV.pdf">CV (PDF) <span aria-hidden="true">↗</span></a></div>
 </nav>
-<header class="band hero">
-    <div class="margin">
-      <a href="index.html#work">← All work</a>
-      <p class="where">1 December 2026</p>
-    </div>
-    <div class="main">
-      <h1>Serving Qwen3-VL on one GB10</h1>
-      <p class="lede page-lede">How many correct clicks can a vision model produce per second? I used vLLM to serve Qwen3-VL-8B-Instruct, varied the settings and timed the responses on 32 ScreenSpot-v2 targets.</p>
-      <ul class="links">
-        <li><a href="index.html#gb10-inference">Back to inference</a></li>
-        <li><a href="https://github.com/yashb98/llm-inference-benchmarks">Code on GitHub ↗</a></li>
-        <li><a href="data/vllm-gb10.csv" download>Download CSV</a></li>
-        <li><a href="#reproduce">Verify offline</a></li>
-        <li><a href="#method">Test method</a></li>
-      </ul>
-    </div>
-  </header>
-  <main id="results" tabindex="-1">
-    <section class="band">
-      <div class="margin"><h2>Throughput and latency</h2></div>
-      <div class="main">
-        <p class="lede">With BF16 weights and an 896 px cap, four requests in flight delivered <strong>2.8× as many correct clicks per second</strong> as one. Each run got 52 of 64 right. The 95th-percentile completion time rose by 574 ms.</p>
-        <div id="compare-runs">
-          <label hidden>Compare two runs
+  <main class="note-layout" id="article" tabindex="-1">
+    <aside class="note-margin">
+      <a class="all-notes" href="writing/index.html">← All writing</a>
+      <nav aria-label="On this page" class="chapters">
+        <p>In this article</p>
+        <a href="#results">How can a faster batch feel slower?</a>
+<a href="#deadlines">Which run meets a deadline?</a>
+<a href="#scoring">What counts as a click?</a>
+<a href="#settings">All 11 settings</a>
+<a href="#reproduce">Verify the timings</a>
+<a href="#method">How I ran the test</a>
+<a href="#verification">Check the result</a>
+        <a class="to-top" href="#article">Back to top ↑</a>
+      </nav>
+    </aside>
+    <article class="article">
+      <header class="note-head">
+        <p><span>Serving</span> <time datetime="2026-12-29">29 December 2026</time> <small>9 min read</small></p>
+        <h1>When higher throughput costs more latency</h1>
+        <div class="brief">
+          <b>Independent benchmark</b>
+          <dl><div><dt>Problem</dt><dd>For a model clicking buttons on screen, a fast wrong answer is still a miss.</dd></div>
+          <div><dt>My work</dt><dd>I served Qwen3-VL-8B on a GB10 and measured 636 attempts across 11 settings.</dd></div>
+          <div><dt>Result</dt><dd>Four BF16 requests in flight delivered 2.8× as many correct clicks per second as one. Completion p95 rose by 574 ms.</dd></div></dl>
+          <div class="sources"><a href="https://github.com/yashb98/llm-inference-benchmarks/blob/main/benchmark.py">Client ↗</a> <a href="https://github.com/yashb98/llm-inference-benchmarks/blob/main/vllm-gb10-timings.csv">Timings ↗</a> <a href="#reproduce">Verify offline</a></div>
+        </div>
+        <details class="contents-small">
+          <summary>In this article</summary>
+          <nav aria-label="Article sections"><a href="#results">How can a faster batch feel slower?</a>
+<a href="#deadlines">Which run meets a deadline?</a>
+<a href="#scoring">What counts as a click?</a>
+<a href="#settings">All 11 settings</a>
+<a href="#reproduce">Verify the timings</a>
+<a href="#method">How I ran the test</a>
+<a href="#verification">Check the result</a></nav>
+        </details>
+      </header>
+<p>I gave a vision model a screenshot and asked it to find a button. If a person is waiting, I care about the pause before the click. If a whole queue of screenshots is waiting, I care about how many the model gets right in a minute.</p>
+<p>For my 1 December 2026 benchmark, I ran the same 32 tasks twice per direct setting with Qwen3-VL-8B-Instruct on a single NVIDIA GB10. I used a small <a href="https://github.com/yashb98/llm-inference-benchmarks/blob/main/benchmark.py">client</a> to send requests to vLLM and time the replies. The scoring rule stayed the same across runs.</p>
+<h2 id="results">How can a faster batch feel slower?</h2>
+<p>With the longer side of each screenshot capped at 896 pixels, one worker found 52 targets in 64 attempts. Four workers also found 52. With four requests in flight, the whole job finished in about 23 seconds instead of 64.</p>
+<figure class="drawing" id="figure-1">
+<a aria-label="Enlarge figure 1. What did four requests change?" data-title="What did four requests change?" href="assets/notebook/vllm-gb10-1.png">
+<img alt="On one GB10, raising concurrency from one to four cut elapsed time from 64.39 to 23.12 seconds for the same 52 correct clicks. The 95th percentile of completion time rose from 1.021 to 1.595 seconds." height="862" loading="eager" src="assets/notebook/vllm-gb10-1.png" width="1440"/>
+</a>
+<figcaption><strong>Fig. 1</strong> At 896 px with BF16 weights, both runs found 52 targets in 64 attempts. The whole job finished sooner with four requests in flight, but the slow end of the wait grew longer.</figcaption>
+</figure>
+<p>Now follow the slowest few requests. Sort 64 completion times from shortest to longest. The 61st value is the 95th percentile, or p95. It rose from 1.021 to 1.595 seconds. Sharing the GPU let the system finish more useful work per second while individual requests waited longer.</p>
+<p>Try changing the concurrency or the checkpoint. BF16 and FP8 describe how the model weights are stored. The first-text clock stops at the first nonempty response text. The completion clock keeps running until the stream ends.</p>
+<div id="compare-runs">
+<label hidden="">Compare two runs
             <select aria-label="Compare two runs">
-              <option value="0">BF16 · 896 px · 1 vs 4 requests</option>
-              <option value="1">FP8 · 896 px · 1 vs 4 requests</option>
-              <option value="2">BF16 · 448 px · 1 vs 4 requests</option>
-              <option value="3">FP8 · 448 px · 1 vs 4 requests</option>
-              <option value="4">BF16 · 896 px · Prefix cache off vs on</option>
-            </select>
-          </label>
-          <script type="application/json">[{"checkpoint":"BF16","mode":"direct","long_edge_cap_px":"896","concurrency":"1","prefix_cache":"off","distinct_targets":"32","passes":"2","attempts":"64","model_calls":"64","correct":"52","serving_errors":"0","wall_s":"64.389650729","p95_first_content_s":"0.295285","p95_completion_s":"1.021352","correct_per_s":"0.807583","model_load_gib":"16.69"},{"checkpoint":"BF16","mode":"direct","long_edge_cap_px":"896","concurrency":"4","prefix_cache":"off","distinct_targets":"32","passes":"2","attempts":"64","model_calls":"64","correct":"52","serving_errors":"0","wall_s":"23.120311603","p95_first_content_s":"0.778023","p95_completion_s":"1.595467","correct_per_s":"2.249105","model_load_gib":"16.69"},{"checkpoint":"BF16","mode":"direct","long_edge_cap_px":"448","concurrency":"1","prefix_cache":"off","distinct_targets":"32","passes":"2","attempts":"64","model_calls":"64","correct":"14","serving_errors":"0","wall_s":"58.594749885","p95_first_content_s":"0.206486","p95_completion_s":"0.943681","correct_per_s":"0.238929","model_load_gib":"16.69"},{"checkpoint":"BF16","mode":"direct","long_edge_cap_px":"448","concurrency":"4","prefix_cache":"off","distinct_targets":"32","passes":"2","attempts":"64","model_calls":"64","correct":"13","serving_errors":"0","wall_s":"16.464317008","p95_first_content_s":"0.346680","p95_completion_s":"1.060591","correct_per_s":"0.789586","model_load_gib":"16.69"},{"checkpoint":"FP8","mode":"direct","long_edge_cap_px":"896","concurrency":"1","prefix_cache":"off","distinct_targets":"32","passes":"2","attempts":"64","model_calls":"64","correct":"50","serving_errors":"0","wall_s":"41.022164972","p95_first_content_s":"0.213323","p95_completion_s":"0.661028","correct_per_s":"1.218853","model_load_gib":"10.31"},{"checkpoint":"FP8","mode":"direct","long_edge_cap_px":"896","concurrency":"4","prefix_cache":"off","distinct_targets":"32","passes":"2","attempts":"64","model_calls":"64","correct":"51","serving_errors":"0","wall_s":"15.709605797","p95_first_content_s":"0.588516","p95_completion_s":"1.076135","correct_per_s":"3.246421","model_load_gib":"10.31"},{"checkpoint":"FP8","mode":"direct","long_edge_cap_px":"448","concurrency":"1","prefix_cache":"off","distinct_targets":"32","passes":"2","attempts":"64","model_calls":"64","correct":"14","serving_errors":"0","wall_s":"35.262118161","p95_first_content_s":"0.124364","p95_completion_s":"0.580621","correct_per_s":"0.397027","model_load_gib":"10.31"},{"checkpoint":"FP8","mode":"direct","long_edge_cap_px":"448","concurrency":"4","prefix_cache":"off","distinct_targets":"32","passes":"2","attempts":"64","model_calls":"64","correct":"16","serving_errors":"0","wall_s":"10.350678890","p95_first_content_s":"0.215170","p95_completion_s":"0.662010","correct_per_s":"1.545792","model_load_gib":"10.31"},{"checkpoint":"BF16","mode":"predicted_crop","long_edge_cap_px":"448","concurrency":"1","prefix_cache":"off","distinct_targets":"32","passes":"2","attempts":"64","model_calls":"128","correct":"50","serving_errors":"0","wall_s":"118.014234766","p95_first_content_s":"0.204724","p95_completion_s":"1.899335","correct_per_s":"0.423678","model_load_gib":"16.69"},{"checkpoint":"BF16","mode":"shared_prefix","long_edge_cap_px":"896","concurrency":"4","prefix_cache":"off","distinct_targets":"30","passes":"1","attempts":"30","model_calls":"30","correct":"19","serving_errors":"0","wall_s":"14.522270095","p95_first_content_s":"1.231946","p95_completion_s":"2.114774","correct_per_s":"1.308335","model_load_gib":"16.69"},{"checkpoint":"BF16","mode":"shared_prefix","long_edge_cap_px":"896","concurrency":"4","prefix_cache":"on","distinct_targets":"30","passes":"1","attempts":"30","model_calls":"30","correct":"19","serving_errors":"0","wall_s":"11.406800578","p95_first_content_s":"0.799694","p95_completion_s":"1.579497","correct_per_s":"1.665673","model_load_gib":"16.69"}]</script><figure class="comparison">
-          <figcaption>BF16 · 896 px · 32 targets replayed twice</figcaption>
-          <h3>Correct clicks per second</h3>
-          <div><span>1 in flight</span><i style="--size:35.91%"></i><strong>0.808</strong></div>
-          <div><span>4 in flight</span><i style="--size:100%"></i><strong>2.249</strong></div>
-          <h3>Completion time at the 95th percentile</h3>
-          <div><span>1 in flight</span><i style="--size:64.01%"></i><strong>1.02 s</strong></div>
-          <div><span>4 in flight</span><i style="--size:100%"></i><strong>1.60 s</strong></div>
-        </figure><output aria-live="polite"></output></div>
-        <p>Each pair uses the same targets. The prefix test uses a different prompt and 30 targets, so compare it only with its matching run. Each metric has its own scale.</p>
-      </div>
-    </section>
-    <section class="band" id="settings">
-      <div class="margin"><h2>All 11 settings</h2></div>
-      <div class="main">
-        <p class="lede">The highest measured throughput came from FP8 at 896 px with four requests in flight. It achieved 3.246 correct clicks/s and 51/64 correct. The small sample makes a one-click difference hard to interpret.</p>
-        <div class="bench-table" tabindex="0" role="region" aria-label="Benchmark results, scroll horizontally for timing columns">
-          <table>
-            <caption>636 measured attempts · 700 model calls · one GB10</caption>
-            <thead><tr><th scope="col">Weights and mode</th><th scope="col">Cap (px)</th><th scope="col">In flight</th><th scope="col">Correct</th><th scope="col">Correct/s</th><th scope="col">p95 (s)</th></tr></thead>
-            <tbody>
-            <tr><th scope="row">BF16 · Direct</th><td>896</td><td>1</td><td>52/64</td><td>0.808</td><td>1.021</td></tr>
-            <tr><th scope="row">BF16 · Direct</th><td>896</td><td>4</td><td>52/64</td><td>2.249</td><td>1.595</td></tr>
-            <tr><th scope="row">BF16 · Direct</th><td>448</td><td>1</td><td>14/64</td><td>0.239</td><td>0.944</td></tr>
-            <tr><th scope="row">BF16 · Direct</th><td>448</td><td>4</td><td>13/64</td><td>0.790</td><td>1.061</td></tr>
-            <tr><th scope="row">FP8 · Direct</th><td>896</td><td>1</td><td>50/64</td><td>1.219</td><td>0.661</td></tr>
-            <tr><th scope="row">FP8 · Direct</th><td>896</td><td>4</td><td>51/64</td><td>3.246</td><td>1.076</td></tr>
-            <tr><th scope="row">FP8 · Direct</th><td>448</td><td>1</td><td>14/64</td><td>0.397</td><td>0.581</td></tr>
-            <tr><th scope="row">FP8 · Direct</th><td>448</td><td>4</td><td>16/64</td><td>1.546</td><td>0.662</td></tr>
-            <tr><th scope="row">BF16 · Zoom</th><td>448</td><td>1</td><td>50/64</td><td>0.424</td><td>1.899</td></tr>
-            <tr><th scope="row">BF16 · Prefix off</th><td>896</td><td>4</td><td>19/30</td><td>1.308</td><td>2.115</td></tr>
-            <tr><th scope="row">BF16 · Prefix on</th><td>896</td><td>4</td><td>19/30</td><td>1.666</td><td>1.579</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p class="fine">Cap is the maximum length of the longer image edge. In flight is the number of concurrent workers. p95 is the time by which 95% of attempts finished. The two prefix rows use a different input and should be compared with each other.</p>
-        <p class="more"><a href="data/vllm-gb10.csv" download>All aggregate measurements (CSV)</a></p>
-      </div>
-    </section>
-    <section class="band" id="reproduce">
-      <div class="margin"><h2>Verify the timings</h2></div>
-      <div class="main article">
-        <p>The <a href="https://github.com/yashb98/llm-inference-benchmarks/blob/main/check.py">checker</a> recalculates throughput from the <a href="https://github.com/yashb98/llm-inference-benchmarks/blob/main/vllm-gb10.csv">11 run summaries</a> and both p95 values per setting from <a href="https://github.com/yashb98/llm-inference-benchmarks/blob/main/vllm-gb10-timings.csv">636 timing pairs</a>.</p>
-        <p>Clone the <a href="https://github.com/yashb98/llm-inference-benchmarks">benchmark repository</a> or <a href="evidence/vllm/vllm-gb10-kit.zip" download>download and unzip the kit</a>. From either folder, run these commands offline with Python 3.9 or newer.</p>
-        <pre><code>python3 check.py
-python3 -m unittest -v
-python3 benchmark.py</code></pre>
-        <p>The first command checks the measurements. The <a href="https://github.com/yashb98/llm-inference-benchmarks/blob/main/test_benchmark.py">tests</a> cover scoring, timing and error handling. The last command runs the <a href="https://github.com/yashb98/llm-inference-benchmarks/blob/main/benchmark.py">client</a> on six synthetic examples without contacting a model server.</p>
-        <p>The timing pairs omit images, prompts, predictions and case identifiers, so you can’t rescore the original clicks. To measure a new workload, follow the <a href="https://github.com/yashb98/llm-inference-benchmarks/blob/main/docs/live-run.md">live run guide</a> with your own screenshots and a local vLLM server.</p>
-        <div class="artifact">
-          <div class="sources">
-            <a href="evidence/vllm/vllm-gb10-timings.csv" download>636 timing pairs ↓</a>
-            <a href="evidence/vllm/benchmark.py" download>Client source ↓</a>
-            <a href="evidence/vllm/fixture.json" download>Test fixture ↓</a>
-            <a href="evidence/vllm/check.py" download>Checker ↓</a>
-          </div>
-        </div>
-      </div>
-    </section>
-<section class="band" id="method">
-      <div class="margin"><h2>Test method</h2></div>
-      <div class="main article">
+<option value="0">BF16 · 896 px · 1 vs 4 requests</option>
+<option value="1">FP8 · 896 px · 1 vs 4 requests</option>
+<option value="2">BF16 · 448 px · 1 vs 4 requests</option>
+<option value="3">FP8 · 448 px · 1 vs 4 requests</option>
+<option value="4">BF16 · 896 px · Prefix cache off vs on</option>
+<option value="5">896 px · BF16 vs FP8 · 4 in flight</option><option value="6">896 px · BF16 vs FP8 · 1 in flight</option></select>
+</label>
+<script type="application/json">[{"checkpoint": "BF16", "mode": "direct", "long_edge_cap_px": "896", "concurrency": "1", "prefix_cache": "off", "distinct_targets": "32", "passes": "2", "attempts": "64", "model_calls": "64", "correct": "52", "serving_errors": "0", "wall_s": "64.389650729", "p95_first_content_s": "0.295285", "p95_completion_s": "1.021352", "correct_per_s": "0.807583", "model_load_gib": "16.69"}, {"checkpoint": "BF16", "mode": "direct", "long_edge_cap_px": "896", "concurrency": "4", "prefix_cache": "off", "distinct_targets": "32", "passes": "2", "attempts": "64", "model_calls": "64", "correct": "52", "serving_errors": "0", "wall_s": "23.120311603", "p95_first_content_s": "0.778023", "p95_completion_s": "1.595467", "correct_per_s": "2.249105", "model_load_gib": "16.69"}, {"checkpoint": "BF16", "mode": "direct", "long_edge_cap_px": "448", "concurrency": "1", "prefix_cache": "off", "distinct_targets": "32", "passes": "2", "attempts": "64", "model_calls": "64", "correct": "14", "serving_errors": "0", "wall_s": "58.594749885", "p95_first_content_s": "0.206486", "p95_completion_s": "0.943681", "correct_per_s": "0.238929", "model_load_gib": "16.69"}, {"checkpoint": "BF16", "mode": "direct", "long_edge_cap_px": "448", "concurrency": "4", "prefix_cache": "off", "distinct_targets": "32", "passes": "2", "attempts": "64", "model_calls": "64", "correct": "13", "serving_errors": "0", "wall_s": "16.464317008", "p95_first_content_s": "0.346680", "p95_completion_s": "1.060591", "correct_per_s": "0.789586", "model_load_gib": "16.69"}, {"checkpoint": "FP8", "mode": "direct", "long_edge_cap_px": "896", "concurrency": "1", "prefix_cache": "off", "distinct_targets": "32", "passes": "2", "attempts": "64", "model_calls": "64", "correct": "50", "serving_errors": "0", "wall_s": "41.022164972", "p95_first_content_s": "0.213323", "p95_completion_s": "0.661028", "correct_per_s": "1.218853", "model_load_gib": "10.31"}, {"checkpoint": "FP8", "mode": "direct", "long_edge_cap_px": "896", "concurrency": "4", "prefix_cache": "off", "distinct_targets": "32", "passes": "2", "attempts": "64", "model_calls": "64", "correct": "51", "serving_errors": "0", "wall_s": "15.709605797", "p95_first_content_s": "0.588516", "p95_completion_s": "1.076135", "correct_per_s": "3.246421", "model_load_gib": "10.31"}, {"checkpoint": "FP8", "mode": "direct", "long_edge_cap_px": "448", "concurrency": "1", "prefix_cache": "off", "distinct_targets": "32", "passes": "2", "attempts": "64", "model_calls": "64", "correct": "14", "serving_errors": "0", "wall_s": "35.262118161", "p95_first_content_s": "0.124364", "p95_completion_s": "0.580621", "correct_per_s": "0.397027", "model_load_gib": "10.31"}, {"checkpoint": "FP8", "mode": "direct", "long_edge_cap_px": "448", "concurrency": "4", "prefix_cache": "off", "distinct_targets": "32", "passes": "2", "attempts": "64", "model_calls": "64", "correct": "16", "serving_errors": "0", "wall_s": "10.350678890", "p95_first_content_s": "0.215170", "p95_completion_s": "0.662010", "correct_per_s": "1.545792", "model_load_gib": "10.31"}, {"checkpoint": "BF16", "mode": "predicted_crop", "long_edge_cap_px": "448", "concurrency": "1", "prefix_cache": "off", "distinct_targets": "32", "passes": "2", "attempts": "64", "model_calls": "128", "correct": "50", "serving_errors": "0", "wall_s": "118.014234766", "p95_first_content_s": "0.204724", "p95_completion_s": "1.899335", "correct_per_s": "0.423678", "model_load_gib": "16.69"}, {"checkpoint": "BF16", "mode": "shared_prefix", "long_edge_cap_px": "896", "concurrency": "4", "prefix_cache": "off", "distinct_targets": "30", "passes": "1", "attempts": "30", "model_calls": "30", "correct": "19", "serving_errors": "0", "wall_s": "14.522270095", "p95_first_content_s": "1.231946", "p95_completion_s": "2.114774", "correct_per_s": "1.308335", "model_load_gib": "16.69"}, {"checkpoint": "BF16", "mode": "shared_prefix", "long_edge_cap_px": "896", "concurrency": "4", "prefix_cache": "on", "distinct_targets": "30", "passes": "1", "attempts": "30", "model_calls": "30", "correct": "19", "serving_errors": "0", "wall_s": "11.406800578", "p95_first_content_s": "0.799694", "p95_completion_s": "1.579497", "correct_per_s": "1.665673", "model_load_gib": "16.69"}]</script><figure class="comparison">
+<figcaption>BF16 · 896 px · 32 targets replayed twice</figcaption>
+<h3>Correct clicks per second</h3>
+<div><span>1 in flight</span><i style="--size:35.91%"></i><strong>0.808</strong></div>
+<div><span>4 in flight</span><i style="--size:100%"></i><strong>2.249</strong></div>
+<h3>Completion time at the 95th percentile</h3>
+<div><span>1 in flight</span><i style="--size:64.01%"></i><strong>1.02 s</strong></div>
+<div><span>4 in flight</span><i style="--size:100%"></i><strong>1.60 s</strong></div>
+</figure><output aria-live="polite"></output></div>
+<p>Each comparison uses the same targets on both sides. The prefix experiment uses a different prompt and 30 targets. Each metric has its own scale.</p>
+<h2 id="deadlines">Which run meets a deadline?</h2>
+<p>Suppose the interface gives the model 1.2 seconds. In this sample, even the fastest response in the four-worker BF16 run took more than that. All 64 four-worker FP8 responses came in under the deadline. Change the deadline to see when the choice gets harder.</p>
+<figure class="drawing" id="figure-2">
+<a aria-label="Enlarge figure 2. Which calls finished in 1.2 seconds?" data-title="Which calls finished in 1.2 seconds?" href="assets/notebook/vllm-gb10-2.png">
+<img alt="All 64 BF16 completions with one request and all 64 FP8 completions with four requests fit inside 1.2 seconds. All 64 BF16 completions with four requests took longer." height="930" loading="lazy" src="assets/notebook/vllm-gb10-2.png" width="1440"/>
+</a>
+<figcaption><strong>Fig. 2</strong> Each bar spans the fastest to the slowest completion in one 896 px run. Each run used 32 targets twice. The deadline is an example. The counts include wrong clicks.</figcaption>
+</figure>
+<section aria-labelledby="budget-title" id="budget">
+<div class="deadline-area">
+<div class="deadline-choice">
+<span class="deadline-kicker">vLLM · One NVIDIA GB10</span>
+<h2 id="budget-title">How long can you wait for a click?</h2>
+<p>I asked Qwen3-VL-8B to locate targets in screenshots. I ran one or four requests at a time and timed each response.</p>
+<div class="deadline-label"><label for="deadline-ms">Completion deadline</label><strong id="deadline-time">1.20 s</strong></div>
+<div class="deadline-controls" hidden="">
+<input aria-valuetext="1.20 seconds" id="deadline-ms" max="2000" min="500" step="10" type="range" value="1200"/>
+<div aria-label="Try a deadline" class="deadline-options" role="group">
+<button data-ms="750" type="button">0.75 s</button>
+<button aria-pressed="true" data-ms="1200" type="button">1.20 s</button>
+<button data-ms="1800" type="button">1.80 s</button>
+</div>
+</div>
+</div>
+<div class="deadline-results">
+<table aria-label="Completion by the chosen deadline and accuracy across all attempts">
+<thead><tr><th scope="col">Requests</th><th scope="col">On time</th><th scope="col">Correct<br/>overall</th></tr></thead>
+<tbody><tr data-run="BF16-1">
+<th scope="row">BF16<span>1 in flight</span></th>
+<td><div class="deadline-count"><span aria-hidden="true" class="deadline-track"><i style="width:100.0000%"></i></span><b>64/64</b></div></td>
+<td>52/64</td>
+</tr><tr data-run="BF16-4">
+<th scope="row">BF16<span>4 in flight</span></th>
+<td><div class="deadline-count"><span aria-hidden="true" class="deadline-track"><i style="width:0.0000%"></i></span><b>0/64</b></div></td>
+<td>52/64</td>
+</tr><tr data-run="FP8-1">
+<th scope="row">FP8<span>1 in flight</span></th>
+<td><div class="deadline-count"><span aria-hidden="true" class="deadline-track"><i style="width:100.0000%"></i></span><b>64/64</b></div></td>
+<td>50/64</td>
+</tr><tr data-run="FP8-4">
+<th scope="row">FP8<span>4 in flight</span></th>
+<td><div class="deadline-count"><span aria-hidden="true" class="deadline-track"><i style="width:100.0000%"></i></span><b>64/64</b></div></td>
+<td>51/64</td>
+</tr></tbody>
+</table>
+<p aria-atomic="true" class="deadline-takeaway" role="status">With four requests in flight, 64 of 64 FP8 responses finished on time, compared with 0 of 64 for BF16.</p>
+</div>
+</div>
+<p class="deadline-foot">I ran the same 32 targets twice per setting, with a cap of 896 px. “On time” counts all responses within the deadline, even wrong clicks. The recorded scores cover the full run.</p>
+<div class="deadline-links"><a href="vllm-gb10.html#results">Compare runs →</a><a download="" href="evidence/vllm/vllm-gb10-timings.csv">Timings CSV ↓</a><a download="" href="data/vllm-gb10.csv">Scores CSV ↓</a></div>
+</section>
+<p>For a queue, I’d start with the 896 px FP8 run at four requests in flight. For an interactive tool I’d test that choice on new screenshots, recording the time and correctness of each click together. The published timings alone cannot tell me which individual clicks were right.</p>
+<h2 id="scoring">What counts as a click?</h2>
+<p>Each target has a rectangle around it. A prediction inside the box or on its edge counts as one hit. A missing or invalid coordinate is a miss. I divide the hits by the time the whole run took, so two workers running together share the same clock.</p>
+<figure class="drawing" id="figure-3">
+<a aria-label="Enlarge figure 3. Where did the model click?" data-title="Where did the model click?" href="assets/notebook/vllm-gb10-3.png">
+<img alt="Illustrative screenshot. The first click misses the plus button but a crop around that estimate contains it. A second prediction inside the button counts as a hit. With one BF16 worker and a 448 px cap, 14 direct attempts and 50 two-call attempts hit out of 64." height="924" loading="lazy" src="assets/notebook/vllm-gb10-3.png" width="1440"/>
+</a>
+<figcaption><strong>Fig. 3</strong> A direct attempt uses one model call. In the crop experiment the first point selected a smaller view. I mapped the second prediction back to the original screen before scoring it.</figcaption>
+</figure>
+<p>Shrinking the images to 448 pixels sped up the four-worker BF16 run, but the model found only 13 targets. With one worker at 448 pixels, a second look at a crop raised the score from 14 to 50. That took two model calls per attempt.</p>
+<h2 id="settings">All 11 settings</h2>
+<p class="lede">The highest measured throughput came from FP8 at 896 px with four requests in flight. It achieved 3.246 correct clicks/s and 51/64 correct. The small sample makes a one-click difference hard to interpret.</p>
+<div aria-label="Results across 11 vLLM settings" class="bench-table" role="region" tabindex="0">
+<table>
+<caption>636 measured attempts · 700 model calls · one GB10</caption>
+<thead><tr><th scope="col">Weights and mode</th><th scope="col">Cap (px)</th><th scope="col">In flight</th><th scope="col">Correct</th><th scope="col">Correct/s</th><th scope="col">p95 (s)</th></tr></thead>
+<tbody>
+<tr><th scope="row">BF16 · Direct</th><td data-label="Cap (px)">896</td><td data-label="In flight">1</td><td data-label="Correct">52/64</td><td data-label="Correct/s">0.808</td><td data-label="p95 (s)">1.021</td></tr>
+<tr><th scope="row">BF16 · Direct</th><td data-label="Cap (px)">896</td><td data-label="In flight">4</td><td data-label="Correct">52/64</td><td data-label="Correct/s">2.249</td><td data-label="p95 (s)">1.595</td></tr>
+<tr><th scope="row">BF16 · Direct</th><td data-label="Cap (px)">448</td><td data-label="In flight">1</td><td data-label="Correct">14/64</td><td data-label="Correct/s">0.239</td><td data-label="p95 (s)">0.944</td></tr>
+<tr><th scope="row">BF16 · Direct</th><td data-label="Cap (px)">448</td><td data-label="In flight">4</td><td data-label="Correct">13/64</td><td data-label="Correct/s">0.790</td><td data-label="p95 (s)">1.061</td></tr>
+<tr><th scope="row">FP8 · Direct</th><td data-label="Cap (px)">896</td><td data-label="In flight">1</td><td data-label="Correct">50/64</td><td data-label="Correct/s">1.219</td><td data-label="p95 (s)">0.661</td></tr>
+<tr><th scope="row">FP8 · Direct</th><td data-label="Cap (px)">896</td><td data-label="In flight">4</td><td data-label="Correct">51/64</td><td data-label="Correct/s">3.246</td><td data-label="p95 (s)">1.076</td></tr>
+<tr><th scope="row">FP8 · Direct</th><td data-label="Cap (px)">448</td><td data-label="In flight">1</td><td data-label="Correct">14/64</td><td data-label="Correct/s">0.397</td><td data-label="p95 (s)">0.581</td></tr>
+<tr><th scope="row">FP8 · Direct</th><td data-label="Cap (px)">448</td><td data-label="In flight">4</td><td data-label="Correct">16/64</td><td data-label="Correct/s">1.546</td><td data-label="p95 (s)">0.662</td></tr>
+<tr><th scope="row">BF16 · Zoom</th><td data-label="Cap (px)">448</td><td data-label="In flight">1</td><td data-label="Correct">50/64</td><td data-label="Correct/s">0.424</td><td data-label="p95 (s)">1.899</td></tr>
+<tr><th scope="row">BF16 · Prefix off</th><td data-label="Cap (px)">896</td><td data-label="In flight">4</td><td data-label="Correct">19/30</td><td data-label="Correct/s">1.308</td><td data-label="p95 (s)">2.115</td></tr>
+<tr><th scope="row">BF16 · Prefix on</th><td data-label="Cap (px)">896</td><td data-label="In flight">4</td><td data-label="Correct">19/30</td><td data-label="Correct/s">1.666</td><td data-label="p95 (s)">1.579</td></tr>
+</tbody>
+</table>
+</div>
+<p class="fine">Cap is the maximum length of the longer image edge. In flight is the number of concurrent workers. p95 is the time by which 95% of attempts finished. The two prefix rows use a different input and should be compared with each other.</p>
+<p class="more"><a download="" href="data/vllm-gb10.csv">All aggregate measurements (CSV)</a></p>
+<h2 id="reproduce">Verify the timings</h2>
+<p>The <a href="https://github.com/yashb98/llm-inference-benchmarks/blob/main/check.py">checker</a> recalculates throughput from the <a href="https://github.com/yashb98/llm-inference-benchmarks/blob/main/vllm-gb10.csv">11 run summaries</a> and both p95 values per setting from <a href="https://github.com/yashb98/llm-inference-benchmarks/blob/main/vllm-gb10-timings.csv">636 timing pairs</a>.</p>
+<p>Clone the <a href="https://github.com/yashb98/llm-inference-benchmarks">benchmark repository</a> or <a download="" href="evidence/vllm/vllm-gb10-kit.zip">download and unzip the kit</a>. From either folder, run these commands offline with Python 3.9 or newer.</p>
+<div class="snippet plain" id="code-1"><div class="snippet-label">
+<span>Verify locally</span><button aria-live="polite" hidden="" type="button">Copy code</button></div>
+<pre aria-label="Verify locally" tabindex="0"><code><span class="py-line" style="--hang:2ch">python3 check.py</span>
+<span class="py-line" style="--hang:2ch">python3 -m unittest -v</span>
+<span class="py-line" style="--hang:2ch">python3 benchmark.py</span></code></pre></div>
+<p>The first command checks the measurements. The <a href="https://github.com/yashb98/llm-inference-benchmarks/blob/main/test_benchmark.py">tests</a> cover scoring, timing and error handling. The last command runs the <a href="https://github.com/yashb98/llm-inference-benchmarks/blob/main/benchmark.py">client</a> on six synthetic examples without contacting a model server.</p>
+<p>The timing pairs omit images, prompts, predictions and case identifiers, so you can’t rescore the original clicks. To measure a new workload, follow the <a href="https://github.com/yashb98/llm-inference-benchmarks/blob/main/docs/live-run.md">live run guide</a> with your own screenshots and a local vLLM server.</p>
+<div class="artifact">
+<div class="sources">
+<a download="" href="evidence/vllm/vllm-gb10-timings.csv">636 timing pairs ↓</a>
+<a download="" href="evidence/vllm/benchmark.py">Client source ↓</a>
+<a download="" href="evidence/vllm/fixture.json">Test fixture ↓</a>
+<a download="" href="evidence/vllm/check.py">Checker ↓</a>
+</div>
+</div>
+<h2 id="method">How I ran the test</h2>
 <ul>
 <li>The direct comparison used two checkpoints, two image caps and two concurrency levels. Each of the eight settings replayed 32 distinct targets twice, giving 512 attempts.</li>
 <li>The crop comparison used another 64 attempts on those same 32 targets. Each attempt made two model calls.</li>
@@ -126,15 +214,17 @@ python3 benchmark.py</code></pre>
 <details class="method"><summary>Test conditions</summary>
 <p>I served <a href="https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct/tree/0c351dd01ed87e9c1b53cbc748cba10e6187ff3b">Qwen3-VL-8B-Instruct in BF16</a> and the <a href="https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct-FP8/tree/9cdc6310a8cb770ce18efaf4e9935334512aee45">official FP8 checkpoint</a> with vLLM v0.25.1 on one NVIDIA GB10. The server used bfloat16 as its dtype setting for both checkpoints. FP8 refers to the checkpoint weights. The model-load allocation reported by vLLM was 16.69 GiB for BF16 and 10.31 GiB for FP8. These are startup figures, separate from KV cache capacity and peak system memory.</p>
 <p>The following command starts a comparable BF16 server on a compatible GPU host with Docker, NVIDIA container support and model access. It may download large model and container files. Starting a server alone does not reproduce the measured workload.</p>
-<pre><code class="language-sh">model=Qwen/Qwen3-VL-8B-Instruct
-revision=0c351dd01ed87e9c1b53cbc748cba10e6187ff3b
-docker run --rm --gpus all --ipc=host -p 127.0.0.1:8000:8000 \
-  vllm/vllm-openai:v0.25.1 &quot;$model&quot; --revision &quot;$revision&quot; \
-  --dtype bfloat16 --max-model-len 4096 --max-num-seqs 8 \
-  --max-num-batched-tokens 4096 --gpu-memory-utilization 0.5 \
-  --mm-processor-cache-gb 0 --limit-mm-per-prompt '{&quot;image&quot;:1,&quot;video&quot;:0}' \
-  --no-enable-prefix-caching
-</code></pre>
+<div class="snippet plain" id="code-2"><div class="snippet-label">
+<span>Start a BF16 server</span><button aria-live="polite" hidden="" type="button">Copy code</button></div>
+<pre aria-label="Start a BF16 server" tabindex="0"><code><span class="py-line" style="--hang:2ch">model=Qwen/Qwen3-VL-8B-Instruct</span>
+<span class="py-line" style="--hang:2ch">revision=0c351dd01ed87e9c1b53cbc748cba10e6187ff3b</span>
+<span class="py-line" style="--hang:2ch">docker run --rm --gpus all --ipc=host -p 127.0.0.1:8000:8000 \</span>
+<span class="py-line" style="--hang:4ch">  vllm/vllm-openai:v0.25.1 "$model" --revision "$revision" \</span>
+<span class="py-line" style="--hang:4ch">  --dtype bfloat16 --max-model-len 4096 --max-num-seqs 8 \</span>
+<span class="py-line" style="--hang:4ch">  --max-num-batched-tokens 4096 --gpu-memory-utilization 0.5 \</span>
+<span class="py-line" style="--hang:4ch">  --mm-processor-cache-gb 0 --limit-mm-per-prompt '{"image":1,"video":0}' \</span>
+<span class="py-line" style="--hang:4ch">  --no-enable-prefix-caching</span>
+</code></pre></div>
 <p>For FP8 use <code>Qwen/Qwen3-VL-8B-Instruct-FP8</code> at revision <code>9cdc6310a8cb770ce18efaf4e9935334512aee45</code>. For the BF16 cache-on comparison, change the last flag to <code>--enable-prefix-caching</code>.</p>
 </details>
 <details class="method"><summary>Workload and scoring</summary>
@@ -154,32 +244,50 @@ docker run --rm --gpus all --ipc=host -p 127.0.0.1:8000:8000 \
 </details>
 <details class="method"><summary>Check the arithmetic locally</summary>
 <p>Save the CSV and run this from the same folder with Python 3.9 or newer. It reads only the aggregate measurements and needs no model or GPU.</p>
-<pre><code class="language-sh">python3 - &lt;&lt;'PY'
-import csv
-from math import isclose
-
-with open(&quot;vllm-gb10.csv&quot;, newline=&quot;&quot;) as file:
-    rows = list(csv.DictReader(file))
-
-assert len(rows) == 11
-assert sum(int(r[&quot;attempts&quot;]) for r in rows) == 636
-assert sum(int(r[&quot;model_calls&quot;]) for r in rows) == 700
-for r in rows:
-    assert int(r[&quot;attempts&quot;]) == int(r[&quot;distinct_targets&quot;]) * int(r[&quot;passes&quot;])
-    rate = int(r[&quot;correct&quot;]) / float(r[&quot;wall_s&quot;])
-    assert isclose(rate, float(r[&quot;correct_per_s&quot;]), abs_tol=0.000001)
-    if (r[&quot;mode&quot;], r[&quot;checkpoint&quot;], r[&quot;long_edge_cap_px&quot;]) == (&quot;direct&quot;, &quot;BF16&quot;, &quot;896&quot;):
-        print(r[&quot;concurrency&quot;], round(rate, 3), r[&quot;p95_completion_s&quot;])
-PY
-</code></pre>
+<div class="snippet plain" id="code-3"><div class="snippet-label">
+<span>Check the CSV</span><button aria-live="polite" hidden="" type="button">Copy code</button></div>
+<pre aria-label="Check the CSV" tabindex="0"><code><span class="py-line" style="--hang:2ch">python3 - &lt;&lt;'PY'</span>
+<span class="py-line" style="--hang:2ch">import csv</span>
+<span class="py-line" style="--hang:2ch">from math import isclose</span>
+<span class="py-line" style="--hang:2ch"></span>
+<span class="py-line" style="--hang:2ch">with open("vllm-gb10.csv", newline="") as file:</span>
+<span class="py-line" style="--hang:6ch">    rows = list(csv.DictReader(file))</span>
+<span class="py-line" style="--hang:2ch"></span>
+<span class="py-line" style="--hang:2ch">assert len(rows) == 11</span>
+<span class="py-line" style="--hang:2ch">assert sum(int(r["attempts"]) for r in rows) == 636</span>
+<span class="py-line" style="--hang:2ch">assert sum(int(r["model_calls"]) for r in rows) == 700</span>
+<span class="py-line" style="--hang:2ch">for r in rows:</span>
+<span class="py-line" style="--hang:6ch">    assert int(r["attempts"]) == int(r["distinct_targets"]) * int(r["passes"])</span>
+<span class="py-line" style="--hang:6ch">    rate = int(r["correct"]) / float(r["wall_s"])</span>
+<span class="py-line" style="--hang:6ch">    assert isclose(rate, float(r["correct_per_s"]), abs_tol=0.000001)</span>
+<span class="py-line" style="--hang:6ch">    if (r["mode"], r["checkpoint"], r["long_edge_cap_px"]) == ("direct", "BF16", "896"):</span>
+<span class="py-line" style="--hang:10ch">        print(r["concurrency"], round(rate, 3), r["p95_completion_s"])</span>
+<span class="py-line" style="--hang:2ch">PY</span>
+</code></pre></div>
 </details>
-        <p><a href="index.html#gb10-inference">Back to inference</a></p>
-      </div>
-    </section>
+
+<section id="verification" class="verify"><h2>How to check this result</h2>
+        <p>Run the offline checker to recompute the first-text and completion percentiles from 636 timing pairs. The recorded hit counts and elapsed times let you check throughput arithmetic. The original screenshots and per-click scores are outside the public dataset.</p>
+        <div class="sources"><a href="https://github.com/yashb98/llm-inference-benchmarks/blob/main/benchmark.py">Client ↗</a> <a href="https://github.com/yashb98/llm-inference-benchmarks/blob/main/vllm-gb10-timings.csv">Timings ↗</a> <a href="#reproduce">Verify offline</a></div></section>
+<nav class="next-note" aria-label="Further reading"><span>Read next</span>
+<div><a href="writing/allocation-counter.html">One CUDA counter, two full memory reports →</a><p>Follow a single update into SGLang to see how Python overhead can dominate the work.</p></div>
+<div><a href="writing/4bit-gemm.html">How I picked a faster 4-bit kernel on GB10 →</a><p>Find out why changing the number of rows can change which GPU kernel wins.</p></div>
+</nav>
+    </article>
   </main>
+  <dialog class="view-diagram" aria-labelledby="enlarged-title">
+    <header>
+      <b id="enlarged-title">Diagram</b>
+      <button type="button" data-zoom>Zoom in</button>
+      <button type="button" data-close>Close</button>
+    </header>
+    <div class="pan" tabindex="0"><img alt=""></div>
+    <p></p>
+  </dialog>
 <footer class="frame contact" id="contact">
  <a href="mailto:bishnoiyash274@gmail.com" class="address">bishnoiyash274@gmail.com</a> <button class="copy-email" type="button" hidden>Copy email</button><span class="copy-status" role="status"></span>
  <nav class="footnav" aria-label="Contact links"><a href="assets/Yash_Bishnoi_CV.pdf">CV (PDF)</a><a href="call.html">Suggest a call time</a><a href="https://github.com/yashb98">GitHub ↗</a><a href="https://www.linkedin.com/in/yash-bishnoi/">LinkedIn ↗</a><a href="https://huggingface.co/bishnoiyash">Hugging Face ↗</a><a href="https://www.kaggle.com/yashbishnoi98">Kaggle ↗</a></nav>
 </footer>
+  <script src="script.js" defer></script>
 </body>
 </html>

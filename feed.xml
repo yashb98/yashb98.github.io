@@ -1,0 +1,97 @@
+<?xml version='1.0' encoding='utf-8'?>
+<rss version="2.0">
+  <channel>
+    <title>Yash Bishnoi · Engineering notes</title>
+    <link>https://yashb98.github.io/writing/</link>
+    <description>Illustrated notes on serving, GPU kernels and evaluation.</description>
+    <language>en-GB</language>
+    <item>
+      <title>One CUDA counter, two full memory reports</title>
+      <link>https://yashb98.github.io/writing/allocation-counter.html</link>
+      <guid>https://yashb98.github.io/writing/allocation-counter.html</guid>
+      <description>A safety check in SGLang needed one number. Changing how I read it cut the median time for 100 operator updates on GB10 from 35.94 to 9.09 seconds.</description>
+      <category>Inference</category>
+      <pubDate>Tue, 29 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>When a CUDA graph keeps running yesterday’s code</title>
+      <link>https://yashb98.github.io/writing/stale-cuda-graphs.html</link>
+      <guid>https://yashb98.github.io/writing/stale-cuda-graphs.html</guid>
+      <description>I changed a model’s code and got the old token at all seven positions. Three experiments taught me how to check what each GPU is really running.</description>
+      <category>Distributed inference</category>
+      <pubDate>Tue, 29 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>How I picked a faster 4-bit kernel on GB10</title>
+      <link>https://yashb98.github.io/writing/4bit-gemm.html</link>
+      <guid>https://yashb98.github.io/writing/4bit-gemm.html</guid>
+      <description>The same four rows took 350.9 microseconds with one GPU kernel and 188.5 with another. Here’s how I decided when bitsandbytes should switch.</description>
+      <category>GPU kernels</category>
+      <pubDate>Tue, 29 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Why did a compiled Python set call my code twice?</title>
+      <link>https://yashb98.github.io/writing/torchdynamo.html</link>
+      <guid>https://yashb98.github.io/writing/torchdynamo.html</guid>
+      <description>I got the right object back and the set was empty. A tiny counter exposed a compiler bug that both checks missed.</description>
+      <category>Compilers</category>
+      <pubDate>Tue, 29 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>When higher throughput costs more latency</title>
+      <link>https://yashb98.github.io/vllm-gb10.html</link>
+      <guid>https://yashb98.github.io/vllm-gb10.html</guid>
+      <description>Four BF16 requests in flight delivered 2.8× as many correct clicks per second as one. Completion p95 rose by 574 ms.</description>
+      <category>Serving</category>
+      <pubDate>Tue, 29 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>A shared-memory limit in Helion</title>
+      <link>https://yashb98.github.io/helion-gb10.html</link>
+      <guid>https://yashb98.github.io/helion-gb10.html</guid>
+      <description>The guard skipped the incompatible test. In a separate run with the guard bypassed, the new configuration matched the FP32 reference.</description>
+      <category>Debugging</category>
+      <pubDate>Tue, 29 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Why search the same CUDA graph twice?</title>
+      <link>https://yashb98.github.io/writing/one-less-graph-scan.html</link>
+      <guid>https://yashb98.github.io/writing/one-less-graph-scan.html</guid>
+      <description>Reusing one search cut mean update time by 12.48% on a GB10. I measured generation separately and tested a write that appeared to succeed but changed nothing.</description>
+      <category>Inference</category>
+      <pubDate>Sun, 27 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Tiling DeepSeek-V3 paged attention on B200</title>
+      <link>https://yashb98.github.io/deepseek-v3-paged-attention.html</link>
+      <guid>https://yashb98.github.io/deepseek-v3-paged-attention.html</guid>
+      <description>On B200, the geometric mean fell from 71.701 to 69.089 µs across 38 workloads. Both changes were measured together.</description>
+      <category>GPU kernels</category>
+      <pubDate>Wed, 09 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Why my training run needed 10 GB for one number</title>
+      <link>https://yashb98.github.io/writing/killing-the-10-gb-tensor.html</link>
+      <guid>https://yashb98.github.io/writing/killing-the-10-gb-tensor.html</guid>
+      <description>A single table of next-token scores was big enough to crash my GB10 at a larger batch size. I followed the allocation into PyTorch and tested three ways to calculate the loss on a T4.</description>
+      <category>Training memory</category>
+      <pubDate>Wed, 08 Jul 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>How the same model got two scores before training began</title>
+      <link>https://yashb98.github.io/writing/the-win-that-was-not.html</link>
+      <guid>https://yashb98.github.io/writing/the-win-that-was-not.html</guid>
+      <description>One checkpoint scored 14.262 in one log and 15.083 in another. A four-token example shows why an apparent advantage for response masking shrank from 0.679 to 0.009 perplexity points.</description>
+      <category>Evaluation</category>
+      <pubDate>Tue, 07 Jul 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>The shuffle that broke my training data</title>
+      <link>https://yashb98.github.io/writing/what-the-gates-caught.html</link>
+      <guid>https://yashb98.github.io/writing/what-the-gates-caught.html</guid>
+      <description>My 50/50 mix of two text collections did badly enough to make me inspect a single training example. Here are seven things I had to check or disclose in my Qwen3 study.</description>
+      <category>Training data</category>
+      <pubDate>Tue, 07 Jul 2026 00:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>

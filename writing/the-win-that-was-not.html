@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>How the same model got two scores before training began, Yash Bishnoi</title>
+  <title>How the same model got two scores before training began · Yash Bishnoi</title>
   <meta name="description" content="One checkpoint scored 14.262 in one log and 15.083 in another. A four-token example shows why an apparent advantage for response masking shrank from 0.679 to 0.009 perplexity points.">
   <meta property="og:title" content="How the same model got two scores before training began">
   <meta property="og:description" content="One checkpoint scored 14.262 in one log and 15.083 in another. A four-token example shows why an apparent advantage for response masking shrank from 0.679 to 0.009 perplexity points.">
@@ -12,6 +12,13 @@
   <meta property="og:image" content="https://yashb98.github.io/assets/the-win-that-was-not.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://yashb98.github.io/writing/the-win-that-was-not.html">
+  <meta name="author" content="Yash Bishnoi">
+  <meta property="article:author" content="https://yashb98.github.io/">
+  <meta property="article:published_time" content="2026-07-07">
+  <meta property="og:image:alt" content="How the same model got two scores before training began · Illustrated engineering notes by Yash Bishnoi">
+  <link rel="alternate" type="application/rss+xml" title="Yash Bishnoi · Engineering notes" href="../feed.xml">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "How the same model got two scores before training began", "url": "https://yashb98.github.io/writing/the-win-that-was-not.html", "mainEntityOfPage": "https://yashb98.github.io/writing/the-win-that-was-not.html", "description": "One checkpoint scored 14.262 in one log and 15.083 in another. A four-token example shows why an apparent advantage for response masking shrank from 0.679 to 0.009 perplexity points.", "datePublished": "2026-07-07", "image": "https://yashb98.github.io/assets/the-win-that-was-not.png", "author": {"@type": "Person", "name": "Yash Bishnoi", "url": "https://yashb98.github.io/"}, "timeRequired": "PT8M", "articleSection": "Evaluation"}</script>
+
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../styles.css">
   <link rel="stylesheet" href="../assets/writing.css">
@@ -21,31 +28,40 @@
   <a class="skip" href="#article">Skip to article</a>
   <nav class="mast frame" aria-label="Primary">
   <a href="../index.html" class="brand"><img src="../assets/yash.jpg" alt="" width="40" height="40">Yash Bishnoi</a>
-  <div class="navwrap"><div class="navset"><a href="../index.html#inference">Inference</a><a href="../index.html#writing">Writing</a><a href="../research.html">Research</a><a href="../index.html#background">About</a><a href="#contact">Contact</a></div>
+  <div class="navwrap"><div class="navset"><a href="../index.html#selected-work">Inference</a><a href="../writing/index.html">Writing</a><a href="../research.html">Research</a><a href="../index.html#background">About</a><a href="#contact">Contact</a></div>
   <a class="cv" href="../assets/Yash_Bishnoi_CV.pdf">CV (PDF) <span aria-hidden="true">↗</span></a></div>
 </nav>
   <main class="note-layout" id="article" tabindex="-1">
     <aside class="note-margin">
-      <a class="all-notes" href="../index.html#writing">← All writing</a>
+      <a class="all-notes" href="../writing/index.html">← All writing</a>
       <nav aria-label="On this page" class="chapters">
         <p>In this article</p>
         <a href="#the-question-i-wanted-to-answer">The question I wanted to answer</a>
 <a href="#give-one-model-two-marks">Give one model two marks</a>
 <a href="#a-test-all-seven-models-had-to-sit">A test all seven models had to sit</a>
 <a href="#the-check-id-run-first-next-time">The check I&#x27;d run first next time</a>
+<a href="#verification">Check the result</a>
         <a class="to-top" href="#article">Back to top ↑</a>
       </nav>
     </aside>
     <article class="article">
       <header class="note-head">
-        <p><span>Evaluation</span> <time datetime="2026-07-07">7 July 2026</time></p>
+        <p><span>Evaluation</span> <time datetime="2026-07-07">7 July 2026</time> <small>8 min read</small></p>
         <h1>How the same model got two scores before training began</h1>
+        <div class="brief">
+          <b>Evaluation audit</b>
+          <dl><div><dt>Problem</dt><dd>Two runs gave the same checkpoint different scores before training began.</dd></div>
+          <div><dt>My work</dt><dd>I recomputed both scores over exactly the same answer tokens.</dd></div>
+          <div><dt>Result</dt><dd>An apparent 0.679-point perplexity advantage shrank to 0.009 points.</dd></div></dl>
+          <div class="sources"><a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-27_qwen3-0.6b_sft-3seed/reasoning_verdict.json">Corrected scores ↗</a> <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-27_qwen3-0.6b_sft-3seed/reasoning_eval.py#L112-L136">Scoring loop ↗</a></div>
+        </div>
         <details class="contents-small">
           <summary>In this article</summary>
           <nav aria-label="Article sections"><a href="#the-question-i-wanted-to-answer">The question I wanted to answer</a>
 <a href="#give-one-model-two-marks">Give one model two marks</a>
 <a href="#a-test-all-seven-models-had-to-sit">A test all seven models had to sit</a>
-<a href="#the-check-id-run-first-next-time">The check I&#x27;d run first next time</a></nav>
+<a href="#the-check-id-run-first-next-time">The check I&#x27;d run first next time</a>
+<a href="#verification">Check the result</a></nav>
         </details>
       </header>
 <p>The clue was on line seven of two training logs. I loaded exactly the same model twice. Before either copy had taken a single training step, <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-27_qwen3-0.6b_sft-3seed/results/sft_seed0.log#L6-L8">one scored 14.262</a> and <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-27_qwen3-0.6b_sft-3seed/results/ctrl_seed0.log#L6-L8">the other scored 15.083</a>.</p>
@@ -159,10 +175,16 @@ Perplexity = 8</samp><p>The same model now appears much worse. It was asked to p
 <p>Both runs scored position 4. One scored position 3 and the other scored position 2. Sorting puts the addresses in the same order for comparison and keeps any duplicate entries. If those lists differ, I’d stop before comparing the scores.</p>
 <p>In my training logs, even the count would have caught it. Both numbers were on line seven.</p>
 <p><a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-27_qwen3-0.6b_sft-3seed/reasoning_verdict.json">Inspect the corrected scores</a> · <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-27_qwen3-0.6b_sft-3seed/reasoning_eval.py#L112-L136">Follow the scoring loop</a> · <a href="what-the-gates-caught.html">See the other checks from this study</a></p>
-      <nav class="next-note" aria-label="Further reading">
-        <span>Read next</span>
-        <a href="what-the-gates-caught.html">The shuffle that broke my training data →</a>
-      </nav>
+<section id="verification" class="verify"><h2>How to check this result</h2>
+        <p>Compare the token totals in the two starting logs. Then follow the scoring loop to the corrected results. The four-token example isolates the effect of changing the denominator without training another model.</p><p>The <a download href="../evidence/examples/worked_examples.py">Python examples</a>
+        run offline with Python 3.9 or later. Save the file, run <code>python3 worked_examples.py</code>
+        and compare the section for this article with the <a href="../evidence/examples/expected-output.txt">expected output</a>.
+        The examples check the logic and arithmetic. Repeating the original experiments requires their hardware and software.</p>
+        <div class="sources"><a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-27_qwen3-0.6b_sft-3seed/reasoning_verdict.json">Corrected scores ↗</a> <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-27_qwen3-0.6b_sft-3seed/reasoning_eval.py#L112-L136">Scoring loop ↗</a></div></section>
+<nav class="next-note" aria-label="Further reading"><span>Read next</span>
+<div><a href="../writing/what-the-gates-caught.html">The shuffle that broke my training data →</a><p>Inspect another comparison that went wrong before the first update.</p></div>
+<div><a href="../vllm-gb10.html">When higher throughput costs more latency →</a><p>Apply the same discipline to two serving configurations with a fixed set of targets.</p></div>
+</nav>
     </article>
   </main>
   <dialog class="view-diagram" aria-labelledby="enlarged-title">

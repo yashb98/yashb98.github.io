@@ -1,0 +1,41 @@
+— One CUDA counter, two full memory reports · Why zero would be the wrong default —
+18
+0
+None
+— When a CUDA graph keeps running yesterday’s code · Two GPUs, one undo button —
+compact
+swap
+— Why search the same CUDA graph twice? · Try it with five letters —
+['B', 'D']
+[]
+— How I picked a faster 4-bit kernel on GB10 · What’s in a row? —
+[[4, 5], [4, 1]]
+— How I picked a faster 4-bit kernel on GB10 · Why four rows slipped through —
+True
+False
+— Why did a compiled Python set call my code twice? · Catching the extra call —
+(True, 1, 0)
+— Why did a compiled Python set call my code twice? · Which parts of a dictionary behave like sets? —
+{'b'}
+{('a', 1)}
+[1, 2]
+True
+— Why my training run needed 10 GB for one number · A very wide answer sheet —
+4 9.96
+16 39.83
+— How the same model got two scores before training began · Give one model two marks —
+4.0
+2.0
+— How the same model got two scores before training began · The check I'd run first next time —
+True
+False
+— The shuffle that broke my training data · 1. What exactly did I shuffle? —
+the one cat dog sat ran down home
+one dog ran home
+the cat sat down
+— The shuffle that broke my training data · 3. Which run did that log line belong to? —
+38400
+0.92%
+— A shared-memory limit in Helion · A limit that applies to each block —
+46080
+41984

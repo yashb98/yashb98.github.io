@@ -13,13 +13,18 @@
   <link rel="canonical" href="https://yashb98.github.io/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
+  <link rel="alternate" type="application/rss+xml" href="feed.xml" title="Yash Bishnoi · Engineering notes">
+  <link rel="stylesheet" href="assets/collection.css">
+  <link rel="stylesheet" href="assets/budget.css">
+  <script defer src="assets/budget-data.js"></script>
+  <script defer src="assets/budget.js"></script>
   <script src="script.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#content">Skip to work</a>
 <nav class="mast frame" aria-label="Primary">
   <a href="index.html" class="brand"><img src="assets/yash.jpg" alt="" width="40" height="40">Yash Bishnoi</a>
-  <div class="navwrap"><div class="navset"><a href="index.html#inference">Inference</a><a href="index.html#writing">Writing</a><a href="research.html">Research</a><a href="index.html#background">About</a><a href="#contact">Contact</a></div>
+  <div class="navwrap"><div class="navset"><a href="index.html#selected-work">Inference</a><a href="writing/index.html">Writing</a><a href="research.html">Research</a><a href="index.html#background">About</a><a href="#contact">Contact</a></div>
   <a class="cv" href="assets/Yash_Bishnoi_CV.pdf">CV (PDF) <span aria-hidden="true">↗</span></a></div>
 </nav><main class="frame home" id="content">
   <section class="intro" aria-labelledby="my-role">
@@ -30,49 +35,124 @@
       <div class="ctas">
         <a class="solid" href="mailto:bishnoiyash274@gmail.com">Email me <span aria-hidden="true">↗</span></a>
         <a href="https://github.com/yashb98">GitHub <span aria-hidden="true">↗</span></a>
-        <a href="https://www.linkedin.com/in/yash-bishnoi/">LinkedIn <span aria-hidden="true">↗</span></a>
+        <a href="#featured">Investigations <span aria-hidden="true">↓</span></a>
       </div>
     </div>
-    <a class="art" href="deepseek-v3-paged-attention.html#kernel-design" aria-label="Explore the data path of my paged-attention kernel">
-      <img src="assets/attention.svg" width="510" height="375" alt="Exploded view of KV pages in memory, shared memory tiles and Tensor Core computations">
-      <span><b>Fig. 01</b> &nbsp; Paged attention · CUDA <i aria-hidden="true">↗</i></span>
+    <a class="art" href="#budget">
+      <img src="assets/request.png" width="1440" height="840" alt="Four requests join a queue. The scheduler groups the work into a batch for GPU execution.">
+      <span>Explore the vLLM timings <i aria-hidden="true">↓</i></span>
     </a>
   </section>
   <section class="impact" id="selected-work" aria-labelledby="impact-title">
-    <div class="row-title"><h2 id="impact-title">Inference results</h2><a href="contributions.html">All contributions <span aria-hidden="true">→</span></a></div>
+    <div class="row-title"><h2 id="impact-title">Inference results</h2><a href="contributions.html">All contributions →</a></div>
     <div class="metrics">
       <article id="sglang-live-update">
-        <h3>SGLang <span>/</span> Runtime</h3><p class="value">74.7% <small>less time</small></p>
-        <p>On GB10, I cut the median time for 100 CUDA graph operator updates from 35.94 to 9.09 s. Merged in the development fork.</p>
-        <div class="sources"><a href="writing/allocation-counter.html">Case study</a><a href="https://github.com/Shunkangz/sglang/pull/15">Patch #15 ↗</a></div>
+        <h3>SGLang <span>/</span> Runtime</h3><p class="value">74.7% <small>less update time</small></p>
+        <p>On GB10 I cut the median time for 100 CUDA graph updates from 35.94 to 9.09 seconds in a development fork.</p>
+        <div class="sources"><a href="writing/allocation-counter.html#how-i-timed-it">Timing method</a><a href="https://github.com/Shunkangz/sglang/pull/15">Fork PR #15 ↗</a></div>
       </article>
       <article id="vllm-serving">
-        <h3>vLLM <span>/</span> Serving</h3><p class="value">2.8× <small>throughput</small></p>
-        <p>Four concurrent requests delivered 2.8× as many correct clicks per second as one. Both runs scored 52/64. P95 latency rose by 574 ms.</p>
-        <div class="sources"><a href="vllm-gb10.html#results" aria-label="Compare vLLM runs">Compare</a><a href="vllm-gb10.html#reproduce" aria-label="Verify vLLM results offline">Verify</a><a href="https://github.com/yashb98/llm-inference-benchmarks" aria-label="GitHub repository for the vLLM benchmark">GitHub ↗</a></div>
+        <h3>vLLM <span>/</span> Serving</h3><p class="value" id="gb10-inference">2.8× <small>correct clicks/s</small></p>
+        <p>Going from one request to four at once kept the score at 52/64. Completion p95 rose by 574&nbsp;ms on GB10.</p>
+        <div class="sources"><a href="#budget">Try a deadline</a><a href="vllm-gb10.html#reproduce">Verify offline</a></div>
       </article>
       <article id="sol-execbench">
         <h3>DeepSeek-V3 <span>/</span> CUDA</h3><p class="value">38/38 <small>workloads</small></p>
-        <p>My paged-attention kernel beat the scoring baseline on every B200 workload in NVIDIA SOL-ExecBench task #228.</p>
-        <div class="sources"><a href="deepseek-v3-paged-attention.html">Benchmark</a><a href="data/b200-summary.csv" download>Results CSV ↓</a></div>
+        <p>My paged-attention kernel beat NVIDIA’s scoring baseline on every B200 workload in SOL-ExecBench task #228.</p>
+        <div class="sources"><a href="deepseek-v3-paged-attention.html">Kernel design</a><a href="data/b200-summary.csv" download>Results CSV ↓</a></div>
       </article>
     </div>
   </section>
+  <section class="notebook" id="featured">
+    <div class="row-title"><h2>Featured investigations</h2><a href="writing/index.html">All 11 articles →</a></div>
+    <div class="investigations"><article>
+          <a href="writing/allocation-counter.html" class="investigation">
+            <img width="720" height="423" loading="lazy" alt="" src="assets/notebook/allocation-counter-1.png">
+            <span>Inference · 6 min read</span>
+            <h3>One CUDA counter, two full memory reports</h3>
+          </a>
+          <p>I replaced two full memory reports with two direct lookups. On call 33, the faster check still caught the unsafe allocation.</p>
+          <div class="sources"><a href="writing/allocation-counter.html">Read →</a><a href="https://github.com/Shunkangz/sglang/blob/17811a30cfdaa198dec8a7c1a63e5c8859972ddc/python/sglang/srt/live_update/cuda_graph/capture.py#L167-L170">Code change ↗</a> <a href="https://github.com/Shunkangz/sglang/blob/17811a30cfdaa198dec8a7c1a63e5c8859972ddc/test/registered/unit/live_update/test_cuda_graph_operators.py#L46-L64">Regression test ↗</a></div>
+        </article>
+<article>
+          <a href="writing/stale-cuda-graphs.html" class="investigation">
+            <img width="720" height="423" loading="lazy" alt="" src="assets/notebook/stale-cuda-graphs-1.png">
+            <span>Distributed inference · 7 min read</span>
+            <h3>When a CUDA graph keeps running yesterday’s code</h3>
+          </a>
+          <p>I made two H200s rebuild a stale recording. The output matched a fresh run at all seven positions I tested.</p>
+          <div class="sources"><a href="writing/stale-cuda-graphs.html">Read →</a><a href="https://github.com/sgl-project/sglang/issues/55337#issuecomment-7444330887">H200 proposal ↗</a> <a href="contributions.html#sglang-cuda-graph-archives">Prototype notes</a></div>
+        </article>
+<article>
+          <a href="vllm-gb10.html" class="investigation">
+            <img width="720" height="423" loading="lazy" alt="" src="assets/notebook/vllm-gb10-1.png">
+            <span>Serving · 9 min read</span>
+            <h3>When higher throughput costs more latency</h3>
+          </a>
+          <p>I timed 636 attempts. With four requests in flight at 896 px, all 64 direct BF16 responses took over 1.2 s.</p>
+          <div class="sources"><a href="vllm-gb10.html">Read →</a><a href="https://github.com/yashb98/llm-inference-benchmarks/blob/main/benchmark.py">Client ↗</a> <a href="https://github.com/yashb98/llm-inference-benchmarks/blob/main/vllm-gb10-timings.csv">Timings ↗</a></div>
+        </article></div>
+  </section>
+  <section id="budget" aria-labelledby="budget-title">
+  <div class="deadline-area">
+    <div class="deadline-choice">
+      <span class="deadline-kicker">vLLM · One NVIDIA GB10</span>
+      <h2 id="budget-title">How long can you wait for a click?</h2>
+      <p>I asked Qwen3-VL-8B to locate targets in screenshots. I ran one or four requests at a time and timed each response.</p>
+      <div class="deadline-label"><label for="deadline-ms">Completion deadline</label><strong id="deadline-time">1.20 s</strong></div>
+      <div class="deadline-controls" hidden>
+        <input id="deadline-ms" type="range" min="500" max="2000" step="10" value="1200" aria-valuetext="1.20 seconds">
+        <div class="deadline-options" role="group" aria-label="Try a deadline">
+          <button type="button" data-ms="750">0.75 s</button>
+          <button type="button" data-ms="1200" aria-pressed="true">1.20 s</button>
+          <button type="button" data-ms="1800">1.80 s</button>
+        </div>
+      </div>
+    </div>
+    <div class="deadline-results">
+      <table aria-label="Completion by the chosen deadline and accuracy across all attempts">
+        <thead><tr><th scope="col">Requests</th><th scope="col">On time</th><th scope="col">Correct<br>overall</th></tr></thead>
+        <tbody><tr data-run="BF16-1">
+        <th scope="row">BF16<span>1 in flight</span></th>
+        <td><div class="deadline-count"><span class="deadline-track" aria-hidden="true"><i style="width:100.0000%"></i></span><b>64/64</b></div></td>
+        <td>52/64</td>
+      </tr><tr data-run="BF16-4">
+        <th scope="row">BF16<span>4 in flight</span></th>
+        <td><div class="deadline-count"><span class="deadline-track" aria-hidden="true"><i style="width:0.0000%"></i></span><b>0/64</b></div></td>
+        <td>52/64</td>
+      </tr><tr data-run="FP8-1">
+        <th scope="row">FP8<span>1 in flight</span></th>
+        <td><div class="deadline-count"><span class="deadline-track" aria-hidden="true"><i style="width:100.0000%"></i></span><b>64/64</b></div></td>
+        <td>50/64</td>
+      </tr><tr data-run="FP8-4">
+        <th scope="row">FP8<span>4 in flight</span></th>
+        <td><div class="deadline-count"><span class="deadline-track" aria-hidden="true"><i style="width:100.0000%"></i></span><b>64/64</b></div></td>
+        <td>51/64</td>
+      </tr></tbody>
+      </table>
+      <p class="deadline-takeaway" role="status" aria-atomic="true">With four requests in flight, 64 of 64 FP8 responses finished on time, compared with 0 of 64 for BF16.</p>
+    </div>
+  </div>
+  <p class="deadline-foot">I ran the same 32 targets twice per setting, with a cap of 896 px. “On time” counts all responses within the deadline, even wrong clicks. The recorded scores cover the full run.</p>
+  <div class="deadline-links"><a href="vllm-gb10.html#results">Compare runs →</a><a href="evidence/vllm/vllm-gb10-timings.csv" download>Timings CSV ↓</a><a href="data/vllm-gb10.csv" download>Scores CSV ↓</a></div>
+</section>
   <section class="notebook" id="work">
     <div class="row-title">
-      <h2>Engineering work</h2>
+      <h2>Selected contributions</h2>
       <nav class="jump" aria-label="Engineering areas"><a href="#inference">Inference</a><a href="#gpu-kernels">GPU kernels</a><a href="#compilers">Compilers</a></nav>
     </div>
     <div id="upstream">
       <section id="inference" class="field">
         <div><span class="num">01</span><h3>Inference systems</h3></div>
         <div class="rows">
-          <article><h4><a href="writing/stale-cuda-graphs.html">Detecting stale CUDA graphs across two H200s</a></h4><p>After a model code change, a saved graph returned the old token at all seven decode positions. My prototype made both workers recapture the graph and match a fresh run.</p>
-          <div class="sources"><a href="contributions.html#sglang-cuda-graph-archives">Prototype notes</a><a href="https://github.com/Shunkangz/sglang/pull/8">Two-L4 rollback test ↗</a></div></article>
-          <article id="gb10-inference"><h4><a href="vllm-gb10.html">Throughput versus tail latency in vLLM</a></h4>
-          <p>I served Qwen3-VL-8B on one GB10. With BF16 weights and an 896 px cap, raising concurrency from one to four increased throughput from <strong>0.808 to 2.249 correct clicks/s</strong>. P95 completion rose from 1.02 to 1.60 s.</p>
-          <div class="sources"><a href="vllm-gb10.html#settings">All 11 settings</a><a href="vllm-gb10.html#reproduce">Check the timings</a><a href="https://github.com/yashb98/llm-inference-benchmarks">Code and data ↗</a></div></article>
-          <details class="extra"><summary>More inference work</summary><div id="gemma-4-kv-cache"><a href="https://github.com/vllm-project/compressed-tensors/pull/844">Gemma 4 KV-cache quantisation · Open PR</a><p>I validated FP8 checkpoint reloads across four model variants using each layer’s own attention dimensions.</p></div>
+          <article><h4><a href="writing/one-less-graph-scan.html">Reusing a CUDA graph scan in SGLang</a></h4>
+          <p>I cut mean update time by <strong>12.48%</strong> in a separate GB10 experiment. All 6,024 repeated outputs matched. I found no clear change in generation time.</p>
+          <div class="sources"><a href="https://github.com/Shunkangz/sglang/pull/11">Merged in fork · #11 ↗</a><a href="writing/one-less-graph-scan.html#did-it-make-the-model-answer-faster">Generation check</a></div></article>
+          <article><h4><a href="writing/stale-cuda-graphs.html#making-the-same-failure-happen-on-demand">Testing rollback on two L4s</a></h4><p>I forced an update to fail on each GPU in turn. My regression test verified the maintainer’s coordination fix and all 16 outputs matched after rollback.</p>
+          <div class="sources"><a href="https://github.com/Shunkangz/sglang/pull/8">Regression test · Fork #8 ↗</a><a href="contributions.html#sglang-live-update">Revision history</a></div></article>
+          <details class="extra"><summary>More inference work</summary>
+          <div><a href="vllm-gb10.html">vLLM benchmark · 11 settings</a><p>Compare the model weights, image sizes and concurrency behind 636 measured attempts. <a href="https://github.com/yashb98/llm-inference-benchmarks">Client and data ↗</a></p></div>
+          <div id="gemma-4-kv-cache"><a href="https://github.com/vllm-project/compressed-tensors/pull/844">Gemma 4 KV-cache quantisation · Open PR</a><p>I validated FP8 checkpoint reloads across four model variants using each layer’s own attention dimensions.</p></div>
           <div id="espnet-batch-decoding"><a href="https://github.com/espnet/espnet/pull/7133">ESPnet batch decoding · Merged</a><p>Reflecting each clip at its true boundary removed both transcript mismatches in the mini_an4 check on CPU and CUDA.</p></div></details>
         </div>
       </section>
@@ -80,7 +160,7 @@
         <div><span class="num">02</span><h3>GPU kernels</h3></div>
         <div class="rows">
           <article id="bitsandbytes-gb10"><h4><a href="writing/4bit-gemm.html">Routing 4-bit matrix multiplies in bitsandbytes</a></h4><p>My dispatch change sent eight GB10 cases to a faster kernel. Speedups ranged from <strong>1.03× to 1.86×</strong> across those shapes.</p>
-          <div class="sources"><a href="https://github.com/bitsandbytes-foundation/bitsandbytes/pull/2030">Dispatch #2030 ↗</a><a href="https://github.com/bitsandbytes-foundation/bitsandbytes/pull/2039">SIMT #2039 ↗</a></div></article>
+          <div class="sources"><a href="https://github.com/bitsandbytes-foundation/bitsandbytes/pull/2030">Merged #2030 ↗</a><a href="https://github.com/bitsandbytes-foundation/bitsandbytes/pull/2039">Merged #2039 ↗</a></div></article>
           <article id="helion-fp8-matmul"><h4 id="gb10"><a href="helion-gb10.html">Why an H100 configuration failed on GB10</a></h4><p>A Helion FP8 test requested 147,456 bytes of shared memory. GB10 offers 101,376. I added a launch guard and tuned a configuration for two decode shapes.</p><div class="sources"><a href="helion-gb10.html">Walk through the fix</a><a href="https://github.com/pytorch/helion/pull/3415">Merged #3415 ↗</a></div></article>
         </div>
       </section>
@@ -96,19 +176,30 @@
     <p class="end-link"><a href="contributions.html">View the full contribution history, reviews and tests →</a></p>
   </section>
   <section class="notebook" id="writing">
-    <div class="row-title"><h2>Technical writing</h2></div>
-    <ul class="reading"><li><a href="writing/allocation-counter.html"><small>Inference</small>One CUDA counter, two full memory reports</a></li>
-<li><a href="vllm-gb10.html"><small>Serving</small>When higher throughput costs more latency</a></li>
-<li><a href="writing/stale-cuda-graphs.html"><small>Distributed</small>When a CUDA graph keeps running yesterday’s code</a></li>
-<li><a href="deepseek-v3-paged-attention.html"><small>GPU kernels</small>Tiling DeepSeek-V3 paged attention on B200</a></li>
-<li><a href="writing/torchdynamo.html"><small>Compilers</small>Why did a compiled Python set call my code twice?</a></li>
-<li><a href="writing/4bit-gemm.html"><small>GPU kernels</small>How I picked a faster 4-bit kernel on GB10</a></li>
-<li><a href="helion-gb10.html"><small>Debugging</small>A shared-memory limit in Helion</a></li>
-<li><a href="writing/one-less-graph-scan.html"><small>Inference</small>Why search the same CUDA graph twice?</a></li>
-<li><a href="writing/killing-the-10-gb-tensor.html"><small>Training</small>Why my training run needed 10 GB for one number</a></li>
-<li><a href="writing/the-win-that-was-not.html"><small>Evaluation</small>How the same model got two scores before training began</a></li>
-<li><a href="writing/what-the-gates-caught.html"><small>Research</small>The shuffle that broke my training data</a></li>
-</ul>
+    <div class="row-title"><h2>Technical writing</h2><a href="writing/index.html">Browse by topic →</a></div>
+    <ul class="reading"><li><a href="writing/allocation-counter.html"><small>Inference</small>
+        <span>One CUDA counter, two full memory reports</span><em>6 min</em></a></li>
+<li><a href="writing/stale-cuda-graphs.html"><small>Distributed inference</small>
+        <span>When a CUDA graph keeps running yesterday’s code</span><em>7 min</em></a></li>
+<li><a href="vllm-gb10.html"><small>Serving</small>
+        <span>When higher throughput costs more latency</span><em>9 min</em></a></li>
+<li><a href="writing/one-less-graph-scan.html"><small>Inference</small>
+        <span>Why search the same CUDA graph twice?</span><em>6 min</em></a></li>
+<li><a href="writing/4bit-gemm.html"><small>GPU kernels</small>
+        <span>How I picked a faster 4-bit kernel on GB10</span><em>9 min</em></a></li>
+<li><a href="deepseek-v3-paged-attention.html"><small>GPU kernels</small>
+        <span>Tiling DeepSeek-V3 paged attention on B200</span><em>5 min</em></a></li>
+<li><a href="helion-gb10.html"><small>Debugging</small>
+        <span>A shared-memory limit in Helion</span><em>4 min</em></a></li>
+<li><a href="writing/torchdynamo.html"><small>Compilers</small>
+        <span>Why did a compiled Python set call my code twice?</span><em>8 min</em></a></li>
+<li><a href="writing/killing-the-10-gb-tensor.html"><small>Training memory</small>
+        <span>Why my training run needed 10 GB for one number</span><em>8 min</em></a></li>
+<li><a href="writing/the-win-that-was-not.html"><small>Evaluation</small>
+        <span>How the same model got two scores before training began</span><em>8 min</em></a></li>
+<li><a href="writing/what-the-gates-caught.html"><small>Training data</small>
+        <span>The shuffle that broke my training data</span><em>8 min</em></a></li></ul>
+    <div class="sources"><a href="writing/index.html">All 11 articles →</a><a href="feed.xml">RSS feed</a></div>
   </section>
   <section class="notebook" id="results">
     <div class="row-title"><h2>Research</h2><a href="research.html">Experiments and data →</a></div>

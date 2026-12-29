@@ -1,0 +1,71 @@
+{
+  "vllm-gb10": [
+    {
+      "width": 1440,
+      "height": 862,
+      "caption": "At 896 px with BF16 weights, both runs found 52 targets in 64 attempts. The whole job finished sooner with four requests in flight, but the slow end of the wait grew longer.",
+      "alt": "On one GB10, raising concurrency from one to four cut elapsed time from 64.39 to 23.12 seconds for the same 52 correct clicks. The 95th percentile of completion time rose from 1.021 to 1.595 seconds.",
+      "title": "What did four requests change?"
+    },
+    {
+      "width": 1440,
+      "height": 930,
+      "caption": "Each bar spans the fastest to the slowest completion in one 896 px run. Each run used 32 targets twice. The deadline is an example. The counts include wrong clicks.",
+      "alt": "All 64 BF16 completions with one request and all 64 FP8 completions with four requests fit inside 1.2 seconds. All 64 BF16 completions with four requests took longer.",
+      "title": "Which calls finished in 1.2 seconds?"
+    },
+    {
+      "width": 1440,
+      "height": 924,
+      "caption": "A direct attempt uses one model call. In the crop experiment the first point selected a smaller view. I mapped the second prediction back to the original screen before scoring it.",
+      "alt": "Illustrative screenshot. The first click misses the plus button but a crop around that estimate contains it. A second prediction inside the button counts as a hit. With one BF16 worker and a 448 px cap, 14 direct attempts and 50 two-call attempts hit out of 64.",
+      "title": "Where did the model click?"
+    }
+  ],
+  "helion-gb10": [
+    {
+      "width": 1440,
+      "height": 852,
+      "caption": "The GPU supports FP8 arithmetic. The borrowed settings still asked for 45 KiB more shared memory per thread block than GB10 could provide.",
+      "alt": "The kernel requested 147,456 bytes or 144 KiB per thread block. The GB10 ceiling was 101,376 bytes or 99 KiB. The difference was 46,080 bytes or 45 KiB.",
+      "title": "Why did the kernel fail to launch?"
+    },
+    {
+      "width": 1440,
+      "height": 970,
+      "caption": "When the loader couldn’t find a GB10 file it used the H100 settings. I added a memory check to the test and generated a separate configuration for the two GB10 shapes.",
+      "alt": "Without a file for sm121 the loader fell back to sm90, whose settings exceeded the device limit. Two changes addressed the test and the fallback separately.",
+      "title": "How did an H100 setting get here?"
+    },
+    {
+      "width": 1440,
+      "height": 934,
+      "caption": "I checked the guard and the numerical result separately. With the guard bypassed, the new GB10 configuration matched the FP32 reference on both tested shapes.",
+      "alt": "Originally two tests failed. With the memory guard they skipped, so there were no failures. I bypassed the guard to run the new configuration. The maximum error against FP32 was 0.0 for the two shapes.",
+      "title": "Did a skipped test prove the fix?"
+    }
+  ],
+  "deepseek-v3-paged-attention": [
+    {
+      "width": 1440,
+      "height": 898,
+      "caption": "Toy example with one query per tile. Later queries can see more of the prompt. I assigned longer prefixes lower block IDs, while keeping each query’s original mask.",
+      "alt": "A staircase of four query positions. Query zero can see one key and query three can see all four. Reversing the mapping assigns block zero to the longest prefix. CUDA can still schedule blocks in any order.",
+      "title": "Why can the last row take longer?"
+    },
+    {
+      "width": 1440,
+      "height": 962,
+      "caption": "An example page table maps four consecutive parts of the prompt to GPU pages 7, 8, 9 and 3. The first three are neighbours in memory. I used bulk TMA transfers for consecutive pages.",
+      "alt": "Logical positions zero through three point to physical pages 7, 8, 9 and 3. A bulk transfer can bring the run of pages 7 through 9 into shared memory together. Page 3 sits elsewhere.",
+      "title": "Which pages can move together?"
+    },
+    {
+      "width": 1440,
+      "height": 964,
+      "caption": "On GB10 I checked both attention output and log-sum-exp against FP32. On B200 the newer build cut geometric-mean kernel latency by 3.64% over my earlier submission. The two code changes were measured together.",
+      "alt": "GB10 checks two output arrays against an FP32 reference. B200 measures 38 workloads. The 5 December build took 71.701 microseconds and the 9 December build took 69.089 microseconds, a 3.64% reduction.",
+      "title": "Two GPUs, two different questions"
+    }
+  ]
+}

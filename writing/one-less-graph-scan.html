@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Why search the same CUDA graph twice?, Yash Bishnoi</title>
+  <title>Why search the same CUDA graph twice? · Yash Bishnoi</title>
   <meta name="description" content="Reusing one search cut mean update time by 12.48% on a GB10. I measured generation separately and tested a write that appeared to succeed but changed nothing.">
   <meta property="og:title" content="Why search the same CUDA graph twice?">
   <meta property="og:description" content="Reusing one search cut mean update time by 12.48% on a GB10. I measured generation separately and tested a write that appeared to succeed but changed nothing.">
@@ -12,6 +12,13 @@
   <meta property="og:image" content="https://yashb98.github.io/assets/one-less-graph-scan.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://yashb98.github.io/writing/one-less-graph-scan.html">
+  <meta name="author" content="Yash Bishnoi">
+  <meta property="article:author" content="https://yashb98.github.io/">
+  <meta property="article:published_time" content="2026-12-27">
+  <meta property="og:image:alt" content="Why search the same CUDA graph twice? · Illustrated engineering notes by Yash Bishnoi">
+  <link rel="alternate" type="application/rss+xml" title="Yash Bishnoi · Engineering notes" href="../feed.xml">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Why search the same CUDA graph twice?", "url": "https://yashb98.github.io/writing/one-less-graph-scan.html", "mainEntityOfPage": "https://yashb98.github.io/writing/one-less-graph-scan.html", "description": "Reusing one search cut mean update time by 12.48% on a GB10. I measured generation separately and tested a write that appeared to succeed but changed nothing.", "datePublished": "2026-12-27", "image": "https://yashb98.github.io/assets/one-less-graph-scan.png", "author": {"@type": "Person", "name": "Yash Bishnoi", "url": "https://yashb98.github.io/"}, "timeRequired": "PT6M", "articleSection": "Inference"}</script>
+
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../styles.css">
   <link rel="stylesheet" href="../assets/writing.css">
@@ -21,12 +28,12 @@
   <a class="skip" href="#article">Skip to article</a>
   <nav class="mast frame" aria-label="Primary">
   <a href="../index.html" class="brand"><img src="../assets/yash.jpg" alt="" width="40" height="40">Yash Bishnoi</a>
-  <div class="navwrap"><div class="navset"><a href="../index.html#inference">Inference</a><a href="../index.html#writing">Writing</a><a href="../research.html">Research</a><a href="../index.html#background">About</a><a href="#contact">Contact</a></div>
+  <div class="navwrap"><div class="navset"><a href="../index.html#selected-work">Inference</a><a href="../writing/index.html">Writing</a><a href="../research.html">Research</a><a href="../index.html#background">About</a><a href="#contact">Contact</a></div>
   <a class="cv" href="../assets/Yash_Bishnoi_CV.pdf">CV (PDF) <span aria-hidden="true">↗</span></a></div>
 </nav>
   <main class="note-layout" id="article" tabindex="-1">
     <aside class="note-margin">
-      <a class="all-notes" href="../index.html#writing">← All writing</a>
+      <a class="all-notes" href="../writing/index.html">← All writing</a>
       <nav aria-label="On this page" class="chapters">
         <p>In this article</p>
         <a href="#what-exactly-are-we-looking-for">What exactly are we looking for?</a>
@@ -34,20 +41,29 @@
 <a href="#the-part-i-could-safely-keep">The part I could safely keep</a>
 <a href="#what-if-a-write-reports-success-and-does-nothing">What if a write reports success and does nothing?</a>
 <a href="#did-it-make-the-model-answer-faster">Did it make the model answer faster?</a>
+<a href="#verification">Check the result</a>
         <a class="to-top" href="#article">Back to top ↑</a>
       </nav>
     </aside>
     <article class="article">
       <header class="note-head">
-        <p><span>Inference</span> <time datetime="2026-12-27">27 December 2026</time></p>
+        <p><span>Inference</span> <time datetime="2026-12-27">27 December 2026</time> <small>6 min read</small></p>
         <h1>Why search the same CUDA graph twice?</h1>
+        <div class="brief">
+          <b>Merged in development fork</b>
+          <dl><div><dt>Problem</dt><dd>One SGLang update searched the same CUDA graph twice.</dd></div>
+          <div><dt>My work</dt><dd>I reused the first search and kept an independent check on the write.</dd></div>
+          <div><dt>Result</dt><dd>Mean update time fell 12.48% on GB10. All 6,024 outputs matched. I couldn’t establish a change in generation time.</dd></div></dl>
+          <div class="sources"><a href="https://github.com/Shunkangz/sglang/pull/11/files">Patch ↗</a> <a href="https://github.com/Shunkangz/sglang/blob/d3df656151425306be8a57a78866cd91e1150c9b/test/registered/unit/live_update/test_cuda_graph_safety.py#L831-L850">Test ↗</a> <a href="https://github.com/Shunkangz/sglang/pull/11">Measurements ↗</a></div>
+        </div>
         <details class="contents-small">
           <summary>In this article</summary>
           <nav aria-label="Article sections"><a href="#what-exactly-are-we-looking-for">What exactly are we looking for?</a>
 <a href="#try-it-with-five-letters">Try it with five letters</a>
 <a href="#the-part-i-could-safely-keep">The part I could safely keep</a>
 <a href="#what-if-a-write-reports-success-and-does-nothing">What if a write reports success and does nothing?</a>
-<a href="#did-it-make-the-model-answer-faster">Did it make the model answer faster?</a></nav>
+<a href="#did-it-make-the-model-answer-faster">Did it make the model answer faster?</a>
+<a href="#verification">Check the result</a></nav>
         </details>
       </header>
 <p>I wanted to replace a small GPU program in a running model. The updater went through the model’s recorded operations and found every place that used the old program. Then it went back to the beginning and looked for them all again.</p>
@@ -122,10 +138,16 @@ Still using old code → [&#x27;B&#x27;, &#x27;D&#x27;]</samp><p>Neither write h
 <p>I also checked the answers. With the model always choosing its most likely next token, all 6,024 repeated outputs matched their references. Locally, 96 enabled CPU tests and 45 CUDA graph safety tests passed.</p>
 <p>I’d keep the change for a system that installs updates often. Someone waiting for a reply may never encounter that search at all. That’s why I’d measure their wait separately every time.</p>
 <p><a href="https://github.com/Shunkangz/sglang/pull/11/files">The patch</a> and <a href="https://github.com/Shunkangz/sglang/pull/11">measurements</a> are in Shunkangz’s SGLang development fork. The work is also part of <a href="https://github.com/sgl-project/sglang/pull/57046">upstream draft #57046</a>. I’ve kept <a href="../contributions.html#sglang-live-update">the rollback and test history</a> alongside the related changes.</p>
-      <nav class="next-note" aria-label="Further reading">
-        <span>Read next</span>
-        <a href="4bit-gemm.html">How I picked a faster 4-bit kernel on GB10 →</a>
-      </nav>
+<section id="verification" class="verify"><h2>How to check this result</h2>
+        <p>Run the five-letter example and check that the second search returns an empty list. The fork PR reports 32 updates per version and a separate generation check. Its interval includes zero, so the update result alone cannot establish a faster reply.</p><p>The <a download href="../evidence/examples/worked_examples.py">Python examples</a>
+        run offline with Python 3.9 or later. Save the file, run <code>python3 worked_examples.py</code>
+        and compare the section for this article with the <a href="../evidence/examples/expected-output.txt">expected output</a>.
+        The examples check the logic and arithmetic. Repeating the original experiments requires their hardware and software.</p>
+        <div class="sources"><a href="https://github.com/Shunkangz/sglang/pull/11/files">Patch ↗</a> <a href="https://github.com/Shunkangz/sglang/blob/d3df656151425306be8a57a78866cd91e1150c9b/test/registered/unit/live_update/test_cuda_graph_safety.py#L831-L850">Test ↗</a> <a href="https://github.com/Shunkangz/sglang/pull/11">Measurements ↗</a></div></section>
+<nav class="next-note" aria-label="Further reading"><span>Read next</span>
+<div><a href="../vllm-gb10.html">When higher throughput costs more latency →</a><p>Move the clock to the client and compare first text with the last byte of a response.</p></div>
+<div><a href="../writing/allocation-counter.html">One CUDA counter, two full memory reports →</a><p>Inspect a different source of overhead in the same updater.</p></div>
+</nav>
     </article>
   </main>
   <dialog class="view-diagram" aria-labelledby="enlarged-title">

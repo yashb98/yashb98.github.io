@@ -3,70 +3,167 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Why an H100 configuration failed on GB10, Yash Bishnoi</title>
-  <meta name="description" content="A Helion test requested 46,080 bytes more shared memory than the GPU could provide. I added a guard and generated a configuration that fit the device.">
-  <meta property="og:title" content="Why an H100 configuration failed on GB10, Yash Bishnoi">
-  <meta property="og:description" content="A Helion test requested 46,080 bytes more shared memory than the GPU could provide. I added a guard and generated a configuration that fit the device.">
-  <meta property="og:type" content="website">
+  <title>A shared-memory limit in Helion · Yash Bishnoi</title>
+  <meta name="description" content="The guard skipped the incompatible test. In a separate run with the guard bypassed, the new configuration matched the FP32 reference.">
+  <meta property="og:title" content="A shared-memory limit in Helion">
+  <meta property="og:description" content="The guard skipped the incompatible test. In a separate run with the guard bypassed, the new configuration matched the FP32 reference.">
+  <meta property="og:type" content="article">
   <meta property="og:url" content="https://yashb98.github.io/helion-gb10.html">
   <meta property="og:image" content="https://yashb98.github.io/assets/helion-gb10.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://yashb98.github.io/helion-gb10.html">
+  <meta name="author" content="Yash Bishnoi">
+  <meta property="article:author" content="https://yashb98.github.io/">
+  <meta property="article:published_time" content="2026-12-29">
+  <meta property="og:image:alt" content="A shared-memory limit in Helion · Illustrated engineering notes by Yash Bishnoi">
+  <link rel="alternate" type="application/rss+xml" title="Yash Bishnoi · Engineering notes" href="feed.xml">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "A shared-memory limit in Helion", "url": "https://yashb98.github.io/helion-gb10.html", "mainEntityOfPage": "https://yashb98.github.io/helion-gb10.html", "description": "The guard skipped the incompatible test. In a separate run with the guard bypassed, the new configuration matched the FP32 reference.", "datePublished": "2026-12-29", "image": "https://yashb98.github.io/assets/helion-gb10.png", "author": {"@type": "Person", "name": "Yash Bishnoi", "url": "https://yashb98.github.io/"}, "timeRequired": "PT4M", "articleSection": "Debugging"}</script>
+
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
-  <script src="script.js" defer></script>
+  <link rel="stylesheet" href="assets/writing.css">
+  <script src="assets/writing.js" defer></script>
 </head>
-<body>
- <a class="skip" href="#gb10">Skip to content</a>
- <nav class="mast frame" aria-label="Primary">
+<body class="field-note">
+  <a class="skip" href="#article">Skip to article</a>
+  <nav class="mast frame" aria-label="Primary">
   <a href="index.html" class="brand"><img src="assets/yash.jpg" alt="" width="40" height="40">Yash Bishnoi</a>
-  <div class="navwrap"><div class="navset"><a href="index.html#inference">Inference</a><a href="index.html#writing">Writing</a><a href="research.html">Research</a><a href="index.html#background">About</a><a href="#contact">Contact</a></div>
+  <div class="navwrap"><div class="navset"><a href="index.html#selected-work">Inference</a><a href="writing/index.html">Writing</a><a href="research.html">Research</a><a href="index.html#background">About</a><a href="#contact">Contact</a></div>
   <a class="cv" href="assets/Yash_Bishnoi_CV.pdf">CV (PDF) <span aria-hidden="true">↗</span></a></div>
 </nav>
- <header class="hero band"><div class="margin"><p class="where"><a href="index.html#work">← All work</a></p></div><div class="main"><h1>Why an H100 configuration failed on GB10</h1><p class="lede page-lede">A Helion test requested 46,080 bytes more shared memory than the GPU could provide. I added a guard and generated a configuration that fit the device.</p></div></header>
- <main><section class="band" id="gb10">
-      <div class="margin"><h2>Inside a GB10 fix</h2></div>
-      <div class="main">
-        <p class="lede">The failing test checked for FP8 support. I traced the failure to a second constraint, the amount of shared memory available to each thread block.</p>
-        <div class="fix" data-stepper>
-          <div class="fix-tabs" role="tablist" aria-label="Stages of the fix" hidden>
-            <button type="button" role="tab" id="fix-tab-1" aria-controls="fix-1" aria-selected="true">The failure</button>
-            <button type="button" role="tab" id="fix-tab-2" aria-controls="fix-2" aria-selected="false" tabindex="-1">The cause</button>
-            <button type="button" role="tab" id="fix-tab-3" aria-controls="fix-3" aria-selected="false" tabindex="-1">The fix</button>
-            <button type="button" role="tab" id="fix-tab-4" aria-controls="fix-4" aria-selected="false" tabindex="-1">The proof</button>
-          </div>
-          <section class="fix-panel" id="fix-1" role="tabpanel" aria-labelledby="fix-tab-1">
-            <h3>A test fails with an out-of-resources error</h3>
-            <p><code>test_scaled_mm</code> failed on my GB10 before a single kernel could run.</p>
-            <pre><code>OutOfResources: out of resource: shared memory,
-Required: 147456, Hardware limit: 101376.</code></pre>
-            <div class="meter" role="img" aria-label="The kernel needed 147,456 bytes of shared memory and the GB10 limit is 101,376 bytes.">
-              <div class="meter-limit" style="left:63.36%"><span>GB10 limit, 101,376 bytes</span></div>
-              <div class="meter-row"><span>Needed</span><i style="width:92.16%"></i><b>147,456 bytes</b></div>
-            </div>
-          </section>
-          <section class="fix-panel" id="fix-2" role="tabpanel" aria-labelledby="fix-tab-2">
-            <h3>The GPU borrowed a config from an older chip</h3>
-            <p>GB10 had no heuristic file of its own, so the loader fell back to the sm90 file, whose configs were tuned on H100 with 227 KB of shared memory per block. The test checked for FP8 support but not for shared memory, so it ran a config that could never launch.</p>
-          </section>
-          <section class="fix-panel" id="fix-3" role="tabpanel" aria-labelledby="fix-tab-3">
-            <h3>Two changes</h3>
-            <p>First, I guarded the test with the existing shared-memory check at 147,456 bytes, so it skips on smaller GPUs, GB10 included, and H100-class hardware still runs it.</p>
-            <p>Second, I generated an sm121 heuristic file on the GB10 for the two test shapes. One config covers both, at most 1.02× slower than the best per-shape config, and it fits the limit. This was a correctness fix, tuned quickly on two shapes, not a full performance pretune.</p>
-          </section>
-          <section class="fix-panel" id="fix-4" role="tabpanel" aria-labelledby="fix-tab-4">
-            <h3>How I checked the guard and the new configuration</h3>
-            <dl class="fix-stats">
-              <div><dt>Before, on GB10</dt><dd>2 failed</dd></div>
-              <div><dt>After, on GB10, with the test skipped</dt><dd>0 failed</dd></div>
-              <div><dt>New heuristic against fp32, run with the guard bypassed</dt><dd>0.0 max error</dd></div>
-            </dl>
-            <p>It <a href="https://github.com/pytorch/helion/pull/3415">merged on 20 August 2026</a>. The wider problem is in <a href="https://github.com/pytorch/helion/pull/4097">Helion #4097</a>, in review: on a GB10 with only the sm90 file, 19 of 24 decode shapes failed at first launch.</p>
-          </section>
+  <main class="note-layout" id="article" tabindex="-1">
+    <aside class="note-margin">
+      <a class="all-notes" href="writing/index.html">← All writing</a>
+      <nav aria-label="On this page" class="chapters">
+        <p>In this article</p>
+        <a href="#gb10">A limit that applies to each block</a>
+<a href="#fallback">Where did those settings come from?</a>
+<a href="#walkthrough">What did the skipped test prove?</a>
+<a href="#verification">Check the result</a>
+        <a class="to-top" href="#article">Back to top ↑</a>
+      </nav>
+    </aside>
+    <article class="article">
+      <header class="note-head">
+        <p><span>Debugging</span> <time datetime="2026-12-29">29 December 2026</time> <small>4 min read</small></p>
+        <h1>A shared-memory limit in Helion</h1>
+        <div class="brief">
+          <b>Merged upstream</b>
+          <dl><div><dt>Problem</dt><dd>An FP8 test chose a configuration that needed 46,080 more bytes than GB10 could offer per block.</dd></div>
+          <div><dt>My work</dt><dd>I added a memory check and tuned a GB10 configuration for both test shapes.</dd></div>
+          <div><dt>Result</dt><dd>The guard skipped the incompatible test. In a separate run with the guard bypassed, the new configuration matched the FP32 reference.</dd></div></dl>
+          <div class="sources"><a href="https://github.com/pytorch/helion/pull/3415">Merged PR #3415 ↗</a> <a href="https://github.com/pytorch/helion/pull/4097">Follow-up #4097 ↗</a> <a href="#walkthrough">Test results</a></div>
         </div>
-      </div>
-    </section>
+        <details class="contents-small">
+          <summary>In this article</summary>
+          <nav aria-label="Article sections"><a href="#gb10">A limit that applies to each block</a>
+<a href="#fallback">Where did those settings come from?</a>
+<a href="#walkthrough">What did the skipped test prove?</a>
+<a href="#verification">Check the result</a></nav>
+        </details>
+      </header>
+<p>My GPU could do the arithmetic. Why did the test stop before it ran a single multiplication?</p>
+<p>Helion generates GPU programs called kernels. Its FP8 test checked that my GB10 could work with 8-bit floating-point numbers. The kernel also needed somewhere to keep its intermediate results. That second requirement stopped the launch.</p>
+<h2 id="gb10">A limit that applies to each block</h2>
+<p>A block is a team of GPU threads. Each team gets a small, fast workspace called shared memory. A machine can have plenty of memory overall and still have too little of this particular kind for one block.</p>
+<figure class="drawing" id="figure-1">
+<a aria-label="Enlarge figure 1. Why did the kernel fail to launch?" data-title="Why did the kernel fail to launch?" href="assets/notebook/helion-gb10-1.png">
+<img alt="The kernel requested 147,456 bytes or 144 KiB per thread block. The GB10 ceiling was 101,376 bytes or 99 KiB. The difference was 46,080 bytes or 45 KiB." height="852" loading="eager" src="assets/notebook/helion-gb10-1.png" width="1440"/>
+</a>
+<figcaption><strong>Fig. 1</strong> The GPU supports FP8 arithmetic. The borrowed settings still asked for 45 KiB more shared memory per thread block than GB10 could provide.</figcaption>
+</figure>
+<p>The two matrix shapes in the test asked for slightly different amounts. Here’s a check you can run without a GPU. Each line of output tells you how many bytes the configuration exceeded the limit by.</p>
+<div class="snippet py" id="code-1"><div class="snippet-label">
+<span>Python example</span><button aria-live="polite" hidden="" type="button">Copy code</button></div>
+<pre aria-label="Python example" tabindex="0"><code><span class="py-line" style="--hang:2ch">limit = <span class="py-n">101_376</span></span>
+<span class="py-line" style="--hang:2ch"><span class="py-k">for</span> required <span class="py-k">in</span> (<span class="py-n">147_456</span>, <span class="py-n">143_360</span>):</span>
+<span class="py-line" style="--hang:6ch">    excess = max(<span class="py-n">0</span>, required - limit)</span>
+<span class="py-line" style="--hang:6ch">    print(excess)  <span class="py-c"># 46080, then 41984</span></span>
+</code></pre></div>
+<p>Both requests are too large. The larger one sets the minimum capacity the original test needs.</p>
+<h2 id="fallback">Where did those settings come from?</h2>
+<p>Helion looks for a table of choices tuned for the current GPU. When the file for GB10, called sm121, was missing, the loader eventually found one for H100, called sm90. The H100 could afford a bigger workspace.</p>
+<figure class="drawing" id="figure-2">
+<a aria-label="Enlarge figure 2. How did an H100 setting get here?" data-title="How did an H100 setting get here?" href="assets/notebook/helion-gb10-2.png">
+<img alt="Without a file for sm121 the loader fell back to sm90, whose settings exceeded the device limit. Two changes addressed the test and the fallback separately." height="970" loading="lazy" src="assets/notebook/helion-gb10-2.png" width="1440"/>
+</a>
+<figcaption><strong>Fig. 2</strong> When the loader couldn’t find a GB10 file it used the H100 settings. I added a memory check to the test and generated a separate configuration for the two GB10 shapes.</figcaption>
+</figure>
+<p>I made two changes. First I guarded the original test so it only runs on hardware with enough memory. Then I tuned a GB10 configuration for the two matrix shapes, 16 × 4096 × 4096 and 64 × 2048 × 2048. Both fit with one configuration.</p>
+<h2 id="walkthrough">What did the skipped test prove?</h2>
+<p>A green test report told me the guard worked. To check the arithmetic, I had to run the new kernel. I bypassed the guard for a separate comparison with the FP32 reference and measured a maximum error of 0.0 on these two shapes.</p>
+<figure class="drawing" id="figure-3">
+<a aria-label="Enlarge figure 3. Did a skipped test prove the fix?" data-title="Did a skipped test prove the fix?" href="assets/notebook/helion-gb10-3.png">
+<img alt="Originally two tests failed. With the memory guard they skipped, so there were no failures. I bypassed the guard to run the new configuration. The maximum error against FP32 was 0.0 for the two shapes." height="934" loading="lazy" src="assets/notebook/helion-gb10-3.png" width="1440"/>
+</a>
+<figcaption><strong>Fig. 3</strong> I checked the guard and the numerical result separately. With the guard bypassed, the new GB10 configuration matched the FP32 reference on both tested shapes.</figcaption>
+</figure>
+<p>Step through the original failure, the fallback, the two changes and the numerical check.</p>
+<div class="fix" data-stepper="">
+<div aria-label="Stages of the fix" class="fix-tabs" hidden="" role="tablist">
+<button aria-controls="fix-1" aria-selected="true" id="fix-tab-1" role="tab" type="button">The failure</button>
+<button aria-controls="fix-2" aria-selected="false" id="fix-tab-2" role="tab" tabindex="-1" type="button">The cause</button>
+<button aria-controls="fix-3" aria-selected="false" id="fix-tab-3" role="tab" tabindex="-1" type="button">The fix</button>
+<button aria-controls="fix-4" aria-selected="false" id="fix-tab-4" role="tab" tabindex="-1" type="button">The proof</button>
+</div>
+<section aria-labelledby="fix-tab-1" class="fix-panel" id="fix-1" role="tabpanel">
+<h3>A test fails with an out-of-resources error</h3>
+<p><code>test_scaled_mm</code> failed on my GB10 before a single kernel could run.</p>
+<div class="snippet plain" id="code-2"><div class="snippet-label">
+<span>Launch error</span><button aria-live="polite" hidden="" type="button">Copy code</button></div>
+<pre aria-label="Launch error" tabindex="0"><code><span class="py-line" style="--hang:2ch">OutOfResources: out of resource: shared memory,</span>
+<span class="py-line" style="--hang:2ch">Required: 147456, Hardware limit: 101376.</span></code></pre></div>
+<div aria-label="The kernel needed 147,456 bytes of shared memory and the GB10 limit is 101,376 bytes." class="meter" role="img">
+<div class="meter-limit" style="left:63.36%"><span>GB10 limit, 101,376 bytes</span></div>
+<div class="meter-row"><span>Needed</span><i style="width:92.16%"></i><b>147,456 bytes</b></div>
+</div>
+</section>
+<section aria-labelledby="fix-tab-2" class="fix-panel" id="fix-2" role="tabpanel">
+<h3>The loader chose an H100 configuration</h3>
+<p>GB10 had no heuristic file of its own, so the loader fell back to the sm90 file, whose configs were tuned on H100 with 227 KB of shared memory per block. The test checked for FP8 support but not for shared memory, so it ran a config that could never launch.</p>
+</section>
+<section aria-labelledby="fix-tab-3" class="fix-panel" id="fix-3" role="tabpanel">
+<h3>Two changes</h3>
+<p>First, I guarded the test with the existing shared-memory check at 147,456 bytes, so it skips on smaller GPUs, GB10 included, and H100-class hardware still runs it.</p>
+<p>Second, I generated an sm121 heuristic file on the GB10 for the two test shapes. One config covers both, at most 1.02× slower than the best per-shape config, and it fits the limit. I tuned only the two shapes in the correctness test.</p>
+</section>
+<section aria-labelledby="fix-tab-4" class="fix-panel" id="fix-4" role="tabpanel">
+<h3>How I checked the guard and the new configuration</h3>
+<dl class="fix-stats">
+<div><dt>Before, on GB10</dt><dd>2 failed</dd></div>
+<div><dt>After, on GB10, with the test skipped</dt><dd>0 failed</dd></div>
+<div><dt>New heuristic against fp32, run with the guard bypassed</dt><dd>0.0 max error</dd></div>
+</dl>
+<p>It <a href="https://github.com/pytorch/helion/pull/3415">merged on 20 August 2026</a>. The wider problem is in <a href="https://github.com/pytorch/helion/pull/4097">Helion #4097</a>, which is under review. On a GB10 with only the sm90 file, 19 of 24 decode shapes failed at first launch.</p>
+</section>
+</div>
+<p>For the next device I’d start with both questions. Can the hardware execute the instructions, and can each block fit everything it needs?</p>
 
-    </main><footer class="frame contact" id="contact">
+<section id="verification" class="verify"><h2>How to check this result</h2>
+        <p>Run the two-shape arithmetic check below the first diagram on any laptop. To review the GPU result, open #3415 and compare the guarded test with the separate numerical check on GB10. The follow-up proposal covers a wider set of shapes.</p><p>The <a download href="evidence/examples/worked_examples.py">Python examples</a>
+        run offline with Python 3.9 or later. Save the file, run <code>python3 worked_examples.py</code>
+        and compare the section for this article with the <a href="evidence/examples/expected-output.txt">expected output</a>.
+        The examples check the logic and arithmetic. Repeating the original experiments requires their hardware and software.</p>
+        <div class="sources"><a href="https://github.com/pytorch/helion/pull/3415">Merged PR #3415 ↗</a> <a href="https://github.com/pytorch/helion/pull/4097">Follow-up #4097 ↗</a> <a href="#walkthrough">Test results</a></div></section>
+<nav class="next-note" aria-label="Further reading"><span>Read next</span>
+<div><a href="writing/4bit-gemm.html">How I picked a faster 4-bit kernel on GB10 →</a><p>A second example of making hardware-specific choices for small matrix multiplies.</p></div>
+<div><a href="deepseek-v3-paged-attention.html">Tiling DeepSeek-V3 paged attention on B200 →</a><p>See how I staged neighbouring cache pages in shared memory.</p></div>
+</nav>
+    </article>
+  </main>
+  <dialog class="view-diagram" aria-labelledby="enlarged-title">
+    <header>
+      <b id="enlarged-title">Diagram</b>
+      <button type="button" data-zoom>Zoom in</button>
+      <button type="button" data-close>Close</button>
+    </header>
+    <div class="pan" tabindex="0"><img alt=""></div>
+    <p></p>
+  </dialog>
+<footer class="frame contact" id="contact">
  <a href="mailto:bishnoiyash274@gmail.com" class="address">bishnoiyash274@gmail.com</a> <button class="copy-email" type="button" hidden>Copy email</button><span class="copy-status" role="status"></span>
  <nav class="footnav" aria-label="Contact links"><a href="assets/Yash_Bishnoi_CV.pdf">CV (PDF)</a><a href="call.html">Suggest a call time</a><a href="https://github.com/yashb98">GitHub ↗</a><a href="https://www.linkedin.com/in/yash-bishnoi/">LinkedIn ↗</a><a href="https://huggingface.co/bishnoiyash">Hugging Face ↗</a><a href="https://www.kaggle.com/yashbishnoi98">Kaggle ↗</a></nav>
-</footer></body></html>
+</footer>
+  <script src="script.js" defer></script>
+</body>
+</html>

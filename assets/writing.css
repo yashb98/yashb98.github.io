@@ -1,4 +1,4 @@
-/* Reading layout shared by the eight illustrated posts. */
+/* Reading layout shared by the illustrated posts. */
 .note-layout{width:min(1120px,90%);margin:50px auto 0;display:grid;grid-template-columns:clamp(200px,20%,232px) minmax(0,720px);column-gap:clamp(40px,6vw,88px)}
 .note-margin{font-size:1rem;padding-top:2px;min-width:0}
 .all-notes,.chapters a,.contents-small a,.next-note a{text-decoration:none}
@@ -80,7 +80,8 @@ body:has(.view-diagram[open]){overflow:hidden}
  .note-head p{font-size:.7rem;gap:5px 13px}
  .article .drawing,.article .snippet,.article .table-scroll{margin-block:23px}
  .drawing figcaption{font-size:.935rem}
- .drawing>a{margin-inline:-2.25vw}
+ .field-note .article .drawing{margin-inline:-2.25vw;max-width:none}
+ .field-note .article .drawing figcaption{margin-inline:2.25vw}
  .field-note .article .snippet pre{font-size:.835rem;padding:14px;line-height:1.65}
  .snippet-label{padding:6px 12px}
  .article .table-scroll th,.article .table-scroll td{font-size:.91rem;padding:9px}
@@ -130,3 +131,78 @@ body:has(.view-diagram[open]){overflow:hidden}
  .worked .outcome[hidden],.worked.enabled .outcome b{display:block!important}
  .worked .outcome{break-inside:avoid}
 }
+/* Reading summary and the check at the end of each note. */
+.note-head small{font:inherit}
+.brief{margin:23px 0 28px;padding:18px 21px 19px;background:#eaf0e7;border-left:3px solid var(--blue);font-size:1.03rem;line-height:1.4}
+.brief b{display:block;margin-bottom:12px;font:600 .78rem/1.35 var(--mono);color:var(--blue-text);text-transform:uppercase;letter-spacing:.06em}
+.brief dl>div{display:grid;grid-template-columns:5em 1fr;gap:10px}
+.brief dl>div+div{margin-top:8px}
+.brief dt{font-weight:600}
+.brief dd{min-width:0;text-wrap:pretty}
+.brief .sources,.verify .sources{gap:6px 18px;margin-top:14px}
+.field-note .verify{padding:1px 20px 22px;background:#eaf1e9;border-top:1.5px solid var(--blue-text);margin-top:35px}
+.field-note .article .verify h2{font-size:1.62rem;margin:20px 0 12px}
+.field-note .article .verify p{font-size:1.04rem;line-height:1.55;margin:9px 0}
+.next-note>div{padding:12px 0 10px}
+.next-note>div+div{padding-top:20px;border-top:1px solid var(--rule)}
+.field-note .article .next-note p{margin:8px 0;font-size:1.05rem;color:var(--ink-soft);line-height:1.45}
+.snippet.plain .py-line{overflow-wrap:anywhere}
+.field-note .article .snippet pre{color:#f2f9f5}
+.field-note .article .bench-table table{display:table;width:100%;border-collapse:collapse}
+.field-note .article .bench-table :is(th,td){min-width:0;padding:10px 6px}
+.field-note .article .bench-table caption{white-space:normal}
+.field-note .article .comparison h3{margin-top:18px}
+.field-note .article .comparison strong,.field-note .article .comparison span{white-space:nowrap}
+.field-note .article .comparison div{font-size:1rem;grid-template-columns:5.2em minmax(24px,1fr) 6em;column-gap:5px}
+.field-note .article #compare-runs .comparison div{grid-template-columns:5.5em minmax(24px,1fr) 4.6em}
+.field-note .article #compare-runs output{font-size:1.04rem}
+.field-note .article .timeline{padding:0;list-style:none;margin-top:25px}
+.field-note .article .timeline h3,.field-note .fix h3{margin:0}
+.field-note .article .timeline .role-meta{margin:8px 0}
+.field-note .article .timeline li{margin:0}
+.field-note .article .timeline p{font-size:1.025rem;line-height:1.5}
+.field-note .article .timeline>li{grid-template-columns:9rem 1fr;gap:20px}
+.field-note .article .method,.field-note .article .fix{font-size:1.04rem;line-height:1.55}
+.field-note .article .fix .snippet pre{padding:12px 15px;font-size:.9rem}
+.field-note .article .fix-panel .snippet{margin:10px 0 20px}
+.field-note .article .fix-stats dd{font-size:1.3rem}
+.field-note .article .kernel-map{margin-inline:auto;background:none}
+.field-note .article .fine{font-size:1.04rem;color:var(--ink-soft)}
+@media(max-width:680px){
+ .field-note .article .bench-table table,.field-note .bench-table tbody{display:block;width:100%}
+ .field-note .bench-table caption{display:block;font-size:.95rem}
+ .field-note .bench-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .field-note .bench-table tr{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));text-align:center}
+ .field-note .article .bench-table tbody th{grid-column:span 4;background:#e7eee5;text-align:left}
+ .field-note .article .bench-table tbody td,.field-note .article .bench-table tbody th{font-size:.91rem;line-height:1.3;padding:7px 4px;border:none}
+ .field-note .article .bench-table tbody td{grid-column:span 3;text-align:center;background:#e7eee5}
+ .field-note .bench-table td:before{content:attr(data-label) " ";font-size:.79rem;color:var(--ink-soft)}
+ .field-note .article .bench-table tbody td:nth-child(n+4){background:var(--paper);padding:6px 0 12px;font-size:1.01rem}
+ .field-note .article .bench-table tbody td:nth-child(5){grid-column:span 4}
+ .field-note .bench-table td:nth-child(n+4):before{display:block}
+ .field-note .article .timeline>li{display:block;padding:15px 0}
+ .field-note .article .timeline .when{display:block;margin-bottom:8px}
+ .field-note .article .fix-tabs{display:grid;grid-template-columns:1fr 1fr}
+ .field-note .article .fix-tabs[hidden]{display:none}
+ .field-note .article .fix-stats{grid-template-columns:1fr}
+ .field-note .article .fix-tabs button{min-height:44px;text-align:center;padding:10px 5px}
+}
+@media(max-width:520px){
+ .brief{padding:14px;font-size:.976rem;margin:16px 0 13px;line-height:1.42}
+ .brief dl>div{display:block}
+ .brief dt,.brief dd{display:inline}
+ .brief dt{margin-right:7px}
+ .brief .sources{font-size:.91rem;gap:5px 13px}
+ .brief b{font-size:.73rem}
+ .field-note .verify{padding:1px 14px 16px}
+ .field-note .article .comparison div{font-size:.92rem}
+ .field-note .article #compare-runs select{font-size:.94rem}
+ .field-note .article .fix .snippet pre{font-size:.82rem}
+ .field-note .article .snippet.plain pre{font-size:.82rem}
+ .meter-limit span{font-size:clamp(.73rem,3.4vw,.86rem)}
+}
+@media(max-width:390px){
+ .field-note .article .bench-table tbody :is(th,td){font-size:.83rem}
+ .field-note .bench-table td:before{font-size:.75rem}
+}
+@media print{.brief,.verify,.next-note,.bench-table tr{break-inside:avoid}.brief{border:1px solid var(--ink)}}

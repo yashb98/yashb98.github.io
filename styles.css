@@ -705,3 +705,6 @@ article[id],.field{scroll-margin-top:12px}
 
 @media(max-width:460px){.metrics .value small{display:inline-block}.mast .navset{gap:5px 9px}}
 @media(max-width:360px){.ctas{gap:12px;font-size:.93rem;justify-content:space-between}.ctas a.solid{padding-inline:11px}.navset a{font-size:.85rem}.location{letter-spacing:0}}
+
+/* Keep tap feedback subtle on touchscreens. */
+a,button,summary{-webkit-tap-highlight-color:rgb(35 108 92 / 12%)}

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>When a CUDA graph keeps running yesterday’s code, Yash Bishnoi</title>
+  <title>When a CUDA graph keeps running yesterday’s code · Yash Bishnoi</title>
   <meta name="description" content="I changed a model’s code and got the old token at all seven positions. Three experiments taught me how to check what each GPU is really running.">
   <meta property="og:title" content="When a CUDA graph keeps running yesterday’s code">
   <meta property="og:description" content="I changed a model’s code and got the old token at all seven positions. Three experiments taught me how to check what each GPU is really running.">
@@ -12,6 +12,13 @@
   <meta property="og:image" content="https://yashb98.github.io/assets/stale-cuda-graphs.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://yashb98.github.io/writing/stale-cuda-graphs.html">
+  <meta name="author" content="Yash Bishnoi">
+  <meta property="article:author" content="https://yashb98.github.io/">
+  <meta property="article:published_time" content="2026-12-29">
+  <meta property="og:image:alt" content="When a CUDA graph keeps running yesterday’s code · Illustrated engineering notes by Yash Bishnoi">
+  <link rel="alternate" type="application/rss+xml" title="Yash Bishnoi · Engineering notes" href="../feed.xml">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "When a CUDA graph keeps running yesterday’s code", "url": "https://yashb98.github.io/writing/stale-cuda-graphs.html", "mainEntityOfPage": "https://yashb98.github.io/writing/stale-cuda-graphs.html", "description": "I changed a model’s code and got the old token at all seven positions. Three experiments taught me how to check what each GPU is really running.", "datePublished": "2026-12-29", "image": "https://yashb98.github.io/assets/stale-cuda-graphs.png", "author": {"@type": "Person", "name": "Yash Bishnoi", "url": "https://yashb98.github.io/"}, "timeRequired": "PT7M", "articleSection": "Distributed inference"}</script>
+
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../styles.css">
   <link rel="stylesheet" href="../assets/writing.css">
@@ -21,12 +28,12 @@
   <a class="skip" href="#article">Skip to article</a>
   <nav class="mast frame" aria-label="Primary">
   <a href="../index.html" class="brand"><img src="../assets/yash.jpg" alt="" width="40" height="40">Yash Bishnoi</a>
-  <div class="navwrap"><div class="navset"><a href="../index.html#inference">Inference</a><a href="../index.html#writing">Writing</a><a href="../research.html">Research</a><a href="../index.html#background">About</a><a href="#contact">Contact</a></div>
+  <div class="navwrap"><div class="navset"><a href="../index.html#selected-work">Inference</a><a href="../writing/index.html">Writing</a><a href="../research.html">Research</a><a href="../index.html#background">About</a><a href="#contact">Contact</a></div>
   <a class="cv" href="../assets/Yash_Bishnoi_CV.pdf">CV (PDF) <span aria-hidden="true">↗</span></a></div>
 </nav>
   <main class="note-layout" id="article" tabindex="-1">
     <aside class="note-margin">
-      <a class="all-notes" href="../index.html#writing">← All writing</a>
+      <a class="all-notes" href="../writing/index.html">← All writing</a>
       <nav aria-label="On this page" class="chapters">
         <p>In this article</p>
         <a href="#a-recording-can-outlive-the-code-that-made-it">A recording can outlive the code that made it</a>
@@ -34,20 +41,29 @@
 <a href="#making-the-same-failure-happen-on-demand">Making the same failure happen on demand</a>
 <a href="#could-my-comparison-itself-change-the-answer">Could my comparison itself change the answer?</a>
 <a href="#what-id-check-on-the-next-change">What I’d check on the next change</a>
+<a href="#verification">Check the result</a>
         <a class="to-top" href="#article">Back to top ↑</a>
       </nav>
     </aside>
     <article class="article">
       <header class="note-head">
-        <p><span>Distributed inference</span> <time datetime="2026-12-29">29 December 2026</time></p>
+        <p><span>Distributed inference</span> <time datetime="2026-12-29">29 December 2026</time> <small>7 min read</small></p>
         <h1>When a CUDA graph keeps running yesterday’s code</h1>
+        <div class="brief">
+          <b>Local prototype and regression tests</b>
+          <dl><div><dt>Problem</dt><dd>Two H200s replayed an old recording after I edited the model.</dd></div>
+          <div><dt>My work</dt><dd>I prototyped a source check on H200s. In a separate L4 test, I forced one worker to fail during an update.</dd></div>
+          <div><dt>Result</dt><dd>Recapturing on both H200s matched a fresh run. On L4s, my test verified BoYang Hsueh’s rollback fix.</dd></div></dl>
+          <div class="sources"><a href="https://github.com/sgl-project/sglang/issues/55337#issuecomment-7444330887">H200 proposal ↗</a> <a href="https://github.com/Shunkangz/sglang/pull/8/files">L4 test ↗</a> <a href="https://github.com/sgl-project/sglang/pull/57046#discussion_r5010559767">Maintainer’s fix ↗</a></div>
+        </div>
         <details class="contents-small">
           <summary>In this article</summary>
           <nav aria-label="Article sections"><a href="#a-recording-can-outlive-the-code-that-made-it">A recording can outlive the code that made it</a>
 <a href="#two-gpus-one-undo-button">Two GPUs, one undo button</a>
 <a href="#making-the-same-failure-happen-on-demand">Making the same failure happen on demand</a>
 <a href="#could-my-comparison-itself-change-the-answer">Could my comparison itself change the answer?</a>
-<a href="#what-id-check-on-the-next-change">What I’d check on the next change</a></nav>
+<a href="#what-id-check-on-the-next-change">What I’d check on the next change</a>
+<a href="#verification">Check the result</a></nav>
         </details>
       </header>
 <p>I changed the code a language model used to make its predictions. I restarted the engine, loaded a saved recording of the GPU work and asked the model to generate text. At all seven positions I checked, it picked the same token as the old code.</p>
@@ -141,10 +157,16 @@ Rank 1 → compact</samp><p>After a successful retry, one undo removes the compa
 <h2 id="what-id-check-on-the-next-change">What I’d check on the next change</h2>
 <p>I’d start with a fresh recording, inspect each worker’s history and run the same comparison with no edit. Each answers a different question. Did the new code run? Did every worker agree on what changed? Could the test itself explain the difference?</p>
 <p>My <a href="https://github.com/Shunkangz/sglang/pull/7">separate bookkeeping fix</a> also took a GB10 compaction retry after undo from zero of 12 graphs to all 12. That fix and both testing changes merged into the development fork. The upstream draft <a href="https://github.com/sgl-project/sglang/commit/6ea6ff6342d5e498cbdb42770b083694b495ccb4">later removed compaction</a>. The split histories describe the revision I tested.</p>
-      <nav class="next-note" aria-label="Further reading">
-        <span>Read next</span>
-        <a href="one-less-graph-scan.html">Why search the same CUDA graph twice? →</a>
-      </nav>
+<section id="verification" class="verify"><h2>How to check this result</h2>
+        <p>The H200 proposal describes one controlled edit and seven positions. The linked L4 regression test injects a failure on each worker in turn. Check both histories after undo. The compaction path in that revision was later removed.</p><p>The <a download href="../evidence/examples/worked_examples.py">Python examples</a>
+        run offline with Python 3.9 or later. Save the file, run <code>python3 worked_examples.py</code>
+        and compare the section for this article with the <a href="../evidence/examples/expected-output.txt">expected output</a>.
+        The examples check the logic and arithmetic. Repeating the original experiments requires their hardware and software.</p>
+        <div class="sources"><a href="https://github.com/sgl-project/sglang/issues/55337#issuecomment-7444330887">H200 proposal ↗</a> <a href="https://github.com/Shunkangz/sglang/pull/8/files">L4 test ↗</a> <a href="https://github.com/sgl-project/sglang/pull/57046#discussion_r5010559767">Maintainer’s fix ↗</a></div></section>
+<nav class="next-note" aria-label="Further reading"><span>Read next</span>
+<div><a href="../writing/one-less-graph-scan.html">Why search the same CUDA graph twice? →</a><p>See how to detect a GPU change that reports success but never takes effect.</p></div>
+<div><a href="../vllm-gb10.html">When higher throughput costs more latency →</a><p>Keep the prompts and batches comparable while measuring what people actually wait for.</p></div>
+</nav>
     </article>
   </main>
   <dialog class="view-diagram" aria-labelledby="enlarged-title">

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Technical writing · Yash Bishnoi</title>
+<meta name="description" content="Illustrated engineering articles by Yash Bishnoi about LLM inference, GPU kernels and model evaluation. Includes code, tests and measurements.">
+<meta property="og:title" content="Engineering notes by Yash Bishnoi">
+<meta property="og:type" content="website">
+<meta property="og:description" content="Illustrated engineering articles by Yash Bishnoi about LLM inference, GPU kernels and model evaluation. Includes code, tests and measurements.">
+<meta property="og:image" content="https://yashb98.github.io/assets/request.png">
+<meta property="og:url" content="https://yashb98.github.io/writing/">
+<link rel="canonical" href="https://yashb98.github.io/writing/">
+<link rel="alternate" type="application/rss+xml" title="Engineering notes" href="../feed.xml">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../styles.css"><link rel="stylesheet" href="../assets/collection.css">
+</head>
+<body>
+<a class="skip" href="#catalogue">Skip to topics</a>
+<nav class="mast frame" aria-label="Primary">
+  <a href="../index.html" class="brand"><img src="../assets/yash.jpg" alt="" width="40" height="40">Yash Bishnoi</a>
+  <div class="navwrap"><div class="navset"><a href="../index.html#selected-work">Inference</a><a href="../writing/index.html">Writing</a><a href="../research.html">Research</a><a href="../index.html#background">About</a><a href="#contact">Contact</a></div>
+  <a class="cv" href="../assets/Yash_Bishnoi_CV.pdf">CV (PDF) <span aria-hidden="true">↗</span></a></div>
+</nav>
+<main class="frame shelves" id="catalogue">
+  <header class="library-title">
+    <div><p class="eyebrow">11 articles · 33 diagrams</p>
+    <h1>Technical writing</h1>
+    <p>I write about what I changed, what broke and how I checked the result. Start with a serving decision or follow one of the three paths below.</p></div>
+    <div class="sources"><a href="../vllm-gb10.html#budget">Try the benchmark →</a><a href="../feed.xml">RSS feed</a></div>
+  </header>
+  <nav class="paths" aria-label="Reading paths"><a href="#runtime">Serving and runtimes ↓</a> <a href="#hardware">Kernels and compilers ↓</a> <a href="#experiments">Training and evaluation ↓</a></nav>
+  <section class="shelf" id="runtime">
+          <header><h2>Serving and runtimes</h2><p>Measure the wait for a reply. Follow an update into the runtime and check that every worker agrees.</p><a href="#catalogue">Back to topics ↑</a></header>
+          <ol><li>
+              <a class="entry" href="../vllm-gb10.html">
+                <img src="../assets/notebook/vllm-gb10-1.png" alt="" loading="lazy">
+                <div><small>Serving · 9 min read</small>
+                  <h3>When higher throughput costs more latency</h3><p>Four requests at once yielded 2.8× as many correct clicks per second. Try a deadline on the same data.</p>
+                  <b>Independent benchmark</b></div>
+                <span aria-hidden="true">↗</span>
+              </a>
+            </li><li>
+              <a class="entry" href="../writing/allocation-counter.html">
+                <img src="../assets/notebook/allocation-counter-1.png" alt="" loading="lazy">
+                <div><small>Inference · 6 min read</small>
+                  <h3>One CUDA counter, two full memory reports</h3><p>How a single lookup cut update time by 74.7% without weakening a safety check.</p>
+                  <b>Merged in development fork</b></div>
+                <span aria-hidden="true">↗</span>
+              </a>
+            </li><li>
+              <a class="entry" href="../writing/one-less-graph-scan.html">
+                <img src="../assets/notebook/one-less-graph-scan-1.png" alt="" loading="lazy">
+                <div><small>Inference · 6 min read</small>
+                  <h3>Why search the same CUDA graph twice?</h3><p>I saved a graph search. Would anyone waiting for a reply notice?</p>
+                  <b>Merged in development fork</b></div>
+                <span aria-hidden="true">↗</span>
+              </a>
+            </li><li>
+              <a class="entry" href="../writing/stale-cuda-graphs.html">
+                <img src="../assets/notebook/stale-cuda-graphs-1.png" alt="" loading="lazy">
+                <div><small>Distributed inference · 7 min read</small>
+                  <h3>When a CUDA graph keeps running yesterday’s code</h3><p>I changed the model, reloaded the graph and got yesterday’s answers at all seven positions.</p>
+                  <b>Local prototype and regression tests</b></div>
+                <span aria-hidden="true">↗</span>
+              </a>
+            </li></ol></section><section class="shelf" id="hardware">
+          <header><h2>Kernels and compilers</h2><p>Follow a prompt into the GPU, choose a kernel that fits, then check what the compiler actually ran.</p><a href="#catalogue">Back to topics ↑</a></header>
+          <ol><li>
+              <a class="entry" href="../deepseek-v3-paged-attention.html">
+                <img src="../assets/notebook/deepseek-v3-paged-attention-1.png" alt="" loading="lazy">
+                <div><small>GPU kernels · 5 min read</small>
+                  <h3>Tiling DeepSeek-V3 paged attention on B200</h3><p>Why I gave long prefixes lower block IDs and moved neighbouring cache pages together.</p>
+                  <b>Independent kernel benchmark</b></div>
+                <span aria-hidden="true">↗</span>
+              </a>
+            </li><li>
+              <a class="entry" href="../writing/4bit-gemm.html">
+                <img src="../assets/notebook/4bit-gemm-1.png" alt="" loading="lazy">
+                <div><small>GPU kernels · 9 min read</small>
+                  <h3>How I picked a faster 4-bit kernel on GB10</h3><p>Two extra rows changed how much time I could save with a different 4-bit kernel.</p>
+                  <b>Merged upstream</b></div>
+                <span aria-hidden="true">↗</span>
+              </a>
+            </li><li>
+              <a class="entry" href="../helion-gb10.html">
+                <img src="../assets/notebook/helion-gb10-1.png" alt="" loading="lazy">
+                <div><small>Debugging · 4 min read</small>
+                  <h3>A shared-memory limit in Helion</h3><p>The GPU could run FP8 arithmetic. A borrowed H100 setting still made the test fail before launch.</p>
+                  <b>Merged upstream</b></div>
+                <span aria-hidden="true">↗</span>
+              </a>
+            </li><li>
+              <a class="entry" href="../writing/torchdynamo.html">
+                <img src="../assets/notebook/torchdynamo-1.png" alt="" loading="lazy">
+                <div><small>Compilers · 8 min read</small>
+                  <h3>Why did a compiled Python set call my code twice?</h3><p>A counter inside a hash function exposed a difference between compiled and ordinary Python.</p>
+                  <b>Changes on PyTorch main</b></div>
+                <span aria-hidden="true">↗</span>
+              </a>
+            </li></ol></section><section class="shelf" id="experiments">
+          <header><h2>Training and evaluation</h2><p>Trace a large allocation, inspect the data and check that a comparison measures the same thing twice.</p><a href="#catalogue">Back to topics ↑</a></header>
+          <ol><li>
+              <a class="entry" href="../writing/killing-the-10-gb-tensor.html">
+                <img src="../assets/notebook/killing-the-10-gb-tensor-1.png" alt="" loading="lazy">
+                <div><small>Training memory · 8 min read</small>
+                  <h3>Why my training run needed 10 GB for one number</h3><p>Where a huge table of next-token scores came from, and how much memory a fused calculation saved.</p>
+                  <b>Independent experiment</b></div>
+                <span aria-hidden="true">↗</span>
+              </a>
+            </li><li>
+              <a class="entry" href="../writing/what-the-gates-caught.html">
+                <img src="../assets/notebook/what-the-gates-caught-1.png" alt="" loading="lazy">
+                <div><small>Training data · 8 min read</small>
+                  <h3>The shuffle that broke my training data</h3><p>How one line of code scrambled a 50/50 mixture of training data, plus six other checks on the study.</p>
+                  <b>Training data audit</b></div>
+                <span aria-hidden="true">↗</span>
+              </a>
+            </li><li>
+              <a class="entry" href="../writing/the-win-that-was-not.html">
+                <img src="../assets/notebook/the-win-that-was-not-1.png" alt="" loading="lazy">
+                <div><small>Evaluation · 8 min read</small>
+                  <h3>How the same model got two scores before training began</h3><p>A four-token example explains how changing the scoring rules created an apparent training win.</p>
+                  <b>Evaluation audit</b></div>
+                <span aria-hidden="true">↗</span>
+              </a>
+            </li></ol></section>
+</main>
+<footer class="frame contact" id="contact">
+ <a href="mailto:bishnoiyash274@gmail.com" class="address">bishnoiyash274@gmail.com</a> <button class="copy-email" type="button" hidden>Copy email</button><span class="copy-status" role="status"></span>
+ <nav class="footnav" aria-label="Contact links"><a href="../assets/Yash_Bishnoi_CV.pdf">CV (PDF)</a><a href="../call.html">Suggest a call time</a><a href="https://github.com/yashb98">GitHub ↗</a><a href="https://www.linkedin.com/in/yash-bishnoi/">LinkedIn ↗</a><a href="https://huggingface.co/bishnoiyash">Hugging Face ↗</a><a href="https://www.kaggle.com/yashbishnoi98">Kaggle ↗</a></nav>
+</footer>
+  <script src="../script.js" defer></script>
+</body>
+</html>

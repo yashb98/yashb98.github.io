@@ -142,12 +142,15 @@
   function update() {
     const index = Number(menu.value);
     const prefix = index === 4;
-    const group = index === 0 ? [0,1] : index === 1 ? [4,5] : index === 2 ? [2,3] : prefix ? [9,10] : [6,7];
-    const rows = group.map(i => data[i]);
+    const weights = index === 5 || index === 6;
+    const groups = [[0,1], [4,5], [2,3], [6,7], [9,10], [1,5], [0,4]];
+    const rows = groups[index].map(i => data[i]);
     const [a,b] = rows;
-    const labels = prefix ? ['Cache off','Cache on'] : ['1 in flight','4 in flight'];
+    const labels = prefix ? ['Cache off','Cache on'] : weights ? [a.checkpoint,b.checkpoint] : ['1 in flight','4 in flight'];
+    const fixed = weights ? a.concurrency + ' in flight' : a.checkpoint;
     chart.replaceChildren();
-    include('figcaption', prefix ? '30 targets · Shared prompt · BF16 at 896 px' : '32 targets replayed twice · Direct prediction',chart);
+    include('figcaption', prefix ? '30 targets · Shared prompt · BF16 at 896 px'
+      : fixed + ' · ' + a.long_edge_cap_px + ' px · 32 targets replayed twice',chart);
     const metrics = [['correct_per_s','Correct clicks per second',''],['p95_first_content_s','Time to first text · p95',' s'],['p95_completion_s','Time to completion · p95',' s']];
     for (const [key, title, unit] of metrics) {
       include('h3', title,chart);
@@ -161,7 +164,7 @@
       });
     }
     const delta = Math.round((b.p95_completion_s-a.p95_completion_s)*1000);
-    result.textContent = labels[0]+' → '+labels[1]+'. Correct clicks went from '+a.correct+'/'+a.attempts+' to '+b.correct+'/'+b.attempts+'. Throughput rose to '+(b.correct_per_s/a.correct_per_s).toFixed(2)+'× the original rate. Completion p95 '+(delta<0?'fell':'rose')+' by '+Math.abs(delta)+' ms.';
+    result.textContent = labels[0]+' → '+labels[1]+'. Correct clicks went from '+a.correct+'/'+a.attempts+' to '+b.correct+'/'+b.attempts+'. Correct clicks per second rose to '+(b.correct_per_s/a.correct_per_s).toFixed(2)+'× the original rate. Completion p95 '+(delta<0?'fell':'rose')+' by '+Math.abs(delta)+' ms.';
   }
   menu.addEventListener('change',update);
   panel.querySelector('label').hidden=false;

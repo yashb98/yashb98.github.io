@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>The shuffle that broke my training data, Yash Bishnoi</title>
+  <title>The shuffle that broke my training data · Yash Bishnoi</title>
   <meta name="description" content="My 50/50 mix of two text collections did badly enough to make me inspect a single training example. Here are seven things I had to check or disclose in my Qwen3 study.">
   <meta property="og:title" content="The shuffle that broke my training data">
   <meta property="og:description" content="My 50/50 mix of two text collections did badly enough to make me inspect a single training example. Here are seven things I had to check or disclose in my Qwen3 study.">
@@ -12,6 +12,13 @@
   <meta property="og:image" content="https://yashb98.github.io/assets/what-the-gates-caught.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://yashb98.github.io/writing/what-the-gates-caught.html">
+  <meta name="author" content="Yash Bishnoi">
+  <meta property="article:author" content="https://yashb98.github.io/">
+  <meta property="article:published_time" content="2026-07-07">
+  <meta property="og:image:alt" content="The shuffle that broke my training data · Illustrated engineering notes by Yash Bishnoi">
+  <link rel="alternate" type="application/rss+xml" title="Yash Bishnoi · Engineering notes" href="../feed.xml">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "The shuffle that broke my training data", "url": "https://yashb98.github.io/writing/what-the-gates-caught.html", "mainEntityOfPage": "https://yashb98.github.io/writing/what-the-gates-caught.html", "description": "My 50/50 mix of two text collections did badly enough to make me inspect a single training example. Here are seven things I had to check or disclose in my Qwen3 study.", "datePublished": "2026-07-07", "image": "https://yashb98.github.io/assets/what-the-gates-caught.png", "author": {"@type": "Person", "name": "Yash Bishnoi", "url": "https://yashb98.github.io/"}, "timeRequired": "PT8M", "articleSection": "Training data"}</script>
+
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../styles.css">
   <link rel="stylesheet" href="../assets/writing.css">
@@ -21,12 +28,12 @@
   <a class="skip" href="#article">Skip to article</a>
   <nav class="mast frame" aria-label="Primary">
   <a href="../index.html" class="brand"><img src="../assets/yash.jpg" alt="" width="40" height="40">Yash Bishnoi</a>
-  <div class="navwrap"><div class="navset"><a href="../index.html#inference">Inference</a><a href="../index.html#writing">Writing</a><a href="../research.html">Research</a><a href="../index.html#background">About</a><a href="#contact">Contact</a></div>
+  <div class="navwrap"><div class="navset"><a href="../index.html#selected-work">Inference</a><a href="../writing/index.html">Writing</a><a href="../research.html">Research</a><a href="../index.html#background">About</a><a href="#contact">Contact</a></div>
   <a class="cv" href="../assets/Yash_Bishnoi_CV.pdf">CV (PDF) <span aria-hidden="true">↗</span></a></div>
 </nav>
   <main class="note-layout" id="article" tabindex="-1">
     <aside class="note-margin">
-      <a class="all-notes" href="../index.html#writing">← All writing</a>
+      <a class="all-notes" href="../writing/index.html">← All writing</a>
       <nav aria-label="On this page" class="chapters">
         <p>In this article</p>
         <a href="#1-what-exactly-did-i-shuffle">1. What exactly did I shuffle?</a>
@@ -37,13 +44,21 @@
 <a href="#6-which-summary-was-current">6. Which summary was current?</a>
 <a href="#7-does-the-cited-file-contain-the-number">7. Does the cited file contain the number?</a>
 <a href="#the-check-id-take-to-a-serving-benchmark">The check I&#x27;d take to a serving benchmark</a>
+<a href="#verification">Check the result</a>
         <a class="to-top" href="#article">Back to top ↑</a>
       </nav>
     </aside>
     <article class="article">
       <header class="note-head">
-        <p><span>Training data</span> <time datetime="2026-07-07">7 July 2026</time></p>
+        <p><span>Training data</span> <time datetime="2026-07-07">7 July 2026</time> <small>8 min read</small></p>
         <h1>The shuffle that broke my training data</h1>
+        <div class="brief">
+          <b>Training data audit</b>
+          <dl><div><dt>Problem</dt><dd>A mixture of two good text sources performed unusually badly.</dd></div>
+          <div><dt>My work</dt><dd>I found a line that shuffled tokens and changed it to shuffle whole windows.</dd></div>
+          <div><dt>Result</dt><dd>The corrected mix averaged 1.500 bits per byte on WikiText-2. I discarded the scrambled run.</dd></div></dl>
+          <div class="sources"><a href="https://github.com/yashb98/BuildFromScratch/commit/a576baa94afde60b7212c78778a0bb18d2968bbe">Patch ↗</a> <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-26_qwen3-0.6b_data-mix-composition/verdict.json">Results ↗</a> <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/research/papers/qwen3-0.6b-study/sections/failures.tex">Study ↗</a></div>
+        </div>
         <details class="contents-small">
           <summary>In this article</summary>
           <nav aria-label="Article sections"><a href="#1-what-exactly-did-i-shuffle">1. What exactly did I shuffle?</a>
@@ -53,7 +68,8 @@
 <a href="#5-where-did-the-unfinished-run-go">5. Where did the unfinished run go?</a>
 <a href="#6-which-summary-was-current">6. Which summary was current?</a>
 <a href="#7-does-the-cited-file-contain-the-number">7. Does the cited file contain the number?</a>
-<a href="#the-check-id-take-to-a-serving-benchmark">The check I&#x27;d take to a serving benchmark</a></nav>
+<a href="#the-check-id-take-to-a-serving-benchmark">The check I&#x27;d take to a serving benchmark</a>
+<a href="#verification">Check the result</a></nav>
         </details>
       </header>
 <p>I wanted to know what would happen if I trained a language model on equal amounts of text from two different collections. What I actually tested on the first attempt was whether a model could learn English from scrambled words.</p>
@@ -145,10 +161,16 @@ one dog ran home</samp><p>The order of the lines matters less here than the orde
 <p>Before I trust a result now, I try to follow one example all the way through. For training, I want to read the text after the loader has prepared it. For an inference server, I want to see one request, its reply and the rule that decided whether the reply helped.</p>
 <p>It's the same question I should have asked before the first data-mix run. <strong>What did the model actually see?</strong></p>
 <p><a href="../research.html#results">Explore the seven training comparisons</a> · <a href="../index.html#results">Read the study overview</a> · <a href="the-win-that-was-not.html">See the evaluation example</a></p>
-      <nav class="next-note" aria-label="Further reading">
-        <span>Read next</span>
-        <a href="allocation-counter.html">One CUDA counter, two full memory reports →</a>
-      </nav>
+<section id="verification" class="verify"><h2>How to check this result</h2>
+        <p>Print the two toy sequences before and after shuffling. The linked patch shows the window-level change. The new WikiText-2 record contains the corrected runs and their uncertainty.</p><p>The <a download href="../evidence/examples/worked_examples.py">Python examples</a>
+        run offline with Python 3.9 or later. Save the file, run <code>python3 worked_examples.py</code>
+        and compare the section for this article with the <a href="../evidence/examples/expected-output.txt">expected output</a>.
+        The examples check the logic and arithmetic. Repeating the original experiments requires their hardware and software.</p>
+        <div class="sources"><a href="https://github.com/yashb98/BuildFromScratch/commit/a576baa94afde60b7212c78778a0bb18d2968bbe">Patch ↗</a> <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/Qwen3-0.6B/experiments/2026-06-26_qwen3-0.6b_data-mix-composition/verdict.json">Results ↗</a> <a href="https://github.com/yashb98/BuildFromScratch/blob/fe18745556e4877a0d2e804e15e423999fd40bb2/research/papers/qwen3-0.6b-study/sections/failures.tex">Study ↗</a></div></section>
+<nav class="next-note" aria-label="Further reading"><span>Read next</span>
+<div><a href="../writing/the-win-that-was-not.html">How the same model got two scores before training began →</a><p>Compare two score sheets before trusting a training result.</p></div>
+<div><a href="../writing/stale-cuda-graphs.html">When a CUDA graph keeps running yesterday’s code →</a><p>A serving test can also change the outcome just by changing the batch.</p></div>
+</nav>
     </article>
   </main>
   <dialog class="view-diagram" aria-labelledby="enlarged-title">
