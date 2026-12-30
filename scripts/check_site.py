@@ -35,7 +35,9 @@ def main():
              for path in ROOT.rglob("*.html") if not any(
                  part.startswith(".") for part in path.relative_to(ROOT).parts)}
     posts = {name for name,page in pages.items() if 'verification' in page.ids}
-    assert len(posts) == 11
+    sources = {f"writing/{p.stem}.html" for p in (ROOT / "content").glob("*.md")}
+    sources.update(f"{p.stem}.html" for p in (ROOT / "content").glob("*.inc"))
+    assert posts == sources, posts ^ sources
     assert all({"figure-1", "figure-2", "figure-3"} <= pages[name].ids for name in posts)
     feed = ET.parse(ROOT / "feed.xml").findall("./channel/item")
     assert len(feed) == len(posts)

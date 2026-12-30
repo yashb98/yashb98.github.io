@@ -31,7 +31,7 @@
     </div>
     <div class="main">
       <h1>Open-source contributions</h1>
-      <p class="lede page-lede">I work on SGLang’s CUDA graph updates, multi-GPU correctness and GPU performance. The log separates upstream merges from development-fork work, reviews and tests. I last checked the open PRs and drafts on <time datetime="2026-12-29">29 December 2026</time>.</p>
+      <p class="lede page-lede">I work on SGLang’s CUDA graph updates, multi-GPU correctness and GPU performance. The log separates upstream merges from development-fork work, reviews and tests. I last checked the open PRs and drafts on <time datetime="2026-12-30">30 December 2026</time>.</p>
       <ul class="links">
         <li><a href="#sglang">SGLang work</a></li>
         <li><a href="#landed">Landed</a></li>
@@ -53,13 +53,24 @@
           <div id="sglang-live-update">
             <dt><a href="writing/allocation-counter.html">SGLang CUDA graph live updates</a><br><small><a href="https://github.com/sgl-project/sglang/pull/57046">Upstream draft #57046</a></small></dt>
             <dd>
-              <p id="sglang-allocation-count">During capture, SGLang checks for temporary CUDA allocations before and after each batch of operator calls. It was flattening and sorting a full memory report twice to read a single counter. I read the counter directly from PyTorch’s nested statistics and added a regression test for missing statistics. <a href="https://github.com/Shunkangz/sglang/pull/15">Allocation counter #15</a></p>
+              <p><strong>Six of my PRs merged across two branches of Shunkangz’s SGLang fork.</strong> Five went into the CUDA graph live-update branch. The sixth went into the separate <a href="https://github.com/Shunkangz/sglang/pull/5">cost policy branch</a>.</p>
+              <h3 id="sglang-timing-profile"><a href="https://github.com/Shunkangz/sglang/pull/16">When to rebuild a CUDA graph · #16</a></h3>
+              <p>I stopped a single worker from using two-worker timings to decide whether to rebuild a graph. I also cleared the old timing key before inspecting the graphs, so a failed inspection leaves no workload selected.</p>
+              <p>Both regression tests failed before the fix and passed afterwards. All <strong>52 CPU tests passed</strong> locally. Two CPU workers agreed in all 12 cases with fixed timings. I didn’t run GPU tests on this revision.</p>
+              <p><a href="https://github.com/Shunkangz/sglang/commit/10b722356b6f134c6cf626f18f32c98980a8d2a4">Merged 30 December 2026</a> · <a href="writing/graph-timings.html">Walk through the decision</a></p>
+              <h3 id="sglang-allocation-count"><a href="https://github.com/Shunkangz/sglang/pull/15">Reading the allocation counter · #15</a></h3>
+              <p>During capture, SGLang checks for temporary CUDA allocations before and after each batch of operator calls. It was flattening and sorting a full memory report twice to read a single counter. I read the counter directly from PyTorch’s nested statistics and added a regression test for missing statistics.</p>
               <p>With ten live CUDA graphs and ten input shapes on one GB10, the median time for <strong>100 operator updates fell from 35.94 to 9.09 seconds (74.7%)</strong> across ten paired runs. I timed preparation through synchronised commit. I measured replay correctness and undo separately. Both versions detected a temporary allocation on call 33, and replay matched after a clean retry. In local testing, 125 CPU tests and 117 GB10 tests passed. These timings cover graph updates only.</p>
-              <p id="sglang-patch-coverage">In a separate experiment, I eliminated a redundant CUDA graph scan by reusing the nodes found during the coverage check for compatible kernel updates. On one GB10 with Qwen3-0.6B, mean update time fell from <strong>13.03 to 11.40 ms (12.48%)</strong> over 32 updates per version across four decode graphs. All <strong>6,024 repeated greedy outputs</strong> matched their references. In a separate generation check, batches of eight averaged 0.27% longer, with a 95% interval from −0.03% to +0.54%. <a href="https://github.com/Shunkangz/sglang/pull/11">Coverage scan reuse #11</a> · <a href="writing/one-less-graph-scan.html">Read the experiment</a></p>
-              <p>I made the accuracy checks compare outputs with the same cache state and prompt batches. On two L4s, both tensor-parallel rollback checks went from matching <strong>10/16 to 16/16</strong> outputs. All five tensor-parallel tests passed. The changes cover demos and tests. <a href="https://github.com/Shunkangz/sglang/pull/10">Accuracy checks #10</a></p>
-              <p>I fixed rollback bookkeeping so graphs can be compacted again after undo. On GB10, a retry compacted all 12 graphs after the fix, up from zero on the baseline, with matching replay outputs. <a href="https://github.com/Shunkangz/sglang/pull/7">Compaction fix #7</a></p>
-              <p>I reproduced a rollback failure that left two workers with different undo histories, then wrote a regression test for the maintainer’s fix. On two L4s with Qwen3-0.6B and tensor parallelism, the test forced a failed install on each rank in turn. All 16 greedy outputs matched the original after rollback in each case. <a href="https://github.com/sgl-project/sglang/pull/57046#discussion_r4932302727">Reproduction</a> · <a href="https://github.com/Shunkangz/sglang/pull/8">Regression test #8</a></p>
-              <p>All five PRs merged into the CUDA graph live-update branch in Shunkangz’s fork. <a href="https://github.com/byshiue">BoYang Hsueh</a> merged <a href="https://github.com/Shunkangz/sglang/commit/17811a30cfdaa198dec8a7c1a63e5c8859972ddc">#15 on 29 December 2026</a>. The <a href="https://github.com/sgl-project/sglang/pull/57046/commits">history of upstream draft #57046</a> included seven of my commits that day. A later change <a href="https://github.com/sgl-project/sglang/commit/6ea6ff6342d5e498cbdb42770b083694b495ccb4">removed compaction</a>, the feature covered by #7 and #8.</p>
+              <h3 id="sglang-patch-coverage"><a href="https://github.com/Shunkangz/sglang/pull/11">Reusing a graph scan · #11</a></h3>
+              <p>In a separate experiment, I eliminated a redundant CUDA graph scan by reusing the nodes found during the coverage check for compatible kernel updates. On one GB10 with Qwen3-0.6B, mean update time fell from <strong>13.03 to 11.40 ms (12.48%)</strong> over 32 updates per version across four decode graphs. All <strong>6,024 repeated greedy outputs</strong> matched their references. In a separate generation check, batches of eight averaged 0.27% longer, with a 95% interval from −0.03% to +0.54%. <a href="writing/one-less-graph-scan.html">Read the experiment</a></p>
+              <h3><a href="https://github.com/Shunkangz/sglang/pull/10">Comparing outputs after rollback · #10</a></h3>
+              <p>I made the accuracy checks compare outputs with the same cache state and prompt batches. On two L4s, both tensor-parallel rollback checks went from matching <strong>10/16 to 16/16</strong> outputs. All five tensor-parallel tests passed. The changes cover demos and tests.</p>
+              <h3><a href="https://github.com/Shunkangz/sglang/pull/8">Reproducing two different undo histories · #8</a></h3>
+              <p>I reproduced a rollback failure that left two workers with different undo histories, then wrote a regression test for the maintainer’s fix. On two L4s with Qwen3-0.6B and tensor parallelism, the test forced a failed install on each rank in turn. All 16 greedy outputs matched the original after rollback in each case. <a href="https://github.com/sgl-project/sglang/pull/57046#discussion_r4932302727">Reproduction</a></p>
+              <h3><a href="https://github.com/Shunkangz/sglang/pull/7">Compacting graphs after undo · #7</a></h3>
+              <p>I fixed rollback bookkeeping so graphs can be compacted again after undo. On GB10, a retry compacted all 12 graphs after the fix, up from zero on the baseline, with matching replay outputs.</p>
+              <h3>Branch history</h3>
+              <p><a href="https://github.com/byshiue">BoYang Hsueh</a> merged <a href="https://github.com/Shunkangz/sglang/commit/17811a30cfdaa198dec8a7c1a63e5c8859972ddc">#15 on 29 December 2026</a>. The <a href="https://github.com/sgl-project/sglang/pull/57046/commits">history of upstream draft #57046</a> included seven of my commits that day. As of 30 December, #16 is outside that draft. A separate change on 17 December <a href="https://github.com/sgl-project/sglang/commit/6ea6ff6342d5e498cbdb42770b083694b495ccb4">removed compaction</a>, the feature covered by #7 and #8.</p>
             </dd>
           </div>
           <div id="sglang-cuda-graph-archives">
@@ -225,15 +236,6 @@
             </div>
             <div class="contrib-body">
               <p>I gave each event wait in the fault-tolerance controller tests a single ten-second deadline. Previously, each reminder restarted the timer, so a test could wait forever if one worker stopped responding. All 113 tests passed locally. The change is limited to the test harness.</p>
-            </div>
-          </li>
-          <li id="sglang-timing-profile">
-            <div class="contrib-id">
-              <h3><a href="https://github.com/Shunkangz/sglang/pull/16">SGLang #16</a></h3>
-              <p>Development fork · Opened <time datetime="2026-12-29">29 Dec 2026</time></p>
-            </div>
-            <div class="contrib-body">
-              <p>I proposed two fixes for the <a href="https://github.com/Shunkangz/sglang/pull/5">CUDA graph cost policy</a>. A single worker could use timings from a two-worker run, and a failed inventory read could leave an old timing key active. Both regression tests reproduced the failures and passed with the changes. All 52 CPU tests passed locally. GPU testing is still pending for this revision.</p>
             </div>
           </li>
           <li>

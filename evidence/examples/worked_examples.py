@@ -154,6 +154,26 @@ print(attempts)  # 38400
 print(f"{accepted / attempts:.2%}")  # 0.92%
 
 
+# writing/graph-timings.html#code-1
+print('— When the right GPU timing leads to the wrong decision · Take one worker away —')
+from statistics import median
+
+trials = [([20, 12], [10, 15])] * 3
+
+def decide(workers, pairs):
+    if len(pairs) < 3:
+        return "PATCH"
+    if any(len(p) != workers or len(r) != workers
+           for p, r in pairs):
+        return "PATCH"
+    ratios = [max(r) / max(p) for p, r in pairs]
+    return "RECAPTURE" if median(ratios) < 0.90 else "PATCH"
+
+print(decide(2, trials))
+print(decide(1, trials))
+print(decide(2, trials[:2]))
+
+
 # helion-gb10.html#code-1
 print('— A shared-memory limit in Helion · A limit that applies to each block —')
 limit = 101_376

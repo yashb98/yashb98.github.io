@@ -18,6 +18,7 @@ FEATURED = {
     cat.VLLM: "I timed 636 attempts. With four requests in flight at 896 px, all 64 direct BF16 responses took over 1.2 s."
 }
 BLURBS = {
+    cat.TIMINGS: "Rebuilding took 15 ms. Patching took 20. Why did I want the planner to ignore those timings?",
     cat.SCAN: "I saved a graph search. Would anyone waiting for a reply notice?",
     cat.STALE: "I changed the model, reloaded the graph and got yesterday’s answers at all seven positions.",
     cat.COUNTER: "How a single lookup cut update time by 74.7% without weakening a safety check.",
@@ -58,7 +59,7 @@ def featured(items):
 
 def reading(items):
     rows = []
-    for slug in [cat.COUNTER,cat.STALE,cat.VLLM,cat.SCAN,cat.GEMM,cat.PAGED,cat.HELION,
+    for slug in [cat.TIMINGS,cat.COUNTER,cat.STALE,cat.VLLM,cat.SCAN,cat.GEMM,cat.PAGED,cat.HELION,
                  cat.TORCH,cat.LOSS,cat.SCORE,cat.SHUFFLE]:
         n = items[slug]
         rows.append(f"""<li><a href="{n['path']}"><small>{esc(n['topic'])}</small>
@@ -145,7 +146,7 @@ def feeds(items):
 
 def write(items):
     home = (ROOT / 'scripts/home.tpl').read_text()
-    for name, value in dict(featured=featured(items), reading=reading(items),
+    for name, value in dict(count=str(len(items)), featured=featured(items), reading=reading(items),
                             budget_assets=BUDGET_ASSETS, budget=budget.render()).items():
         home = home.replace('{{'+name+'}}', value)
     (ROOT / 'index.html').write_text(home)

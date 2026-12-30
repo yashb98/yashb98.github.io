@@ -69,6 +69,15 @@
     choose();
   });
 
+  // A link to a worked example should reveal the controls on arrival.
+  function openExample() {
+    if (location.hash !== '#example') return;
+    const example = document.querySelector('details.worked#example');
+    if (example) example.open = true;
+  }
+  openExample();
+  window.addEventListener('hashchange', openExample);
+
   const links = Array.from(document.querySelectorAll('.chapters a:not(.to-top)'));
   const headings = links.map((link) => document.getElementById(link.hash.slice(1)));
   let waiting = false;

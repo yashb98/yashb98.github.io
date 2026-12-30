@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>When the right GPU timing leads to the wrong decision · Yash Bishnoi</title>
+  <meta name="description" content="SGLang could use a two-worker timing to make a decision for one worker. I fixed that mismatch and a second bug that left an old workload selected after an error.">
+  <meta property="og:title" content="When the right GPU timing leads to the wrong decision">
+  <meta property="og:description" content="SGLang could use a two-worker timing to make a decision for one worker. I fixed that mismatch and a second bug that left an old workload selected after an error.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://yashb98.github.io/writing/graph-timings.html">
+  <meta property="og:image" content="https://yashb98.github.io/assets/graph-timings.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://yashb98.github.io/writing/graph-timings.html">
+  <meta name="author" content="Yash Bishnoi">
+  <meta property="article:author" content="https://yashb98.github.io/">
+  <meta property="article:published_time" content="2026-12-30">
+  <meta property="og:image:alt" content="When the right GPU timing leads to the wrong decision · Illustrated engineering notes by Yash Bishnoi">
+  <link rel="alternate" type="application/rss+xml" title="Yash Bishnoi · Engineering notes" href="../feed.xml">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "When the right GPU timing leads to the wrong decision", "url": "https://yashb98.github.io/writing/graph-timings.html", "mainEntityOfPage": "https://yashb98.github.io/writing/graph-timings.html", "description": "SGLang could use a two-worker timing to make a decision for one worker. I fixed that mismatch and a second bug that left an old workload selected after an error.", "datePublished": "2026-12-30", "image": "https://yashb98.github.io/assets/graph-timings.png", "author": {"@type": "Person", "name": "Yash Bishnoi", "url": "https://yashb98.github.io/"}, "timeRequired": "PT7M", "articleSection": "Inference"}</script>
+
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../assets/writing.css">
+  <script src="../assets/writing.js" defer></script>
+</head>
+<body class="field-note">
+  <a class="skip" href="#article">Skip to article</a>
+  <nav class="mast frame" aria-label="Primary">
+  <a href="../index.html" class="brand"><img src="../assets/yash.jpg" alt="" width="40" height="40">Yash Bishnoi</a>
+  <div class="navwrap"><div class="navset"><a href="../index.html#selected-work">Inference</a><a href="../writing/index.html">Writing</a><a href="../research.html">Research</a><a href="../index.html#background">About</a><a href="#contact">Contact</a></div>
+  <a class="cv" href="../assets/Yash_Bishnoi_CV.pdf">CV (PDF) <span aria-hidden="true">↗</span></a></div>
+</nav>
+  <main class="note-layout" id="article" tabindex="-1">
+    <aside class="note-margin">
+      <a class="all-notes" href="../writing/index.html">← All writing</a>
+      <nav aria-label="On this page" class="chapters">
+        <p>In this article</p>
+        <a href="#what-is-the-planner-choosing">What is the planner choosing?</a>
+<a href="#why-20-and-15">Why 20 and 15?</a>
+<a href="#take-one-worker-away">Take one worker away</a>
+<a href="#what-if-inspection-fails">What if inspection fails?</a>
+<a href="#what-the-tests-proved">What the tests proved</a>
+<a href="#verification">Check the result</a>
+        <a class="to-top" href="#article">Back to top ↑</a>
+      </nav>
+    </aside>
+    <article class="article">
+      <header class="note-head">
+        <p><span>Inference</span> <time datetime="2026-12-30">30 December 2026</time> <small>7 min read</small></p>
+        <h1>When the right GPU timing leads to the wrong decision</h1>
+        <div class="brief">
+          <b>Merged in development fork</b>
+          <dl><div><dt>Problem</dt><dd>One SGLang worker could decide to rebuild a CUDA graph using timings from two workers.</dd></div>
+          <div><dt>My work</dt><dd>I checked the worker count and cleared the old timing key before inspecting the graphs.</dd></div>
+          <div><dt>Result</dt><dd>All 52 CPU tests passed. Two CPU workers agreed in all 12 cases with fixed timings.</dd></div></dl>
+          <div class="sources"><a href="https://github.com/Shunkangz/sglang/pull/16">Fork PR #16 ↗</a> <a href="https://github.com/Shunkangz/sglang/blob/10b722356b6f134c6cf626f18f32c98980a8d2a4/python/sglang/srt/live_update/cuda_graph/rank.py#L165-L194">Worker check ↗</a> <a href="https://github.com/Shunkangz/sglang/blob/10b722356b6f134c6cf626f18f32c98980a8d2a4/test/registered/unit/live_update/test_cuda_graph_plan.py#L313-L348">Regression tests ↗</a></div>
+        </div>
+        <details class="contents-small">
+          <summary>In this article</summary>
+          <nav aria-label="Article sections"><a href="#what-is-the-planner-choosing">What is the planner choosing?</a>
+<a href="#why-20-and-15">Why 20 and 15?</a>
+<a href="#take-one-worker-away">Take one worker away</a>
+<a href="#what-if-inspection-fails">What if inspection fails?</a>
+<a href="#what-the-tests-proved">What the tests proved</a>
+<a href="#verification">Check the result</a></nav>
+        </details>
+      </header>
+<p>In a CPU test, I gave SGLang three identical pairs of made-up timings. Each time, updating a recording of GPU work took 20 milliseconds. Making a fresh recording took 15. The planner chose to start again.</p>
+<p>Then I changed one thing. I ran the planner with a single worker. It still wanted a fresh recording.</p>
+<p>The arithmetic was fine. <strong>Every timing I’d given it described a pair of workers.</strong> I had no measurements for the one running alone.</p>
+<p>You can reproduce the decision on a laptop.</p>
+<h2 id="what-is-the-planner-choosing">What is the planner choosing?</h2>
+<p>When a language model generates text, the GPU repeats many of the same steps for each new token. SGLang can record those steps once in a <strong>CUDA graph</strong> and replay them. The CPU can then launch the whole sequence in one go.</p>
+<p>Now imagine replacing one of the little GPU programs in that recording while the server is running. If the change fits, the runtime can edit the existing recording. That’s a <strong>patch</strong>. It can also let the recording go and make a fresh one. That’s a <strong>recapture</strong>.</p>
+<p>In the development branch I worked on, the <a href="https://github.com/Shunkangz/sglang/blob/10b722356b6f134c6cf626f18f32c98980a8d2a4/python/sglang/srt/live_update/cuda_graph/planner.py#L1-L12">safety planner</a> gets the first say. For this test it allowed a patch. An optional timing rule could still switch to a recapture if the same job had consistently been cheaper that way. A fast time can never make an unsafe patch safe.</p>
+<h2 id="why-20-and-15">Why 20 and 15?</h2>
+<p>A model can split a calculation across two workers. That’s called <strong>tensor parallelism</strong>. When the two workers need each other’s results, the first one to finish has to wait.</p>
+<p>For the patch, worker A took 20 ms and B took 12. For the fresh recording, A took 10 ms and B took 15. Follow the end of each bar in the drawing.</p>
+<figure class="drawing" id="figure-1">
+<a href="../assets/notebook/graph-timings-1.png" data-title="Which worker sets the time?" aria-label="Enlarge figure 1. Which worker sets the time?">
+<img src="../assets/notebook/graph-timings-1.png" width="1440" height="920" loading="eager" alt="Synthetic test inputs in milliseconds. Applying the patch takes 20 on A and 12 on B, so the group finishes at 20. Capturing the graph again takes 10 on A and 15 on B, so the group finishes at 15.">
+</a>
+<figcaption><strong>Fig. 1</strong> The test repeats this pair three times. Worker A finishes last for the patch. Worker B finishes last for recapture. Each group time is the larger of its two inputs.</figcaption>
+</figure>
+
+<p>If you watched only A, you’d think a fresh recording took half as long. If you watched only B, you’d choose the patch. The <a href="https://github.com/Shunkangz/sglang/blob/10b722356b6f134c6cf626f18f32c98980a8d2a4/python/sglang/srt/live_update/cuda_graph/cost.py#L75-L99">group timing code</a> takes the slower worker on each path. The group finishes the patch at 20 ms and the fresh recording at 15 ms.</p>
+<p>Divide 15 by 20 and you get <strong>0.75</strong>. The <a href="https://github.com/Shunkangz/sglang/blob/10b722356b6f134c6cf626f18f32c98980a8d2a4/python/sglang/srt/live_update/cuda_graph/cost.py#L133-L149">decision rule</a> waits for at least three matching pairs and takes the median of their ratios. For three identical trials, the middle value is still 0.75. That’s below the 0.90 cutoff, so this example switches to recapture. Exactly 0.90 would keep the patch.</p>
+<h2 id="take-one-worker-away">Take one worker away</h2>
+<p>For the next test I left the two-worker history in place. I told PyTorch that distributed execution hadn’t started. In that situation the code should count one worker.</p>
+<p>The old check ran only when a distributed group existed. That meant the very case I wanted to check slipped through. The planner could use a two-worker result to overrule a patch on a single worker.</p>
+<figure class="drawing" id="figure-2">
+<a href="../assets/notebook/graph-timings-2.png" data-title="Whose timings are these?" aria-label="Enlarge figure 2. Whose timings are these?">
+<img src="../assets/notebook/graph-timings-2.png" width="1440" height="952" loading="lazy" alt="A saved timing profile expects two workers. With distributed execution uninitialised, the running plan has one. The planner ignores the mismatched profile and keeps the patch that passed the safety checks.">
+</a>
+<figcaption><strong>Fig. 2</strong> Here the distributed runtime has not started, so the planner counts one worker. The two-worker profile cannot veto the safe patch in this test.</figcaption>
+</figure>
+
+<p>Here’s a small version you can run. Assume the patch has already passed the safety checks and the workload matches. Change only the number of workers.</p>
+<div class="snippet" id="code-1"><div class="snippet-label"><span>Python example</span><button type="button" hidden aria-live="polite">Copy code</button></div><pre tabindex="0" aria-label="Python example"><code class="language-python"><span class="py-line" style="--hang:2ch"><span class="py-k">from</span> statistics <span class="py-k">import</span> median</span>
+<span class="py-line" style="--hang:2ch"></span>
+<span class="py-line" style="--hang:2ch">trials = [([<span class="py-n">20</span>, <span class="py-n">12</span>], [<span class="py-n">10</span>, <span class="py-n">15</span>])] * <span class="py-n">3</span></span>
+<span class="py-line" style="--hang:2ch"></span>
+<span class="py-line" style="--hang:2ch"><span class="py-k">def</span> decide(workers, pairs):</span>
+<span class="py-line" style="--hang:6ch">    <span class="py-k">if</span> len(pairs) &lt; <span class="py-n">3</span>:</span>
+<span class="py-line" style="--hang:10ch">        <span class="py-k">return</span> <span class="py-s">"PATCH"</span></span>
+<span class="py-line" style="--hang:6ch">    if any(len(p) != workers or len(r) != workers</span>
+<span class="py-line" style="--hang:10ch">           <span class="py-k">for</span> p, r <span class="py-k">in</span> pairs):</span>
+<span class="py-line" style="--hang:10ch">        <span class="py-k">return</span> <span class="py-s">"PATCH"</span></span>
+<span class="py-line" style="--hang:6ch">    ratios = [max(r) / max(p) <span class="py-k">for</span> p, r <span class="py-k">in</span> pairs]</span>
+<span class="py-line" style="--hang:6ch">    <span class="py-k">return</span> <span class="py-s">"RECAPTURE"</span> <span class="py-k">if</span> median(ratios) &lt; <span class="py-n">0.90</span> <span class="py-k">else</span> <span class="py-s">"PATCH"</span></span>
+<span class="py-line" style="--hang:2ch"></span>
+<span class="py-line" style="--hang:2ch">print(decide(<span class="py-n">2</span>, trials))</span>
+<span class="py-line" style="--hang:2ch">print(decide(<span class="py-n">1</span>, trials))</span>
+<span class="py-line" style="--hang:2ch">print(decide(<span class="py-n">2</span>, trials[:<span class="py-n">2</span>]))</span>
+</code></pre></div><details class="worked" id="example"><summary>Try changing the worker count</summary><label hidden>Run the planner with<select><option value="0">Two workers, three pairs</option><option value="1">One worker, same history</option><option value="2">Two workers, two pairs</option><option value="3">Two workers, 18 ms vs 20 ms</option></select></label><div aria-live="polite"><div class="outcome"><b>Two workers, three pairs</b><samp>RECAPTURE · 15 ÷ 20 = 0.75</samp><p>The profile matches. All three ratios fall below 0.90, so the planner lets the recording go and starts again.</p></div><div class="outcome"><b>One worker, same history</b><samp>PATCH · worker count differs</samp><p>The same timings describe a pair of workers. The planner keeps the patch that passed the safety checks.</p></div><div class="outcome"><b>Two workers, two pairs</b><samp>PATCH · too few trials</samp><p>The worker counts match, but the timing rule needs at least three paired trials.</p></div><div class="outcome"><b>Two workers, 18 ms vs 20 ms</b><samp>PATCH · 18 ÷ 20 = 0.90</samp><p>Change B’s recapture time to 18 ms in all three trials. The result is exactly on the cutoff. The planner needs a ratio below 0.90 to switch.</p></div></div></details>
+<p>Here <code>p</code> holds patch times and <code>r</code> holds recapture times. The first call prints <code>RECAPTURE</code>. In the second call, each list still has two entries. The count check stops the calculation before it can use them. The last call has the right number of workers but too few trials.</p>
+<p>The single-worker answer means “keep the safe plan we already had”. We’d need fresh measurements to find out which path actually wins with one worker.</p>
+<p>In the <a href="https://github.com/Shunkangz/sglang/blob/10b722356b6f134c6cf626f18f32c98980a8d2a4/python/sglang/srt/live_update/cuda_graph/rank.py#L165-L194">worker check</a> I changed, the profile already stores its worker count in <code>tp_size</code>. That saves the runtime from having to walk through the samples as the example does.</p>
+<div class="snippet" id="code-2"><div class="snippet-label"><span>Worker check · rank.py</span><button type="button" hidden aria-live="polite">Copy code</button></div><pre tabindex="0" aria-label="Worker check · rank.py"><code class="language-python"><span class="py-line" style="--hang:2ch"><span class="py-k">if</span> costs <span class="py-k">is</span> <span class="py-k">not</span> <span class="py-k">None</span>:</span>
+<span class="py-line" style="--hang:6ch">    tp_size = (</span>
+<span class="py-line" style="--hang:10ch">        torch.distributed.get_world_size(group=tp_group)</span>
+<span class="py-line" style="--hang:10ch">        <span class="py-k">if</span> torch.distributed.is_initialized()</span>
+<span class="py-line" style="--hang:10ch">        <span class="py-k">else</span> <span class="py-n">1</span></span>
+<span class="py-line" style="--hang:6ch">    )</span>
+<span class="py-line" style="--hang:6ch">    <span class="py-k">if</span> costs.tp_size != tp_size:</span>
+<span class="py-line" style="--hang:10ch">        costs.current = <span class="py-k">None</span></span>
+<span class="py-line" style="--hang:10ch">        costs = <span class="py-k">None</span></span>
+</code></pre></div>
+<p>The <code>else 1</code> closes the gap. The last two lines do different jobs. The first clears the selected workload on the shared profile. The second tells this planning call to proceed without the profile. The stored measurements survive.</p>
+<p>When several workers are running, each makes its local decision before they agree on a plan. If one needs a fresh recording, they all recapture.</p>
+<h2 id="what-if-inspection-fails">What if inspection fails?</h2>
+<p>The second bug could show up even with the right number of workers. Imagine the last successful update was for workload A. The runtime keeps a table of timing samples and a little bookmark, <code>costs.current</code>, that points to A. A caller can use that key to file a successful timing under the right workload.</p>
+<p>Now update B starts. Before it can choose a plan, the updater inspects the recorded graphs to see what’s in them. That list is the <strong>inventory</strong>. I made the inspection raise an error.</p>
+<p>The code used to clear the bookmark inside the <a href="https://github.com/Shunkangz/sglang/blob/10b722356b6f134c6cf626f18f32c98980a8d2a4/python/sglang/srt/live_update/cuda_graph/cost.py#L101-L138">timing decision</a>. With the inspection broken, it never got that far. The caller saw the error, but A was still selected.</p>
+<figure class="drawing" id="figure-3">
+<a href="../assets/notebook/graph-timings-3.png" data-title="When should the old key go?" aria-label="Enlarge figure 3. When should the old key go?">
+<img src="../assets/notebook/graph-timings-3.png" width="1440" height="984" loading="lazy" alt="Before the fix, a failed graph inventory left the previous timing key selected. After the fix, costs.current is set to None before inventory runs. The error still reaches the caller and the timing history remains intact.">
+</a>
+<figcaption><strong>Fig. 3</strong> The key identifies the workload for a timing sample. Clearing it before the graph inventory check leaves no old workload selected if that check fails. Saved timings stay in the table.</figcaption>
+</figure>
+
+<p>I added a reset at the start of planning, before the inspection can fail. The order of these lines is the fix.</p>
+<div class="snippet" id="code-3"><div class="snippet-label"><span>Inventory check · updater.py</span><button type="button" hidden aria-live="polite">Copy code</button></div><pre tabindex="0" aria-label="Inventory check · updater.py"><code class="language-python"><span class="py-line" style="--hang:2ch"><span class="py-k">if</span> costs <span class="py-k">is</span> <span class="py-k">not</span> <span class="py-k">None</span>:</span>
+<span class="py-line" style="--hang:6ch">    costs.current = <span class="py-k">None</span></span>
+<span class="py-line" style="--hang:2ch">inventory = self.inventory(swaps <span class="py-k">or</span> (), op_swaps, edits, region_swaps)</span>
+</code></pre></div>
+<p>If the <a href="https://github.com/Shunkangz/sglang/blob/10b722356b6f134c6cf626f18f32c98980a8d2a4/python/sglang/srt/live_update/cuda_graph/updater.py#L270-L296">inventory read</a> fails now, the caller still gets the error. It also sees an empty bookmark. The timing table is untouched. Clearing the whole table would throw away perfectly good measurements for A.</p>
+<h2 id="what-the-tests-proved">What the tests proved</h2>
+<p>I added <a href="https://github.com/Shunkangz/sglang/blob/10b722356b6f134c6cf626f18f32c98980a8d2a4/test/registered/unit/live_update/test_cuda_graph_plan.py#L313-L348">two regression tests</a>. Both failed before the changes and passed afterwards. One checks that a lone worker keeps the original patch plan and has no active timing key. The other forces an inspection error and checks that the error gets through with the key cleared.</p>
+<p>All <strong>52 CPU tests</strong> passed locally. In a separate check using fixed timings, two CPU workers agreed on the plan in <strong>12 out of 12 cases</strong>. I didn’t run GPU tests on this revision. These checks tell us which plan the code chose. They don’t tell us how fast a model generated text.</p>
+<p><a href="https://github.com/Shunkangz/sglang/pull/16">PR #16</a> merged into the <a href="https://github.com/Shunkangz/sglang/pull/5">cost policy branch</a> of the SGLang development fork on 30 December 2026. The broader <a href="https://github.com/sgl-project/sglang/pull/57046">upstream proposal</a> is a separate draft.</p>
+<p>I now read the worker count alongside the milliseconds. The moment I took one worker away, the 15 ms was still a perfectly good answer to a different question.</p>
+<section id="verification" class="verify"><h2>How to check this result</h2>
+        <p>Use the same three pairs for one worker and two. Only the matching two-worker case should switch to recapture. In the second regression test, check both the raised error and the empty timing key.</p><p>The <a download href="../evidence/examples/worked_examples.py">Python examples</a>
+        run offline with Python 3.9 or later. Save the file, run <code>python3 worked_examples.py</code>
+        and compare the section for this article with the <a href="../evidence/examples/expected-output.txt">expected output</a>.
+        The examples check the logic and arithmetic. Repeating the original experiments requires their hardware and software.</p>
+        <div class="sources"><a href="https://github.com/Shunkangz/sglang/pull/16">Fork PR #16 ↗</a> <a href="https://github.com/Shunkangz/sglang/blob/10b722356b6f134c6cf626f18f32c98980a8d2a4/python/sglang/srt/live_update/cuda_graph/rank.py#L165-L194">Worker check ↗</a> <a href="https://github.com/Shunkangz/sglang/blob/10b722356b6f134c6cf626f18f32c98980a8d2a4/test/registered/unit/live_update/test_cuda_graph_plan.py#L313-L348">Regression tests ↗</a></div></section>
+<nav class="next-note" aria-label="Further reading"><span>Read next</span>
+<div><a href="../writing/one-less-graph-scan.html">Why search the same CUDA graph twice? →</a><p>Find out what a faster graph update meant for someone waiting for a reply.</p></div>
+<div><a href="../writing/stale-cuda-graphs.html">When a CUDA graph keeps running yesterday’s code →</a><p>See what two GPUs returned when a saved graph still ran the old code.</p></div>
+</nav>
+    </article>
+  </main>
+  <dialog class="view-diagram" aria-labelledby="enlarged-title">
+    <header>
+      <b id="enlarged-title">Diagram</b>
+      <button type="button" data-zoom>Zoom in</button>
+      <button type="button" data-close>Close</button>
+    </header>
+    <div class="pan" tabindex="0"><img alt=""></div>
+    <p></p>
+  </dialog>
+<footer class="frame contact" id="contact">
+ <a href="mailto:bishnoiyash274@gmail.com" class="address">bishnoiyash274@gmail.com</a> <button class="copy-email" type="button" hidden>Copy email</button><span class="copy-status" role="status"></span>
+ <nav class="footnav" aria-label="Contact links"><a href="../assets/Yash_Bishnoi_CV.pdf">CV (PDF)</a><a href="../call.html">Suggest a call time</a><a href="https://github.com/yashb98">GitHub ↗</a><a href="https://www.linkedin.com/in/yash-bishnoi/">LinkedIn ↗</a><a href="https://huggingface.co/bishnoiyash">Hugging Face ↗</a><a href="https://www.kaggle.com/yashbishnoi98">Kaggle ↗</a></nav>
+</footer>
+  <script src="../script.js" defer></script>
+</body>
+</html>

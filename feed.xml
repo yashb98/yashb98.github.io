@@ -6,6 +6,14 @@
     <description>Illustrated notes on serving, GPU kernels and evaluation.</description>
     <language>en-GB</language>
     <item>
+      <title>When the right GPU timing leads to the wrong decision</title>
+      <link>https://yashb98.github.io/writing/graph-timings.html</link>
+      <guid>https://yashb98.github.io/writing/graph-timings.html</guid>
+      <description>SGLang could use a two-worker timing to make a decision for one worker. I fixed that mismatch and a second bug that left an old workload selected after an error.</description>
+      <category>Inference</category>
+      <pubDate>Wed, 30 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
       <title>One CUDA counter, two full memory reports</title>
       <link>https://yashb98.github.io/writing/allocation-counter.html</link>
       <guid>https://yashb98.github.io/writing/allocation-counter.html</guid>

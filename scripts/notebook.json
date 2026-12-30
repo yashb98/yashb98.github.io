@@ -436,5 +436,63 @@
         ]
       ]
     }
+  },
+  "graph-timings": {
+    "topic": "Inference",
+    "code": [
+      "Python example",
+      "Worker check · rank.py",
+      "Inventory check · updater.py"
+    ],
+    "figures": [
+      {
+        "width": 1440,
+        "height": 920,
+        "caption": "The test repeats this pair three times. Worker A finishes last for the patch. Worker B finishes last for recapture. Each group time is the larger of its two inputs.",
+        "alt": "Synthetic test inputs in milliseconds. Applying the patch takes 20 on A and 12 on B, so the group finishes at 20. Capturing the graph again takes 10 on A and 15 on B, so the group finishes at 15.",
+        "title": "Which worker sets the time?"
+      },
+      {
+        "width": 1440,
+        "height": 952,
+        "caption": "Here the distributed runtime has not started, so the planner counts one worker. The two-worker profile cannot veto the safe patch in this test.",
+        "alt": "A saved timing profile expects two workers. With distributed execution uninitialised, the running plan has one. The planner ignores the mismatched profile and keeps the patch that passed the safety checks.",
+        "title": "Whose timings are these?"
+      },
+      {
+        "width": 1440,
+        "height": 984,
+        "caption": "The key identifies the workload for a timing sample. Clearing it before the graph inventory check leaves no old workload selected if that check fails. Saved timings stay in the table.",
+        "alt": "Before the fix, a failed graph inventory left the previous timing key selected. After the fix, costs.current is set to None before inventory runs. The error still reaches the caller and the timing history remains intact.",
+        "title": "When should the old key go?"
+      }
+    ],
+    "example": {
+      "after": 1,
+      "title": "Try changing the worker count",
+      "label": "Run the planner with",
+      "options": [
+        [
+          "Two workers, three pairs",
+          "RECAPTURE · 15 ÷ 20 = 0.75",
+          "The profile matches. All three ratios fall below 0.90, so the planner lets the recording go and starts again."
+        ],
+        [
+          "One worker, same history",
+          "PATCH · worker count differs",
+          "The same timings describe a pair of workers. The planner keeps the patch that passed the safety checks."
+        ],
+        [
+          "Two workers, two pairs",
+          "PATCH · too few trials",
+          "The worker counts match, but the timing rule needs at least three paired trials."
+        ],
+        [
+          "Two workers, 18 ms vs 20 ms",
+          "PATCH · 18 ÷ 20 = 0.90",
+          "Change B’s recapture time to 18 ms in all three trials. The result is exactly on the cutoff. The planner needs a ratio below 0.90 to switch."
+        ]
+      ]
+    }
   }
 }

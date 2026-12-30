@@ -31,7 +31,7 @@ To refresh the downloadable kit after a client change, run `python3 scripts/sync
 | DeepSeek-V3 kernel | `content/deepseek-v3-paged-attention.inc` and `data/b200-summary.csv` |
 | vLLM serving experiment | `content/vllm-gb10.inc` and `data/vllm-gb10.csv`. Keep the table, embedded comparison rows, kit and aggregate figures in sync. Run `python3 evidence/vllm/check.py` after changes. |
 | Chart | Edit `research.html` and `data/results.json`, then run the chart generator. |
-| Articles | Edit the eight Markdown posts or the three interactive `.inc` files in `content/`. Their shared template is `scripts/article.tpl`. Add matching 1200 × 630 social cards to `assets/`. |
+| Articles | Edit the nine Markdown posts or the three interactive `.inc` files in `content/`. Their shared template is `scripts/article.tpl`. Add matching 1200 × 630 social cards to `assets/`. |
 | Illustrated notes | The figure captions, alt text, code labels, and worked examples live in `scripts/notebook.json` and `scripts/case-figures.json`. Use `scripts/catalogue.py` for summaries, reading paths, verification instructions and related articles. The drawings are high-resolution PNGs in `assets/notebook/`. The layout and browser controls are in `assets/writing.css` and `assets/writing.js`. |
 | Contact | `call.html` and `script.js`. This form opens a draft in the visitor’s email app. |
 | Design and interactions | `styles.css`, `script.js` and `favicon.svg` |

@@ -62,7 +62,7 @@
     </div>
   </section>
   <section class="notebook" id="featured">
-    <div class="row-title"><h2>Featured investigations</h2><a href="writing/index.html">All 11 articles →</a></div>
+    <div class="row-title"><h2>Featured investigations</h2><a href="writing/index.html">All {{count}} articles →</a></div>
     {{featured}}
   </section>
   {{budget}}
@@ -75,6 +75,9 @@
       <section id="inference" class="field">
         <div><span class="num">01</span><h3>Inference systems</h3></div>
         <div class="rows">
+          <article><h4><a href="writing/graph-timings.html">Choosing when to rebuild a CUDA graph in SGLang</a></h4>
+          <p>I stopped one worker from using timings for two. I also made sure a failed graph check leaves no old workload selected. Two CPU workers agreed on the plan in <strong>12/12 test cases</strong> with fixed timings.</p>
+          <div class="sources"><a href="https://github.com/Shunkangz/sglang/pull/16">Merged in fork · #16 ↗</a><a href="writing/graph-timings.html#example">Try the decision</a></div></article>
           <article><h4><a href="writing/one-less-graph-scan.html">Reusing a CUDA graph scan in SGLang</a></h4>
           <p>I cut mean update time by <strong>12.48%</strong> in a separate GB10 experiment. All 6,024 repeated outputs matched. I found no clear change in generation time.</p>
           <div class="sources"><a href="https://github.com/Shunkangz/sglang/pull/11">Merged in fork · #11 ↗</a><a href="writing/one-less-graph-scan.html#did-it-make-the-model-answer-faster">Generation check</a></div></article>
@@ -108,7 +111,7 @@
   <section class="notebook" id="writing">
     <div class="row-title"><h2>Technical writing</h2><a href="writing/index.html">Browse by topic →</a></div>
     {{reading}}
-    <div class="sources"><a href="writing/index.html">All 11 articles →</a><a href="feed.xml">RSS feed</a></div>
+    <div class="sources"><a href="writing/index.html">All {{count}} articles →</a><a href="feed.xml">RSS feed</a></div>
   </section>
   <section class="notebook" id="results">
     <div class="row-title"><h2>Research</h2><a href="research.html">Experiments and data →</a></div>

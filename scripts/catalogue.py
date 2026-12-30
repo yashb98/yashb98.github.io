@@ -7,6 +7,7 @@ COUNTER = "allocation-counter"
 STALE = "stale-cuda-graphs"
 VLLM = "vllm-gb10"
 SCAN = "one-less-graph-scan"
+TIMINGS = "graph-timings"
 GEMM = "4bit-gemm"
 PAGED = "deepseek-v3-paged-attention"
 HELION = "helion-gb10"
@@ -61,7 +62,16 @@ NOTES = {
         [("Patch", "The patch"), ("Test", "the regression test"), ("Measurements", "measurements")],
         "Run the five-letter example and check that the second search returns an empty list. The fork PR reports 32 updates per version and a separate generation check. Its interval includes zero, so the update result alone cannot establish a faster reply.",
         [(VLLM, "Move the clock to the client and compare first text with the last byte of a response."),
-         (COUNTER, "Inspect a different source of overhead in the same updater.")]),
+         (TIMINGS, "Follow a timing into the next update and see when the planner should ignore it.")]),
+    TIMINGS: note(
+        "Merged in development fork",
+        "One SGLang worker could decide to rebuild a CUDA graph using timings from two workers.",
+        "I checked the worker count and cleared the old timing key before inspecting the graphs.",
+        "All 52 CPU tests passed. Two CPU workers agreed in all 12 cases with fixed timings.",
+        [("Fork PR #16", "PR #16"), ("Worker check", "worker check"), ("Regression tests", "two regression tests")],
+        "Use the same three pairs for one worker and two. Only the matching two-worker case should switch to recapture. In the second regression test, check both the raised error and the empty timing key.",
+        [(SCAN, "Find out what a faster graph update meant for someone waiting for a reply."),
+         (STALE, "See what two GPUs returned when a saved graph still ran the old code.")]),
     GEMM: note(
         "Merged upstream",
         "The GB10 skipped a faster path for some small matrix multiplies.",
@@ -127,7 +137,7 @@ NOTES = {
          (STALE, "A serving test can also change the outcome just by changing the batch.")]),
 }
 PATHS = [
-    ("runtime", "Serving and runtimes", [VLLM, COUNTER, SCAN, STALE]),
+    ("runtime", "Serving and runtimes", [VLLM, TIMINGS, COUNTER, SCAN, STALE]),
     ("hardware", "Kernels and compilers", [PAGED, GEMM, HELION, TORCH]),
     ("experiments", "Training and evaluation", [LOSS, SHUFFLE, SCORE]),
 ]

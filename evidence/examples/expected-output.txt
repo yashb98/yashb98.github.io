@@ -36,6 +36,10 @@ the cat sat down
 — The shuffle that broke my training data · 3. Which run did that log line belong to? —
 38400
 0.92%
+— When the right GPU timing leads to the wrong decision · Take one worker away —
+RECAPTURE
+PATCH
+PATCH
 — A shared-memory limit in Helion · A limit that applies to each block —
 46080
 41984
