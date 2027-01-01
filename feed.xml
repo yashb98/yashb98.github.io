@@ -6,6 +6,14 @@
     <description>Illustrated notes on serving, GPU kernels and evaluation.</description>
     <language>en-GB</language>
     <item>
+      <title>How a 4.34-second delay fell outside the slowest 5%</title>
+      <link>https://yashb98.github.io/writing/slowest-five-percent.html</link>
+      <guid>https://yashb98.github.io/writing/slowest-five-percent.html</guid>
+      <description>An agent waited 4.34 seconds longer for its final reply to start. It ranked fifth slowest in all four replays on my GB10.</description>
+      <category>Serving</category>
+      <pubDate>Fri, 01 Jan 2027 00:00:00 GMT</pubDate>
+    </item>
+    <item>
       <title>When the right GPU timing leads to the wrong decision</title>
       <link>https://yashb98.github.io/writing/graph-timings.html</link>
       <guid>https://yashb98.github.io/writing/graph-timings.html</guid>

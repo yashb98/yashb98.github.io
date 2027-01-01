@@ -134,7 +134,7 @@ def render(slug, body):
         label = html.escape(info["code"][count])
         count += 1
         source = html.unescape(match[1])
-        activity = example(info) if count == info["example"]["after"] else ""
+        activity = example(info) if count == info.get("example", {}).get("after") else ""
         return (f'<div class="snippet" id="code-{count}"><div class="snippet-label">'
                 f'<span>{label}</span><button type="button" hidden aria-live="polite">Copy code</button></div>'
                 f'<pre tabindex="0" aria-label="{label}"><code class="language-python">'
@@ -239,7 +239,7 @@ def write_article(note, library):
           <div class="sources">{" ".join(note["links"])}</div>
         </div>'''
     sample = ""
-    if slug in NOTES or slug == cat.HELION:
+    if "Python example" in NOTES.get(slug, {}).get("code", []) or slug == cat.HELION:
         sample = f'''<p>The <a download href="{prefix}evidence/examples/worked_examples.py">Python examples</a>
         run offline with Python 3.9 or later. Save the file, run <code>python3 worked_examples.py</code>
         and compare the section for this article with the <a href="{prefix}evidence/examples/expected-output.txt">expected output</a>.
@@ -253,12 +253,16 @@ def write_article(note, library):
         other = library[target]
         related.append(f'<div><a href="{prefix}{other["path"]}">{esc(other["title"])} →</a><p>{esc(reason)}</p></div>')
     related.append('</nav>')
+    extra = listings.BUDGET_ASSETS if slug == cat.VLLM else ""
+    if NOTES.get(slug, {}).get("interactive"):
+        extra = (f'<link rel="stylesheet" href="{prefix}assets/{slug}/figures.css">\n'
+                 f'  <script defer src="{prefix}assets/{slug}/figures.js"></script>')
     page = PAGE.format(
         title=esc(title), summary=esc(note["summary"]), iso=iso,
         topic=esc(note["topic"]), published=f"{day.day} {day:%B %Y}", slug=slug,
         body=note["main"], contents=contents, minutes=note['minutes'], url=url,
         related="\n".join(related), check=check, brief=brief, schema=schema, base=prefix,
-        extra=listings.BUDGET_ASSETS if slug == cat.VLLM else "")
+        extra=extra)
     (ROOT / note["path"]).write_text(page)
 
 

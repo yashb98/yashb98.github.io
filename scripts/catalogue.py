@@ -8,6 +8,7 @@ STALE = "stale-cuda-graphs"
 VLLM = "vllm-gb10"
 SCAN = "one-less-graph-scan"
 TIMINGS = "graph-timings"
+WAITS = "slowest-five-percent"
 GEMM = "4bit-gemm"
 PAGED = "deepseek-v3-paged-attention"
 HELION = "helion-gb10"
@@ -27,6 +28,14 @@ def note(tag, problem, change, result, evidence, verify, related):
                 evidence=evidence, verify=verify, related=related)
 
 NOTES = {
+    WAITS: note(
+        "Independent benchmark",
+        "Which requests waited longer when I changed how four coding agents shared a GPU?",
+        "I matched 51 turns across two schedulers in each of four replays on one NVIDIA GB10.",
+        "Of 16 extra waits of at least 150 ms, 13 fell outside both lists of the slowest 5%.",
+        [("Compare replays", "#figure-1"), ("Switch timers", "#figure-3"), ("Python check", "#code-1")],
+        "Select each replay in Figure 1 and find A at rank 5. In Figure 3, switch from tool return to request sent. The timer then leaves out the queue before SGLang. The table shows the counts for each replay.",
+        [(VLLM, "Compare throughput with a deadline for an individual request.")]),
     COUNTER: note(
         "Merged in development fork",
         "A safety check in SGLang built two full GPU memory reports to read one number.",
@@ -137,7 +146,7 @@ NOTES = {
          (STALE, "A serving test can also change the outcome just by changing the batch.")]),
 }
 PATHS = [
-    ("runtime", "Serving and runtimes", [VLLM, TIMINGS, COUNTER, SCAN, STALE]),
+    ("runtime", "Serving and runtimes", [WAITS, VLLM, TIMINGS, COUNTER, SCAN, STALE]),
     ("hardware", "Kernels and compilers", [PAGED, GEMM, HELION, TORCH]),
     ("experiments", "Training and evaluation", [LOSS, SHUFFLE, SCORE]),
 ]

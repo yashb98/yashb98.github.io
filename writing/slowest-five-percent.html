@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How a 4.34-second delay fell outside the slowest 5% · Yash Bishnoi</title>
+  <meta name="description" content="An agent waited 4.34 seconds longer for its final reply to start. It ranked fifth slowest in all four replays on my GB10.">
+  <meta property="og:title" content="How a 4.34-second delay fell outside the slowest 5%">
+  <meta property="og:description" content="An agent waited 4.34 seconds longer for its final reply to start. It ranked fifth slowest in all four replays on my GB10.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://yashb98.github.io/writing/slowest-five-percent.html">
+  <meta property="og:image" content="https://yashb98.github.io/assets/slowest-five-percent.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://yashb98.github.io/writing/slowest-five-percent.html">
+  <meta name="author" content="Yash Bishnoi">
+  <meta property="article:author" content="https://yashb98.github.io/">
+  <meta property="article:published_time" content="2027-01-01">
+  <meta property="og:image:alt" content="How a 4.34-second delay fell outside the slowest 5% · Illustrated engineering notes by Yash Bishnoi">
+  <link rel="alternate" type="application/rss+xml" title="Yash Bishnoi · Engineering notes" href="../feed.xml">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "How a 4.34-second delay fell outside the slowest 5%", "url": "https://yashb98.github.io/writing/slowest-five-percent.html", "mainEntityOfPage": "https://yashb98.github.io/writing/slowest-five-percent.html", "description": "An agent waited 4.34 seconds longer for its final reply to start. It ranked fifth slowest in all four replays on my GB10.", "datePublished": "2027-01-01", "image": "https://yashb98.github.io/assets/slowest-five-percent.png", "author": {"@type": "Person", "name": "Yash Bishnoi", "url": "https://yashb98.github.io/"}, "timeRequired": "PT6M", "articleSection": "Serving"}</script>
+<link rel="stylesheet" href="../assets/slowest-five-percent/figures.css">
+  <script defer src="../assets/slowest-five-percent/figures.js"></script>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../assets/writing.css">
+  <script src="../assets/writing.js" defer></script>
+</head>
+<body class="field-note">
+  <a class="skip" href="#article">Skip to article</a>
+  <nav class="mast frame" aria-label="Primary">
+  <a href="../index.html" class="brand"><img src="../assets/yash.jpg" alt="" width="40" height="40">Yash Bishnoi</a>
+  <div class="navwrap"><div class="navset"><a href="../index.html#selected-work">Inference</a><a href="../writing/index.html">Writing</a><a href="../research.html">Research</a><a href="../index.html#background">About</a><a href="#contact">Contact</a></div>
+  <a class="cv" href="../assets/Yash_Bishnoi_CV.pdf">CV (PDF) <span aria-hidden="true">↗</span></a></div>
+</nav>
+  <main class="note-layout" id="article" tabindex="-1">
+    <aside class="note-margin">
+      <a class="all-notes" href="../writing/index.html">← All writing</a>
+      <nav aria-label="On this page" class="chapters">
+        <p>In this article</p>
+        <a href="#how-two-agents-swapped-places">How two agents swapped places</a>
+<a href="#the-queue-was-in-my-code">The queue was in my code</a>
+<a href="#what-id-keep-in-the-benchmark">What I’d keep in the benchmark</a>
+<a href="#replaying-the-workload">Replaying the workload</a>
+<a href="#verification">Check the result</a>
+        <a class="to-top" href="#article">Back to top ↑</a>
+      </nav>
+    </aside>
+    <article class="article">
+      <header class="note-head">
+        <p><span>Serving</span> <time datetime="2027-01-01">1 January 2027</time> <small>6 min read</small></p>
+        <h1>How a 4.34-second delay fell outside the slowest 5%</h1>
+        <div class="brief">
+          <b>Independent benchmark</b>
+          <dl><div><dt>Problem</dt><dd>Which requests waited longer when I changed how four coding agents shared a GPU?</dd></div>
+          <div><dt>My work</dt><dd>I matched 51 turns across two schedulers in each of four replays on one NVIDIA GB10.</dd></div>
+          <div><dt>Result</dt><dd>Of 16 extra waits of at least 150 ms, 13 fell outside both lists of the slowest 5%.</dd></div></dl>
+          <div class="sources"><a href="#figure-1">Compare replays</a> <a href="#figure-3">Switch timers</a> <a href="#code-1">Python check</a></div>
+        </div>
+        <details class="contents-small">
+          <summary>In this article</summary>
+          <nav aria-label="Article sections"><a href="#how-two-agents-swapped-places">How two agents swapped places</a>
+<a href="#the-queue-was-in-my-code">The queue was in my code</a>
+<a href="#what-id-keep-in-the-benchmark">What I’d keep in the benchmark</a>
+<a href="#replaying-the-workload">Replaying the workload</a>
+<a href="#verification">Check the result</a></nav>
+        </details>
+      </header>
+<p>I sorted 51 requests by how long they waited for the first piece of the model’s reply. The four longest waits had all gone down. The fifth had gone from 1.415 seconds to 5.751.</p>
+<p>This was the second of four replays on my GB10. I was trying to get more work through one GPU while four coding agents took turns calling a model. I’d set myself a limit before running the test. If the new scheduler made any turn wait an extra 150 milliseconds or more, I wanted to know about it.</p>
+<p>I compared each turn with its counterpart under the old scheduling rule. The same agent’s last turn had the biggest increase every time, <strong>4.34 seconds on average</strong>. I’ll call that agent A. Later, I went back to the logs to see if I could have found A just by inspecting the slowest 5% of requests.</p>
+<figure class="wait-figure" id="figure-1"><div class="timer-controls" hidden><strong>Replay</strong>
+<button type="button" data-pass="1" aria-pressed="false">1</button>
+<button type="button" data-pass="2" aria-pressed="true">2</button>
+<button type="button" data-pass="3" aria-pressed="false">3</button>
+<button type="button" data-pass="4" aria-pressed="false">4</button></div><div class="wait-panel" aria-live="polite">
+<div id="pass1" hidden><picture>
+<source media="(max-width: 570px)" srcset="../assets/slowest-five-percent/replay-1-small.svg">
+<img src="../assets/slowest-five-percent/replay-1.svg" alt="Replay 1. Signed changes for all 51 turns ranked under mixed. A at rank five waited 4.355 seconds longer and B at rank 49 waited 4.851 seconds less.">
+</picture>
+<div class="wait-caption"><b>Figure 1.</b> Replay 1. A waited 4.355 s longer and B waited 4.851 s less. Each dot is one turn. I ranked them by wait under the new rule (mixed). Above zero means a longer wait than under the old rule (oldest first). The shaded strip covers the three longest waits.</div></div>
+<div id="pass2"><picture>
+<source media="(max-width: 570px)" srcset="../assets/slowest-five-percent/replay-2-small.svg">
+<img src="../assets/slowest-five-percent/replay-2.svg" alt="Replay 2. Signed changes for all 51 turns ranked under mixed. A at rank five waited 4.336 seconds longer and B at rank 49 waited 4.975 seconds less.">
+</picture>
+<div class="wait-caption"><b>Figure 1.</b> Replay 2. A waited 4.336 s longer and B waited 4.975 s less. Each dot is one turn. I ranked them by wait under the new rule (mixed). Above zero means a longer wait than under the old rule (oldest first). The shaded strip covers the three longest waits.</div></div>
+<div id="pass3" hidden><picture>
+<source media="(max-width: 570px)" srcset="../assets/slowest-five-percent/replay-3-small.svg">
+<img src="../assets/slowest-five-percent/replay-3.svg" alt="Replay 3. Signed changes for all 51 turns ranked under mixed. A at rank five waited 4.439 seconds longer and B at rank 49 waited 4.878 seconds less.">
+</picture>
+<div class="wait-caption"><b>Figure 1.</b> Replay 3. A waited 4.439 s longer and B waited 4.878 s less. Each dot is one turn. I ranked them by wait under the new rule (mixed). Above zero means a longer wait than under the old rule (oldest first). The shaded strip covers the three longest waits.</div></div>
+<div id="pass4" hidden><picture>
+<source media="(max-width: 570px)" srcset="../assets/slowest-five-percent/replay-4-small.svg">
+<img src="../assets/slowest-five-percent/replay-4.svg" alt="Replay 4. Signed changes for all 51 turns ranked under mixed. A at rank five waited 4.232 seconds longer and B at rank 49 waited 4.936 seconds less.">
+</picture>
+<div class="wait-caption"><b>Figure 1.</b> Replay 4. A waited 4.232 s longer and B waited 4.936 s less. Each dot is one turn. I ranked them by wait under the new rule (mixed). Above zero means a longer wait than under the old rule (oldest first). The shaded strip covers the three longest waits.</div></div></div>
+</figure>
+
+<p>For 51 turns, I rounded 5% up to three. A came fifth every time. The 51 turns came from three separate groups of four agents. Even in A’s own group, it came second out of 17. The same rule would have picked just one.</p>
+<h2 id="how-two-agents-swapped-places">How two agents swapped places</h2>
+<p>B had the biggest drop in waiting time. I pulled up both agents’ timestamps for replay two. A’s tool took 2.168 seconds and B’s took 340 milliseconds under both rules. What changed was when each agent finished its previous reply and started the tool.</p>
+<p>My program sent at most two requests at a time to SGLang, the software serving the model. The old rule gave the next slot to whoever had waited longest. The new one factored in prompt length and tried to keep useful conversation history in GPU memory. I also let SGLang read a new prompt while writing another reply. I’ll call this setup <em>mixed</em>.</p>
+<figure class="wait-figure" id="figure-2"><div class="wait-panel"><picture>
+<source media="(max-width: 570px)" srcset="../assets/slowest-five-percent/arrivals-small.svg">
+<img src="../assets/slowest-five-percent/arrivals.svg" alt="Seconds from the start of replay two’s four-agent group. Oldest first, A at 24.512 seconds then B at 24.575. Mixed, B at 24.401 then A at 24.429.">
+</picture>
+<figcaption><b>Figure 2.</b> When the two tools finished in replay two, in seconds from the start of this group. Both rows show the same 280 ms window.</figcaption></div>
+</figure>
+
+<p>A came back 83 ms earlier under the mixed rule. B came back 174 ms earlier. That was enough to reverse their order.</p>
+<p>By the time A was ready, B had held the last free slot for 26 ms. Both slots stayed busy for another 4.999 seconds. At that point, putting A first in the queue wouldn’t have helped.</p>
+<div class="wait-log" aria-label="Replay two, mixed. Time relative to A becoming ready">
+<div><span class="time">−26 ms</span><span>B takes the last slot</span></div>
+<div><span class="time">0 ms</span><span>A is ready</span></div>
+<div><span class="time">+4,999 ms</span><span>B finishes, freeing a slot</span></div>
+<div><span class="time">+5,001 ms</span><span>My program sends A’s request</span></div>
+<div><span class="time">+5,751 ms</span><span>A receives its first token</span></div></div>
+
+<p>B’s own wait fell from 5.111 seconds to 0.136. It went from fifth slowest to 49th. Looking at the three longest waits under either rule would have missed both sides of that exchange.</p>
+<h2 id="the-queue-was-in-my-code">The queue was in my code</h2>
+<p>I’d logged two timestamps that I could use to start the timer. One was when the tool finished. The other was when my program actually sent the request to SGLang.</p>
+<figure class="wait-figure" id="figure-3"><div class="wait-panel"><div class="timer-controls" hidden><strong>Start timer at</strong>
+<button type="button" data-clock="ready" aria-pressed="true">Tool return</button>
+<button type="button" data-clock="sent" aria-pressed="false">Request sent</button></div><div class="clock" aria-live="polite">
+<div class="key"><span>Oldest first</span><b data-ready="1.413 s" data-sent="758 ms">1.413 s</b></div><div class="bar" aria-hidden="true"><span class="q" style="--q:10.9121719956398%"></span><span class="s" style="--s:12.631727020939191%"></span></div>
+<div class="key"><span>Mixed</span><b data-ready="5.753 s" data-sent="749 ms">5.753 s</b></div><div class="bar" aria-hidden="true"><span class="q" style="--q:83.40029469951988%"></span><span class="s" style="--s:12.484863962978125%"></span></div><div class="legend"><span class="ql">Before sending</span><span>From send to first token</span></div></div>
+<figcaption><b>Figure 3.</b> A’s last turn, averaged over all four replays. The bars use a six-second scale.</figcaption></div>
+</figure>
+
+<p>If I started the timer when I sent the request, A’s first token arrived about 9 ms sooner on average. I’d have been looking for a four-second slowdown in a part of the system that got slightly faster. A had already spent an extra 4.35 seconds waiting in my queue.</p>
+<p>What about p95, the time by which roughly 95% of turns had received their first token? Including the queue, it got worse in three replays. In replay two it fell from 6.692 to 6.444 seconds. The same three turns were still the slowest.</p>
+<h2 id="what-id-keep-in-the-benchmark">What I’d keep in the benchmark</h2>
+<p>I’d keep p95 alongside a comparison of individual turns. Here’s a shortened version of the check. I first account for missing, duplicate, failed or cancelled requests. Each key identifies a replay, workload, session and turn. Both dictionaries hold waits in milliseconds from ready to first token.</p>
+<div class="snippet" id="code-1"><div class="snippet-label"><span>Python excerpt</span><button type="button" hidden aria-live="polite">Copy code</button></div><pre tabindex="0" aria-label="Python excerpt"><code class="language-python"><span class="py-line" style="--hang:2ch"><span class="py-k">if</span> oldest.keys() != mixed.keys():</span>
+<span class="py-line" style="--hang:6ch">    <span class="py-k">raise</span> ValueError(<span class="py-s">"Unmatched turns"</span>)</span>
+<span class="py-line" style="--hang:2ch"></span>
+<span class="py-line" style="--hang:2ch">delays = [(mixed[k] - oldest[k], k) <span class="py-k">for</span> k <span class="py-k">in</span> oldest]</span>
+<span class="py-line" style="--hang:2ch">late = [(ms, k) <span class="py-k">for</span> ms, k <span class="py-k">in</span> delays <span class="py-k">if</span> ms &gt;= <span class="py-n">150</span>]</span>
+<span class="py-line" style="--hang:2ch">late.sort(reverse=<span class="py-k">True</span>)</span>
+</code></pre></div>
+<p>Across four repeats of the same 51 turns, I found 16 delays of at least 150 ms in 204 comparisons. <strong>Thirteen of those 16 fell outside both schedulers’ shortlists.</strong></p>
+<h2 id="replaying-the-workload">Replaying the workload</h2>
+<figure class="wait-figure" id="replay-summary"><div class="table-scroll" tabindex="0" role="region" aria-label="Data table"><table><thead>
+<tr><th>Replay</th><th>A’s rank<br>old → new</th><th>A’s extra<br>wait</th><th>Delays<br>≥150 ms</th><th>Outside<br>both lists</th></tr></thead><tbody>
+<tr><td>1</td><td>29 → 5</td><td class="diff">+4.355 s</td><td>5</td><td>4</td></tr>
+<tr><td>2</td><td>30 → 5</td><td class="diff">+4.336 s</td><td>1</td><td>1</td></tr>
+<tr><td>3</td><td>29 → 5</td><td class="diff">+4.439 s</td><td>5</td><td>4</td></tr>
+<tr><td>4</td><td>29 → 5</td><td class="diff">+4.232 s</td><td>5</td><td>4</td></tr></tbody></table></div>
+<figcaption>Rank 1 is the longest wait. Each list contains the three longest waits out of 51 under one rule. A delay means the same turn waited at least 150 ms longer under the mixed rule.</figcaption>
+</figure>
+
+<p>I tried one more way of running this comparison. I gave both schedulers the same timetable for returning requests. In that test A got the slot before B in all four replays under the mixed rule.</p>
+<p>A fixed timetable is useful when I want to give two servers the same traffic. Here it also took away one way the scheduler could affect the next request. Finishing a reply earlier could no longer bring the next tool result forward.</p>
+<p>I used SGLang 0.5.19 and Qwen3-0.6B in BF16 on one NVIDIA GB10. I compared two of the three configurations I tested. Each replay covered 12 jobs. All 51 turns completed every time, with no failures, cancellations or exclusions.</p>
+<p>I took prompt lengths, reply lengths and tool timings from <a href="https://www.appliedcompute.com/research/inference-benchmark">TRIE</a> and <a href="https://github.com/uw-syfi/TraceLab">TraceLab</a>, with synthetic prompts and fixed output tokens. Including tool waits, throughput rose from 86.25 to 91.61 tokens per second. I changed scheduling and prompt processing together, so I can’t attribute that 6.22% gain to either change alone.</p>
+<p>The next thing I’d change is the fixed reply length. If the model chose when to stop writing, how often would B still get there first?</p>
+<section id="verification" class="verify"><h2>How to check this result</h2>
+        <p>Select each replay in Figure 1 and find A at rank 5. In Figure 3, switch from tool return to request sent. The timer then leaves out the queue before SGLang. The table shows the counts for each replay.</p>
+        <div class="sources"><a href="#figure-1">Compare replays</a> <a href="#figure-3">Switch timers</a> <a href="#code-1">Python check</a></div></section>
+<nav class="next-note" aria-label="Further reading"><span>Read next</span>
+<div><a href="../vllm-gb10.html">When higher throughput costs more latency →</a><p>Compare throughput with a deadline for an individual request.</p></div>
+</nav>
+    </article>
+  </main>
+  <dialog class="view-diagram" aria-labelledby="enlarged-title">
+    <header>
+      <b id="enlarged-title">Diagram</b>
+      <button type="button" data-zoom>Zoom in</button>
+      <button type="button" data-close>Close</button>
+    </header>
+    <div class="pan" tabindex="0"><img alt=""></div>
+    <p></p>
+  </dialog>
+<footer class="frame contact" id="contact">
+ <a href="mailto:bishnoiyash274@gmail.com" class="address">bishnoiyash274@gmail.com</a> <button class="copy-email" type="button" hidden>Copy email</button><span class="copy-status" role="status"></span>
+ <nav class="footnav" aria-label="Contact links"><a href="../assets/Yash_Bishnoi_CV.pdf">CV (PDF)</a><a href="../call.html">Suggest a call time</a><a href="https://github.com/yashb98">GitHub ↗</a><a href="https://www.linkedin.com/in/yash-bishnoi/">LinkedIn ↗</a><a href="https://huggingface.co/bishnoiyash">Hugging Face ↗</a><a href="https://www.kaggle.com/yashbishnoi98">Kaggle ↗</a></nav>
+</footer>
+  <script src="../script.js" defer></script>
+</body>
+</html>

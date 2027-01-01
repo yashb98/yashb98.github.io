@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 704 219" width="704" height="219" role="img" aria-label="Seconds from the start of replay two’s four-agent group. Oldest first, A at 24.512 seconds then B at 24.575. Mixed, B at 24.401 then A at 24.429." style="max-width:100%;height:auto;display:block;width:100%">
+<title>Seconds from the start of replay two’s four-agent group. Oldest first, A at 24.512 seconds then B at 24.575. Mixed, B at 24.401 then A at 24.429.</title>
+<text x="22" y="23" text-anchor="start" font-size="16" fill="#16292d" font-family="-apple-system,BlinkMacSystemFont,Arial,sans-serif" font-weight="650">Oldest first</text>
+<text x="681" y="23" text-anchor="end" font-size="15" fill="#496066" font-family="-apple-system,BlinkMacSystemFont,Arial,sans-serif" font-weight="500">A ready 63 ms before B</text>
+<path d="M22.00 62.00 L681.00 62.00" stroke="#c4d0cd" stroke-width="1.4" fill="none" />
+<path d="M139.68 59.00 L139.68 65.00" stroke="#496066" stroke-width="1" fill="none" />
+<path d="M257.36 59.00 L257.36 65.00" stroke="#496066" stroke-width="1" fill="none" />
+<path d="M375.04 59.00 L375.04 65.00" stroke="#496066" stroke-width="1" fill="none" />
+<path d="M492.71 59.00 L492.71 65.00" stroke="#496066" stroke-width="1" fill="none" />
+<path d="M610.39 59.00 L610.39 65.00" stroke="#496066" stroke-width="1" fill="none" />
+<path d="M403.03 62.00 L550.89 62.00" stroke="#16292d" stroke-width="2" fill="none" />
+<circle cx="403.03" cy="62.00" r="5.4" fill="#b53f22"/>
+<text x="403.0316088323082" y="51" text-anchor="middle" font-size="17" fill="#b53f22" font-family="-apple-system,BlinkMacSystemFont,Arial,sans-serif" font-weight="700">A</text>
+<text x="403.0316088323082" y="87" text-anchor="middle" font-size="15" fill="#b53f22" font-family="-apple-system,BlinkMacSystemFont,Arial,sans-serif" font-weight="550">24.512 s</text>
+<circle cx="550.89" cy="62.00" r="5.4" fill="#006a75"/>
+<text x="550.890139650447" y="51" text-anchor="middle" font-size="17" fill="#006a75" font-family="-apple-system,BlinkMacSystemFont,Arial,sans-serif" font-weight="700">B</text>
+<text x="550.890139650447" y="87" text-anchor="middle" font-size="15" fill="#006a75" font-family="-apple-system,BlinkMacSystemFont,Arial,sans-serif" font-weight="550">24.575 s</text>
+<text x="22" y="128" text-anchor="start" font-size="16" fill="#16292d" font-family="-apple-system,BlinkMacSystemFont,Arial,sans-serif" font-weight="650">Mixed</text>
+<text x="681" y="128" text-anchor="end" font-size="15" fill="#496066" font-family="-apple-system,BlinkMacSystemFont,Arial,sans-serif" font-weight="500">B ready 29 ms before A</text>
+<path d="M22.00 167.00 L681.00 167.00" stroke="#c4d0cd" stroke-width="1.4" fill="none" />
+<path d="M139.68 164.00 L139.68 170.00" stroke="#496066" stroke-width="1" fill="none" />
+<path d="M257.36 164.00 L257.36 170.00" stroke="#496066" stroke-width="1" fill="none" />
+<path d="M375.04 164.00 L375.04 170.00" stroke="#496066" stroke-width="1" fill="none" />
+<path d="M492.71 164.00 L492.71 170.00" stroke="#496066" stroke-width="1" fill="none" />
+<path d="M610.39 164.00 L610.39 170.00" stroke="#496066" stroke-width="1" fill="none" />
+<path d="M141.58 167.00 L208.85 167.00" stroke="#16292d" stroke-width="2" fill="none" />
+<circle cx="141.58" cy="167.00" r="5.4" fill="#006a75"/>
+<text x="141.57863089910575" y="156" text-anchor="middle" font-size="17" fill="#006a75" font-family="-apple-system,BlinkMacSystemFont,Arial,sans-serif" font-weight="700">B</text>
+<text x="132.57863089910575" y="192" text-anchor="middle" font-size="15" fill="#006a75" font-family="-apple-system,BlinkMacSystemFont,Arial,sans-serif" font-weight="550">24.401 s</text>
+<circle cx="208.85" cy="167.00" r="5.4" fill="#b53f22"/>
+<text x="208.8480940126947" y="156" text-anchor="middle" font-size="17" fill="#b53f22" font-family="-apple-system,BlinkMacSystemFont,Arial,sans-serif" font-weight="700">A</text>
+<text x="217.8480940126947" y="192" text-anchor="middle" font-size="15" fill="#b53f22" font-family="-apple-system,BlinkMacSystemFont,Arial,sans-serif" font-weight="550">24.429 s</text>
+</svg>

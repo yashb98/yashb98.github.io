@@ -1,4 +1,10 @@
 {
+  "slowest-five-percent": {
+    "topic": "Serving",
+    "code": ["Python excerpt"],
+    "figures": [],
+    "interactive": true
+  },
   "allocation-counter": {
     "topic": "Inference",
     "code": [
